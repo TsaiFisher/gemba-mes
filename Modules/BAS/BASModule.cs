@@ -18,6 +18,7 @@ namespace SmartFactory.MES.Modules.BAS
             // BAS 模組選單
             services.AddScoped<IMenuContributor, ProjectZMenuContributor>();
             services.AddScoped<IApprovalDocumentTypeLabelContributor, SmartFactory.MES.Modules._Shared.ApprovalDocumentTypeLabelContributor>();
+            services.AddScoped<IAuditEntityTypeLabelContributor, SmartFactory.MES.Modules._Shared.AuditEntityTypeLabelContributor>();
 
             // BAS 模組服務
             services.AddScoped<ICurrencyService, CurrencyService>();

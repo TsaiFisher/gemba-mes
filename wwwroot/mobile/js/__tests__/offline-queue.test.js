@@ -40,6 +40,9 @@ beforeEach(async () => {
     idb.clear();
     setOnline(true);
     global.fetch = jest.fn();
+    // 預設有人登入：flush() 讀不到登入者時整批不送（見「排入者界線」）。
+    // 沒有 plantId——廠別界線的測試自己設定。
+    sessionStorage.setItem('mobileUser', JSON.stringify({ id: 'u-test', name: 'tester' }));
 });
 
 afterEach(() => { jest.restoreAllMocks(); });
@@ -446,7 +449,10 @@ describe('廠別界線', () => {
         setPlant('P1');
         await enqueue();
 
-        setPlant(null);                  // sessionStorage 被清（例如剛重開分頁）
+        // 認得人、但讀不到廠別。
+        // （原本用「整個 sessionStorage 被清、剛重開分頁」造這個狀態，那連登入者也一起讀不到——
+        //   那種情況現在整批不送、等 requireAuth() 寫回身分，見「排入者界線」。）
+        sessionStorage.setItem('mobileUser', JSON.stringify({ id: 'u1' }));
         respondWith({ status: 200 });
         const r = await queue.flush();
 
@@ -506,14 +512,87 @@ describe('排入者界線', () => {
         expect(r).toMatchObject({ sent: 1, failed: 0 });
     });
 
-    test('舊版排入的項目沒有排入者欄位，一律放行（理由同廠別）', async () => {
+    // 原本這支釘的是「沒有排入者欄位就放行（理由同廠別）」——相容 2026-10-01 前排入的舊項目。
+    // 伺服器拒收超過 24 小時的資料，那批舊項目放行了也送不進去，相容理由已過期；
+    // 剩下排得出 null 的只有「不知道是誰的」資料，用目前的 Cookie 送等於替人背書。
+    test('沒有排入者的項目不送，標成錯誤；仍列在本人清單裡才捨棄得掉', async () => {
         signIn('u-a');
-        await enqueue();
+        await enqueue({ clientId: 'x1' });
         delete idb.records()[0].userId;
 
         signIn('u-b');
         respondWith({ status: 200 });
-        expect(await queue.flush()).toMatchObject({ sent: 1, failed: 0 });
+        const r = await queue.flush();
+
+        expect(global.fetch).not.toHaveBeenCalled();
+        expect(r).toMatchObject({ sent: 0, failed: 1 });
+        const [rec] = idb.records();
+        expect(rec.status).toBe('error');
+        expect(rec.errorMsg).toBe('home.q_owner_unknown|');
+
+        const { mine } = await queue.getAllMine();
+        expect(mine.map(x => x.clientId)).toEqual(['x1']);
+        expect(await queue.discard('x1')).toBe(true);
+        expect(idb.records()).toHaveLength(0);
+    });
+
+    test('讀不到目前登入者時整批不送、全部維持 pending', async () => {
+        // 新分頁在 requireAuth() 寫入 sessionStorage 之前，Cookie 已經是有效的——
+        // 這段空窗恢復連線，原本會把 A 的報工用 B 的 Cookie 送出去
+        signIn('u-a');
+        await enqueue({ clientId: 'a1' });
+        await enqueue({ clientId: 'a2' });
+
+        signIn(null);
+        respondWith({ status: 200 }, { status: 200 });
+        const r = await queue.flush();
+
+        expect(global.fetch).not.toHaveBeenCalled();
+        expect(r).toMatchObject({ sent: 0, failed: 0, noUser: true });
+        expect(idb.records().map(x => x.status)).toEqual(['pending', 'pending']);
+
+        // 身分寫好之後同一批照常送出
+        signIn('u-a');
+        expect(await queue.flush()).toMatchObject({ sent: 2, failed: 0 });
+    });
+
+    test('補送時帶上排入者，供伺服端與 Cookie 的使用者比對', async () => {
+        signIn('u-a', 'alice');
+        await enqueue();
+        respondWith({ status: 200 });
+
+        await queue.flush();
+
+        const [, init] = global.fetch.mock.calls[0];
+        expect(init.headers['X-Enqueued-User-Id']).toBe('u-a');
+    });
+
+    test('伺服端回 409 USER_SESSION_MISMATCH：標成錯誤、不重送，訊息與前端判定同一句', async () => {
+        // 伺服端是第二道：前端判定沒擋到（例如 sessionStorage 與 Cookie 不同步）時由它擋下
+        signIn('u-a', 'alice');
+        await enqueue();
+        respondWith({ status: 409, body: { success: false, code: 'USER_SESSION_MISMATCH',
+            error: { code: 'USER_SESSION_MISMATCH', message: 'server says no' } } });
+
+        const r = await queue.flush();
+
+        expect(r).toMatchObject({ sent: 0, failed: 1 });
+        const [rec] = idb.records();
+        expect(rec.status).toBe('error');   // 不是 pending：不會自動重送
+        expect(rec.errorMsg).toBe('home.q_user_mismatch|alice|alice');
+    });
+
+    test('讀不到登入者時 flush 不會卡住鎖——下一次 flush 不是 busy', async () => {
+        signIn('u-a');
+        await enqueue();
+        signIn(null);
+        await queue.flush();
+
+        signIn('u-a');
+        respondWith({ status: 200 });
+        const r = await queue.flush();
+        expect(r.busy).toBeUndefined();
+        expect(r.sent).toBe(1);
     });
     test('getAllMine 只給本人的項目；別人的只給未送出筆數，不給內容', async () => {
         // 首頁佇列清單原本列出所有人的項目連同說明——換人登入就看得到前一個人報了什麼

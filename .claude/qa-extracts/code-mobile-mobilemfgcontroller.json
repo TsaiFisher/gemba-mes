@@ -1,6 +1,6 @@
 {
   "sourcePath": "Api/Mobile/MobileMfgController.cs",
-  "sourceHash": "abe5e71c563a7d6e23915768255ca693de10485743014d2967edcd09d7e3ee57",
+  "sourceHash": "a434fbc4158c503a1d5ed46040ded6277bd37b5c0b634be454d30231f7aa170a",
   "entries": [
     {
       "slug": "code-mobile-mobilemfgcontroller-74b197a0",
@@ -51,6 +51,30 @@
       "sourceSectionHash": "164640a12d900226e208021fa06f4e0468c35d5839b4ce351c7cf9b636025303"
     },
     {
+      "slug": "code-mobile-mobilemfgcontroller-11ae25e8",
+      "lang": "zh",
+      "headingPath": "手機 › 僅在首次開工時檢查",
+      "text": "物料備齊閘口檢查規則說明｜系統只會在員工第一次開始作業時，執行與桌機相同的物料備齊檢查；如果工單已經經過主管的缺料放行，則不會進行此項阻擋。",
+      "approved": true,
+      "sourceSectionHash": "8a4d80cab00825450d49b4ac89bea6881cf5e1bb22730fb8786095a432e8c005"
+    },
+    {
+      "slug": "code-mobile-mobilemfgcontroller-d8189cf2",
+      "lang": "zh",
+      "headingPath": "手機 › 一人多機：同一作業員在別張派工還沒下工時",
+      "text": "手機上工：作業員另有未下工的上工時能否開工｜手機上工與桌機規則相同：同一作業員在別張派工還沒下工時，本派工與那些派工的工作中心都開啟「允許一人多機」才能開工，否則擋下並提示是哪一張派工還沒下工。",
+      "approved": true,
+      "sourceSectionHash": "f32d588e9894e2e1b548ed77dd3a5c842a83236b84054a73264ffbac6b39e58e"
+    },
+    {
+      "slug": "code-mobile-mobilemfgcontroller-5e577ff3",
+      "lang": "zh",
+      "headingPath": "手機 › 這筆上工是否在派工報滿結案時被一併下工",
+      "text": "上工狀態在結案時的處理規則｜此筆上工一旦進入派工報滿結案流程後，若再進行下工或純完工的操作，系統會視為該筆作業已經完成，不會再進行任何變動。",
+      "approved": true,
+      "sourceSectionHash": "6f8fbeaec2d3cf1af3927388316c2b9fce2a07e754097717f56faf5ab9ef1d27"
+    },
+    {
       "slug": "code-mobile-mobilemfgcontroller-7c48c35f",
       "lang": "zh",
       "headingPath": "手機 › 先依單位捨入再做所有數量判定：整數單位下 0.4 是 0",
@@ -65,6 +89,14 @@
       "text": "觸發預估時間重算與通知｜只有在資料儲存成功時，系統才會重新計算預估到達時間，並會透過推播訊息進行通知。",
       "approved": true,
       "sourceSectionHash": "bb7caa44cec6d895ce6c78b663b72df3fd4ad6fe20540ec8e521905f442da8cf"
+    },
+    {
+      "slug": "code-mobile-mobilemfgcontroller-311387c6",
+      "lang": "zh",
+      "headingPath": "手機 › 報滿結案時已一併下工：之後送來的純下工視為已完成，不當同步失敗",
+      "text": "手機離線「報工 → 完工」依序同步｜手機斷線時先報工（剛好報滿）再按完工，連線後依序送出：報滿那筆已一併下工，後面那筆完工（不帶數量）視為已完成並回報成功，不會變成同步失敗，也不重複入帳。下工時間以報滿那一刻為準。",
+      "approved": true,
+      "sourceSectionHash": "754d13bf6d90b8603e6fdc272db489ca9e90a489e2e64e68339f66754ae56d46"
     },
     {
       "slug": "code-mobile-mobilemfgcontroller-0c84f6e0",

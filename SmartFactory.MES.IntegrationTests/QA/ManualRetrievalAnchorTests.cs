@@ -80,6 +80,8 @@ namespace SmartFactory.MES.IntegrationTests.QA
         {
             using var scope = _factory.Services.CreateScope();
             await scope.ServiceProvider.GetRequiredService<IDocIndexBuilder>().RebuildAsync();
+            _extractRowsOnEntry = await scope.ServiceProvider.GetRequiredService<QaDbContext>()
+                .DocChunks.CountAsync(c => c.Corpus == DocCorpus.Extract);
 
             // **刻意把擷取物匯進來。**這一支要證明的正是「擷取物在索引裡也不影響這個值」，
             // 不匯的話它只是在量一個沒有擷取物的世界，證不到任何東西。
@@ -91,7 +93,28 @@ namespace SmartFactory.MES.IntegrationTests.QA
                 scope.ServiceProvider.GetRequiredService<QaDbContext>());
         }
 
-        public Task DisposeAsync() => Task.CompletedTask;
+        /// <summary>進場時測試庫裡有幾列擷取物。用途見 <see cref="DisposeAsync"/>。</summary>
+        private int _extractRowsOnEntry;
+
+        /// <summary>
+        /// **把測試庫還原成進場時的樣子**——比照 <c>ManualLexicalWeightSweepTests</c>。
+        ///
+        /// <para>2026-11-18 補：這支原本匯入 1400 多列擷取物後就留在共用測試庫裡。
+        /// 同 collection 之後跑的 <c>ManualRetrievalBenchmarkTests</c>（純詞彙、守門值量自
+        /// 沒有擷取物的語料）因此在有設模型的環境掉到 44/52、CI 卻是 46/52——
+        /// 同一個門檻兩種意義，看起來像手冊退步，其實是語料被前一支測試換掉了。</para>
+        ///
+        /// <para>只在進場時本來沒有擷取物才刪：別的測試刻意留下的狀態不該被這裡清掉。</para>
+        /// </summary>
+        public async Task DisposeAsync()
+        {
+            if (_extractRowsOnEntry > 0) return;
+
+            using var scope = _factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<QaDbContext>().DocChunks
+                .Where(c => c.Corpus == DocCorpus.Extract)
+                .ExecuteDeleteAsync();
+        }
 
         [LiveOllamaFact]
         public async Task 手冊檢索的錨不隨擷取物語料而動()

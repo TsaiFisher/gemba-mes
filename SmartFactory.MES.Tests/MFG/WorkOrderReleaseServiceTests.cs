@@ -372,14 +372,14 @@ public class WorkOrderReleaseServiceTests : TestBase
     }
 
     [Fact]
-    public async Task Apply_BackflushMaterial_NotBlockedByHardGate()
+    public async Task Apply_BackflushMaterialShortage_BlockedByHardGate()
     {
+        // 2026-11-19 起後沖料也納入硬料閘：原本「完工才沖，不納硬閘」，缺料要到完工入庫失敗才知道
         SeedWo(gross: 0m, plannedQty: 10m, matRequired: 10m, issue: MaterialIssueMethod.Backflush);
-        // 無料但 Backflush → 不納硬閘 → 放行
 
         var result = await MakeService().ApplyAsync("WO-1", confirmed: true);
 
-        Assert.Equal(WorkOrderReleaseOutcome.Released, result.Outcome);
+        Assert.Equal(WorkOrderReleaseOutcome.MaterialBlocked, result.Outcome);
     }
 
     // ── 簡化模式自動投產（§25.3 AutoReleaseAsync）──────────────────────────

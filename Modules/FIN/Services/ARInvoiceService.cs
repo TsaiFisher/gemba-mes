@@ -45,7 +45,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
         private Task AssertPeriodOpenAsync(DateOnly date, string? plantId, CancellationToken ct)
             => _periodSvc?.AssertCanPostAsync(date, plantId ?? string.Empty, ct) ?? Task.CompletedTask;
 
-        public async Task<ARInvoice> GenerateFromShipmentAsync(string shipmentId, CancellationToken ct = default)
+        public Task<ARInvoice> GenerateFromShipmentAsync(string shipmentId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => GenerateFromShipmentCoreAsync(shipmentId, ct), ct);
+
+        private async Task<ARInvoice> GenerateFromShipmentCoreAsync(string shipmentId, CancellationToken ct)
         {
             // Idempotent：已有「未作廢」的就直接回傳。作廢過的不算——作廢後重新確認出貨要能開出新發票
             // （唯一索引自 2026-10-22 起只管未作廢的，見 FIN_InvoiceSourceUniqueExcludesVoid）
@@ -190,8 +193,11 @@ namespace SmartFactory.MES.Modules.FIN.Services
             return invoice;
         }
 
-        public async Task<ReturnReversalResult> ReverseForReturnedQtyAsync(
+        public Task<ReturnReversalResult> ReverseForReturnedQtyAsync(
             string shipmentId, int shipmentLineNo, decimal qty, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => ReverseForReturnedQtyCoreAsync(shipmentId, shipmentLineNo, qty, ct), ct);
+
+        private async Task<ReturnReversalResult> ReverseForReturnedQtyCoreAsync(string shipmentId, int shipmentLineNo, decimal qty, CancellationToken ct)
         {
             if (qty <= 0m) return ReturnReversalResult.NoInvoice;
 
@@ -279,7 +285,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
         }
 
         /// <summary>核准後補開手動發票的認列分錄（與 AP 側同構，冪等）。</summary>
-        public async Task PostManualJournalAsync(string invoiceId, CancellationToken ct = default)
+        public Task PostManualJournalAsync(string invoiceId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => PostManualJournalCoreAsync(invoiceId, ct), ct);
+
+        private async Task PostManualJournalCoreAsync(string invoiceId, CancellationToken ct)
         {
             if (_journalSvc == null) return;
 
@@ -301,8 +310,11 @@ namespace SmartFactory.MES.Modules.FIN.Services
 
         /// <param name="approvalStatus">建立當下的簽核狀態，由呼叫端解析；理由見 AP 側同名參數
         /// （在服務裡注入 IApprovalService 會造成循環相依，整個 app 起不來）。</param>
-        public async Task<ARInvoice> CreateManualAsync(ARInvoice invoice,
+        public Task<ARInvoice> CreateManualAsync(ARInvoice invoice,
             DocumentApprovalStatus? approvalStatus = null, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => CreateManualCoreAsync(invoice, approvalStatus, ct), ct);
+
+        private async Task<ARInvoice> CreateManualCoreAsync(ARInvoice invoice, DocumentApprovalStatus? approvalStatus, CancellationToken ct)
         {
             await AssertPeriodOpenAsync(invoice.InvoiceDate, invoice.PlantId, ct);
 
@@ -405,7 +417,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
             return d;
         }
 
-        public async Task<ARInvoice> ReissueFromSourceAsync(string voidedInvoiceId, CancellationToken ct = default)
+        public Task<ARInvoice> ReissueFromSourceAsync(string voidedInvoiceId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => ReissueFromSourceCoreAsync(voidedInvoiceId, ct), ct);
+
+        private async Task<ARInvoice> ReissueFromSourceCoreAsync(string voidedInvoiceId, CancellationToken ct)
         {
             var inv = await _db.ARInvoices.AsNoTracking().FirstOrDefaultAsync(i => i.ARInvoiceId == voidedInvoiceId, ct)
                 ?? throw new InvalidOperationException(PzText.Get("Fin_InvoiceNotFound"));
@@ -424,7 +439,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
             return await GenerateFromShipmentAsync(inv.SourceDocId, ct);
         }
 
-        public async Task VoidAsync(string invoiceId, CancellationToken ct = default)
+        public Task VoidAsync(string invoiceId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => VoidCoreAsync(invoiceId, ct), ct);
+
+        private async Task VoidCoreAsync(string invoiceId, CancellationToken ct)
         {
             var inv = await _db.ARInvoices.FindAsync(new object[] { invoiceId }, ct)
                 ?? throw new InvalidOperationException(PzText.Get("Fin_InvoiceNotFound"));

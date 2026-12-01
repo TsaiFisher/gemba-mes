@@ -22,7 +22,7 @@ public class InventoryGlSubledgerAuditTests : TestBase
     private readonly DataAuditService _svc;
     private int _jeSeq;
 
-    public InventoryGlSubledgerAuditTests() => _svc = new DataAuditService(_context);
+    public InventoryGlSubledgerAuditTests() => _svc = new DataAuditService(_context, TodayClock());
 
     [Fact]
     public async Task 進貨有傳票_總帳等於明細帳_無異常()

@@ -5,6 +5,8 @@ using SmartFactory.MES.Modules.PUR.Models;
 using SmartFactory.MES.Modules.PUR.Services;
 using SmartFactory.MES.Services;
 using SmartFactory.MES.Modules.BAS.Services;
+using SmartFactory.MES.Modules.INV.Models;
+using SmartFactory.MES.Modules.MFG.Models;
 using Xunit;
 
 namespace SmartFactory.MES.Tests.PUR;
@@ -219,12 +221,71 @@ public class OutsourceReworkControllerTests : TestBase
         Assert.Empty(_context.OutsourceReworks.ToList());
     }
 
+    private const string Opo = "OPO-RW-1";
+
+    /// <summary>重工用委外採購單：來源工單類型、有無已確認的委外發料單／收貨單。</summary>
+    private void SeedOpo(OutsourceRework rec,
+        WorkOrderType woType = WorkOrderType.Rework, bool issued = true, bool received = false)
+    {
+        rec.OutsourcePurchaseOrderId = Opo;
+        _context.WorkOrders.Add(new WorkOrder
+        {
+            WorkOrderId = "WO-RW-1", ProductionBatchId = "B1", ProductCode = "P", RoutingId = "R",
+            Quantity = 10m, Type = woType, PlantId = PlantId, Status = WorkOrderStatus.Released,
+        });
+        _context.OutsourcePurchaseOrderLines.Add(new OutsourcePurchaseOrderLine
+        {
+            OutsourcePurchaseOrderId = Opo, LineNo = 1, SourceWorkOrderId = "WO-RW-1", ProductCode = "P", Qty = 10m,
+        });
+        if (issued)
+            _context.OutsourceMaterialDocs.Add(new OutsourceMaterialDoc
+            {
+                OutsourceMaterialDocId = "OO-1", TypeCode = "OO", SupplierCode = "S1",
+                OutsourcePurchaseOrderId = Opo, Status = DocStatus.Posted, PlantId = PlantId,
+            });
+        if (received)
+            _context.OutsourceReceipts.Add(new OutsourceReceipt
+            {
+                OutsourceReceiptId = "OR-1", OutsourcePurchaseOrderId = Opo, SupplierCode = "S1",
+                Status = DocStatus.Confirmed, PlantId = PlantId, CreatedBy = "user1",
+            });
+        _context.SaveChanges();
+    }
+
     [Fact]
     public async Task Send_Draft_TransitionsToSent()
     {
         var rec = Seed(OutsourceReworkStatus.Draft);
+        SeedOpo(rec);
         Assert.True(JsonSuccess(await _controller.Send(rec.OutsourceReworkId)));
         Assert.Equal(OutsourceReworkStatus.Sent, rec.Status);
+    }
+
+    [Fact]
+    public async Task Send_沒有指定委外採購單_擋下()
+    {
+        var rec = Seed(OutsourceReworkStatus.Draft);
+        Assert.False(JsonSuccess(await _controller.Send(rec.OutsourceReworkId)));
+        Assert.Equal(OutsourceReworkStatus.Draft, rec.Status);
+    }
+
+    [Fact]
+    public async Task Send_委外採購單來源不是重工工單_擋下()
+    {
+        // 不擋的話收回時加工費會進存貨（OutsourceReworkCosting 以重工工單判定）
+        var rec = Seed(OutsourceReworkStatus.Draft);
+        SeedOpo(rec, woType: WorkOrderType.Normal);
+        Assert.False(JsonSuccess(await _controller.Send(rec.OutsourceReworkId)));
+        Assert.Equal(OutsourceReworkStatus.Draft, rec.Status);
+    }
+
+    [Fact]
+    public async Task Send_不良品還沒以委外發料單發出_擋下()
+    {
+        var rec = Seed(OutsourceReworkStatus.Draft);
+        SeedOpo(rec, issued: false);
+        Assert.False(JsonSuccess(await _controller.Send(rec.OutsourceReworkId)));
+        Assert.Equal(OutsourceReworkStatus.Draft, rec.Status);
     }
 
     [Theory]
@@ -242,8 +303,18 @@ public class OutsourceReworkControllerTests : TestBase
     public async Task Receive_Sent_TransitionsToReceived()
     {
         var rec = Seed(OutsourceReworkStatus.Sent);
+        SeedOpo(rec, received: true);
         Assert.True(JsonSuccess(await _controller.Receive(rec.OutsourceReworkId)));
         Assert.Equal(OutsourceReworkStatus.Received, rec.Status);
+    }
+
+    [Fact]
+    public async Task Receive_重工品還沒以委外收貨單收回_擋下()
+    {
+        var rec = Seed(OutsourceReworkStatus.Sent);
+        SeedOpo(rec, received: false);
+        Assert.False(JsonSuccess(await _controller.Receive(rec.OutsourceReworkId)));
+        Assert.Equal(OutsourceReworkStatus.Sent, rec.Status);
     }
 
     [Theory]

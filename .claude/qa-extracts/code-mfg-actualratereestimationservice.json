@@ -1,14 +1,30 @@
 {
   "sourcePath": "Modules/MFG/Services/ActualRateReestimationService.cs",
-  "sourceHash": "605fb6093ed0523affd704dd91c3e788b578fa7e89af0dc3c7177a71d6346bf5",
+  "sourceHash": "3ec4107b70281c783b76e8458f2d93da9b067765c72b62de8c482652b27db2ad",
   "entries": [
     {
       "slug": "code-mfg-actualratereestimationservice-1c51eaeb",
       "lang": "zh",
       "headingPath": "生產製造 › 工單實際費率期末重估實作",
-      "text": "工單費率重估的計算規則說明｜人工和製費的實際費率是根據各工作中心當月實際費用除以對應的工時總量來計算。在處理完工或在製品工單時，會使用這些實際費率重新計算相關成本，並將結果彙總成調整分錄。跨期結轉的人工和製費，會採用前期已凍結的快照數據加上本期的工時乘以本期計算出的實際費率來計算，以確保完工工單的最終成本能涵蓋整個生命週期。",
+      "text": "工單費率重估的計算規則說明｜人工和製費的實際費率是根據各工作中心當月實際費用除以對應的工時總量來計算。在完工或在製品狀態下，系統會使用這些實際費率重新計算相關成本，並將調整後的淨額產生特定類型的分錄。跨期結轉的人工和製費，是將前期已凍結的成本加上本期的工時乘以本期計算出的實際費率來計算，以確保完工工單的最終成本能涵蓋整個生命週期。",
       "approved": true,
-      "sourceSectionHash": "cef969cdebf2b67e8aeb528781e511bd7cb921df7273849aa9a852b5190f5b1a"
+      "sourceSectionHash": "810c9bb880ea5ccbe8b6f1cfe4ff5b3af17a44d20dbddc55e49972933a928e92"
+    },
+    {
+      "slug": "code-mfg-actualratereestimationservice-61e25700",
+      "lang": "zh",
+      "headingPath": "生產製造 › 一人多機：用下工時算好的分攤時數",
+      "text": "一人多機的分攤時數在下工時算好存檔｜分攤後的人工時數在下工當下就算出並存在上工紀錄（LaborHours）；平時入帳與月底實際費率重估都讀這一欄。功能上線前的舊紀錄沒有這個值，沿用原始時數。",
+      "approved": true,
+      "sourceSectionHash": "1d4f10821f51cd4b0d71376f227cb50652ac2f0eac54122428d42bc5302b6678"
+    },
+    {
+      "slug": "code-mfg-actualratereestimationservice-8e481660",
+      "lang": "zh",
+      "headingPath": "生產製造 › 原本這裡對生產線也逐段加總",
+      "text": "月底重估的生產線製費改用時間窗｜月底實際費率重估時，生產線的製費工時改取同一張派工所有上工區間的聯集，不再逐人加總（原本 5 人同時上工 2 小時會算成 10 小時），與平時入帳的算法一致。人工時數不受影響。",
+      "approved": true,
+      "sourceSectionHash": "de56095f7ec7b62318264671d0cac943f02740f931b154d49342b2d844670534"
     },
     {
       "slug": "code-mfg-actualratereestimationservice-e791707b",
@@ -43,12 +59,12 @@
       "sourceSectionHash": "182dd7a44849d5243695f8a1bb24c37e2e21ee1a8af1a0d71bc2fd3e872d5aa9"
     },
     {
-      "slug": "code-mfg-actualratereestimationservice-01cd5e8d",
+      "slug": "code-mfg-actualratereestimationservice-cea18dac",
       "lang": "zh",
       "headingPath": "生產製造 › 兩邊各留一份的下場見人工驗收紀錄 W2-F7",
-      "text": "資料記錄位置說明｜在產品報表的介面中，關於「兩邊各留一份的下場見人工驗收紀錄」，系統會使用與材料成本計算時相同的單據進行記錄。",
-      "approved": true,
-      "sourceSectionHash": "1f7eb39c96b5d28f2859cf4d2ef6501b28f586994ac6271a3e85996334d5e739"
+      "text": "材料記錄需在兩個地方留下驗收紀錄｜此流程要求在製品報表畫面，需要分別在兩處留下下場見人工驗收紀錄。",
+      "approved": false,
+      "sourceSectionHash": "a0b129efa9f210ca3e71604f8d73628091fcab431a3ed76be380130ef84f84d7"
     }
   ]
 }

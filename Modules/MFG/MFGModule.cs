@@ -101,6 +101,10 @@ namespace SmartFactory.MES.Modules.MFG
             // §25.4：工序順序守門（免排程後後製程不得超前製程）——報工三條入口共用
             services.AddScoped<IOperationSequenceGuard, OperationSequenceGuard>();
             services.AddScoped<IOverQuantityPolicy, OverQuantityPolicy>();
+            // 忘記下工自動收斂（mfg-domain.md §16.3b）：規則在服務、排程只負責逐廠執行與通知
+            services.AddScoped<ISessionAutoCloseService, SessionAutoCloseService>();
+            services.AddScoped<ISessionReviewService, SessionReviewService>();
+            services.AddHostedService<Services.Jobs.SessionAutoCloseBackgroundService>();
             services.AddScoped<IOutsourceProgressService, OutsourceProgressService>();
 
             // 領域事件系統（mfg-domain.md §10.5 非同步協作）

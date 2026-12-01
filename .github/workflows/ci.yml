@@ -1,6 +1,6 @@
 # Gemba MES — 公開 CI
 #
-# 刻意只做「建置 + 單元測試」，理由是這一段**完全不需要授權檔**：
+# 刻意只做「建置 + migration 遺漏檢查 + 單元測試」，理由是這一段**完全不需要授權檔**：
 # 單元測試不啟動應用程式，所以不會經過 Program.cs 的授權閘門。
 # （實測：過濾後的發布樹在沒有 license.json 的情況下 4,442 則全綠。）
 #
@@ -44,6 +44,19 @@ jobs:
 
       - name: Build
         run: dotnet build SmartFactory.MES.csproj --no-restore --configuration Release
+
+      - name: EF migration 遺漏檢查
+        # 改了 Entity 卻沒產生對應 migration（或 snapshot 被合併弄亂）時在這裡紅。
+        # 跟單元測試一樣不需要授權檔、也不需要資料庫：dotnet ef 走設計期工廠
+        # （Data/DesignTimeDbContextFactory.cs、QaDbContextDesignTimeFactory.cs），
+        # 不經過 Program.cs，只比對「目前模型 vs ModelSnapshot」。
+        # EF_BUILD_CONFIG 須與上面 Build 的 --configuration 一致，腳本才會用 --no-build。
+        env:
+          EF_BUILD_CONFIG: Release
+        run: |
+          dotnet tool install -g dotnet-ef --version 10.*
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          bash scripts/check-snapshot-drift.sh
 
       - name: Unit tests
         # 含建置期一致性框架（ConventionTests，R0–R14 + Cx）。

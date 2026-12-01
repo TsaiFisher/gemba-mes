@@ -27,6 +27,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
         private readonly IJournalEntryService? _journalSvc;
         private readonly IPlantDefaultLocationResolver? _plantDefaults;
         private readonly IWorkOrderDemandReservation _demand;
+        private readonly SmartFactory.MES.Modules.BAS.Services.IUomService _uom;
         private const string TypeCodeComplete  = "IT";  // 工單繳庫（Direction = +1）
         private const string TypeCodeBackflush = "IO";  // 生產領料（Direction = -1，後沖）
 
@@ -38,8 +39,11 @@ namespace SmartFactory.MES.Modules.MFG.Services
             IJournalEntryService? journalSvc = null,
             IPlantDefaultLocationResolver? plantDefaults = null,
             IWorkOrderDemandReservation? demand = null,
-            IContainerUnitService? units = null)
+            IContainerUnitService? units = null,
+            SmartFactory.MES.Modules.BAS.Services.IUomService? uom = null)
         {
+            _uom         = uom ?? new SmartFactory.MES.Modules.BAS.Services.UomService(
+                db, new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()));
             _units       = units ?? new ContainerUnitService(db);
             _demand      = demand ?? new WorkOrderDemandReservation(db, reservations);
             _db          = db;
@@ -137,7 +141,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
             //
             // PerReport（每次報工分次沖）沒有任何實作——投產不擋（後沖料免料況閘）、
             // 報工不沖、完工原本被時機篩掉，於是那種料從頭到尾沒被扣過，工單成本
-            // 少算一整項而且全程無聲。在此一併沖掉：CalcBackflushQty 用的是最終完工量，
+            // 少算一整項而且全程無聲。在此一併沖掉：扣料量由 BackflushPlanner.ConsumptionAsync
+            // 依各工序累計實際投入（含不良品）計算、與沖的時機無關，
             // 所以「完工時一次沖」與「分次沖」的**總量完全相同**，帳一定對；
             // 差別只在期中 WIP 少了時間分布，而那遠優於根本不扣。
             // 真要做分次沖時，把這裡改回篩 AtCompletion、另外接報工那一段即可。
@@ -150,36 +155,56 @@ namespace SmartFactory.MES.Modules.MFG.Services
             int lineNo = 1;
             var backflushLines = new List<SimplifiedPostLine>();
 
+            // 扣料量依各工序實際投入（含不良品），分配到預設倉內各儲位／批號（BackflushPlanner）。
+            // 先把每一項都分配完再過帳：任何一項不夠就在動帳之前擋下，並一次列出全部缺料——
+            // 原本只從一個儲位扣，第一筆不夠就丟例外，只看得到第一項缺料。
+            var consumption = await BackflushPlanner.ConsumptionAsync(_db, wo, qtyDone, ct);
+            var shortages = new List<string>();
             foreach (var mat in backflushMats)
             {
-                var actualIssued = IProductionCompletionService.CalcBackflushQty(
-                    mat.RequiredQty, qtyDone, wo.Quantity);
+                var actualIssued = consumption.GetValueOrDefault((mat.OperationSeq, mat.BomSeq));
                 if (actualIssued <= 0) continue;
 
-                // 找到品號的 StockUomCode
                 var matProduct = await _db.Products.AsNoTracking()
                     .FirstOrDefaultAsync(p => p.ProductCode == mat.ProductCode, ct);
+                var stockUom = matProduct?.StockUom ?? mat.UomCode;
+                var rate = await _uom.GetConversionRateAsync(mat.ProductCode, mat.UomCode, stockUom, ct);
+                if (rate <= 0m) rate = 1m;
+                var stockQty = actualIssued * rate;
 
                 var (srcWh, srcLoc) = await ResolveBackflushSourceAsync(
                     mat.ProductCode, plantId, whCode, locationCode, ct);
+                var alloc = await BackflushPlanner.AllocateAsync(_db, plantId, mat.ProductCode, srcWh, srcLoc, stockQty, ct);
+                if (alloc.Shortfall > 0m)
+                {
+                    shortages.Add(PzText.Get("Mfg_BackflushShortageLineFmt",
+                        mat.ProductCode, srcWh, stockQty.ToString("0.####"), alloc.Available.ToString("0.####"), stockUom));
+                    continue;
+                }
 
                 var capturedMat = mat;
-                backflushLines.Add(new SimplifiedPostLine
+                foreach (var pick in alloc.Picks)
                 {
-                    LineNo       = lineNo++,
-                    ProductCode  = mat.ProductCode,
-                    LocationCode = srcLoc,         // 該料件的正常存放處，非成品入庫儲位
-                    WhCode       = srcWh,
-                    LotNo        = "",
-                    Qty          = actualIssued,
-                    UomCode      = mat.UomCode,
-                    StockUomCode = matProduct?.StockUom ?? mat.UomCode,
-                    UnitPrice    = mat.UnitCost,
-                    SourceDocId  = workOrderId,
-                    SetQtyPutAway = qty => { capturedMat.IssuedQty = qty; }
-                });
-
+                    backflushLines.Add(new SimplifiedPostLine
+                    {
+                        LineNo       = lineNo++,
+                        ProductCode  = mat.ProductCode,
+                        LocationCode = pick.LocationCode,
+                        WhCode       = srcWh,
+                        LotNo        = pick.LotNo,
+                        Qty          = pick.StockQty,
+                        UomCode      = stockUom,
+                        StockUomCode = stockUom,
+                        UnitPrice    = mat.UnitCost / rate,
+                        SourceDocId  = workOrderId,
+                        // 已發量記用料單位；一筆用料可能分成多個儲位／批號，逐行累加
+                        SetQtyPutAway = q => { capturedMat.IssuedQty += q / rate; }
+                    });
+                }
             }
+            if (shortages.Count > 0)
+                throw new InvalidOperationException(PzText.Get("Mfg_BackflushShortageFmt", workOrderId,
+                    string.Join(Environment.NewLine, shortages)));
 
             var backflushDocNo = workOrderId + "-BF";
             if (backflushLines.Count > 0)

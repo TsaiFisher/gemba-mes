@@ -46,7 +46,7 @@
   <main class="content">
     <div class="doc-header">
       <h1 class="h4 fw-bold mb-0"><i class="bi bi-building me-2 text-primary"></i><span lang="zh">公司/廠商主檔</span><span lang="en">Company / Vendor Master</span></h1>
-      <div class="text-muted small mt-1"><span lang="zh">路由：/BAS/Company &nbsp;|&nbsp; 管理客戶、供應商與公司資料</span><span lang="en">Route: /BAS/Company &nbsp;|&nbsp; Manage customer, supplier and company data</span></div>
+      <div class="text-muted small mt-1"><span lang="zh">路由：/Company &nbsp;|&nbsp; 管理客戶、供應商與公司資料</span><span lang="en">Route: /Company &nbsp;|&nbsp; Manage customer, supplier and company data</span></div>
     </div>
 
     <p><span lang="zh">公司/廠商主檔維護所有往來廠商與客戶的基本資料。同一筆記錄可同時標記為「客戶」與「廠商」。新增廠商需通過簽核流程，核准後方可在採購模組中使用。</span><span lang="en">The company master holds the basic data of every supplier and customer. One record can be flagged as both customer and supplier. New suppliers go through an approval flow and can only be used in purchasing once approved.</span></p>
@@ -61,11 +61,16 @@
       <tbody>
         <tr><td><span lang="zh">公司代碼</span><span lang="en">Company Code</span></td><td><span class="badge bg-danger"><span lang="zh">必填</span><span lang="en">Required</span></span></td><td><span lang="zh">唯一識別碼，建立後不可變更（例：SUP001）</span><span lang="en">Unique code; cannot be changed once created (e.g. SUP001)</span></td></tr>
         <tr><td><span lang="zh">公司名稱</span><span lang="en">Company Name</span></td><td><span class="badge bg-danger"><span lang="zh">必填</span><span lang="en">Required</span></span></td><td><span lang="zh">廠商或客戶的完整名稱</span><span lang="en">Full name of the supplier or customer</span></td></tr>
+        <tr><td><span lang="zh">簡稱</span><span lang="en">Short Name</span></td><td></td><td><span lang="zh">畫面與報表空間不足時顯示的短名稱</span><span lang="en">Short name shown where screens and reports have little room</span></td></tr>
+        <tr><td><span lang="zh">統一編號</span><span lang="en">Tax ID</span></td><td></td><td><span lang="zh">公司的統一編號（稅籍編號）</span><span lang="en">The company's tax registration number</span></td></tr>
+        <tr><td><span lang="zh">地址</span><span lang="en">Address</span></td><td></td><td><span lang="zh">公司地址，供查詢與聯絡用。採購單的「交貨地址」是本廠收貨處，預設帶目前廠別的地址，不會帶入廠商地址</span><span lang="en">Company address, for reference and contact. The "Delivery Address" on a purchase order is where your plant receives goods; it defaults to the current plant's address, not the supplier's</span></td></tr>
         <tr><td><span lang="zh">是否客戶</span><span lang="en">Is Customer</span></td><td></td><td><span lang="zh">勾選後可在銷售訂單中選用</span><span lang="en">Once checked, can be selected on sales orders</span></td></tr>
         <tr><td><span lang="zh">是否廠商</span><span lang="en">Is Supplier</span></td><td></td><td><span lang="zh">勾選後可在採購單中選用</span><span lang="en">Once checked, can be selected on purchase orders</span></td></tr>
         <tr><td><span lang="zh">稅率</span><span lang="en">Tax Rate</span></td><td></td><td><span lang="zh">預設適用稅率（%），可被採購/銷售單個別覆蓋</span><span lang="en">Default tax rate (%); can be overridden on individual purchase and sales documents</span></td></tr>
         <tr><td><span lang="zh">結帳日</span><span lang="en">Closing Day</span></td><td></td><td><span lang="zh">每月第幾日結帳（1–31，31 在小月視為月底）。有填＝月結：單據日落在哪一期，到期日就從該期的結帳日起算；空白＝從單據日起算</span><span lang="en">Day of the month the account closes (1–31; 31 means month end in short months). If set, billing is monthly: the due date counts from the closing day of the period the document falls in. Blank = counts from the document date</span></td></tr>
         <tr><td><span lang="zh">收付款天數</span><span lang="en">Credit Days</span></td><td></td><td><span lang="zh">到期日＝起算日＋天數，未填為 30 天。系統由出貨／收料自動產生應收／應付發票時依此計算到期日。例：結帳日 5、天數 30 → 6/6～7/5 的單據在 7/5 結帳、8/4 到期</span><span lang="en">Due date = start date + these days (30 if blank). Used when shipments and receipts automatically create AR/AP invoices. E.g. closing day 5, 30 days → documents dated 6/6–7/5 close on 7/5 and are due 8/4</span></td></tr>
+        <tr><td><span lang="zh">付款方式</span><span lang="en">Payment Type</span></td><td></td><td><span lang="zh">約定的付款方式，選項來自「代碼維護」的付款方式類別</span><span lang="en">Agreed payment type; options come from the payment-type category in Code Maintenance</span></td></tr>
+        <tr><td><span lang="zh">ABC 等級</span><span lang="en">ABC Grade</span></td><td></td><td><span lang="zh">往來對象的重要性分級（A／B／C），目前僅供分類與查詢參考</span><span lang="en">Importance grade of the business partner (A/B/C); currently for classification and lookup only</span></td></tr>
         <tr><td><span lang="zh">供應商認證狀態</span><span lang="en">Supplier qualification status</span></td><td></td><td><span lang="zh">未認證 / 認證中 / 已認證，供採購稽核用</span><span lang="en">Not Qualified / In Qualification / Qualified, used for purchasing audits</span></td></tr>
         <tr><td><span lang="zh">是否啟用</span><span lang="en">Active</span></td><td></td><td><span lang="zh">停用後仍保留歷史資料，但無法在新單據中選取</span><span lang="en">History is retained, but it cannot be selected on new documents</span></td></tr>
       </tbody>

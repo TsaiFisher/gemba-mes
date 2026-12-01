@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using SmartFactory.MES.Data;
 using SmartFactory.MES.IntegrationTests.MFG;
 using SmartFactory.MES.Models;
+using SmartFactory.MES.Modules.QA.Contracts;
 using SmartFactory.MES.Modules.QA.Data;
 using SmartFactory.MES.Modules.QA.Services;
 using Xunit;
@@ -65,6 +66,8 @@ namespace SmartFactory.MES.IntegrationTests.QA
 
             using var scope = _factory.Services.CreateScope();
             await scope.ServiceProvider.GetRequiredService<IDocIndexBuilder>().RebuildAsync();
+            _extractRowsOnEntry = await scope.ServiceProvider.GetRequiredService<QaDbContext>()
+                .DocChunks.CountAsync(c => c.Corpus == DocCorpus.Extract);
 
             // 受測應用程式的 manifest 目錄刻意指到不存在的路徑（見 TestWebApplicationFactory），
             // 所以擷取物要由測試自己匯入——這也是 ManualExtractImpactBenchmarkTests 的做法。
@@ -82,7 +85,24 @@ namespace SmartFactory.MES.IntegrationTests.QA
                            $"過期 {imported.EntriesStale} 段");
         }
 
-        public Task DisposeAsync() => SetAsync(read: true, update: true);
+        /// <summary>進場時測試庫裡有幾列擷取物；離場時據此還原（見 <see cref="DisposeAsync"/>）。</summary>
+        private int _extractRowsOnEntry;
+
+        /// <summary>
+        /// 還原權限，並把自己匯入的擷取物清掉——比照 <c>ManualLexicalWeightSweepTests</c>。
+        /// 留在共用測試庫裡會讓同 collection 之後的純手冊檢索測試量到另一份語料（2026-11-18 補）。
+        /// 只在進場時本來沒有擷取物才刪。
+        /// </summary>
+        public async Task DisposeAsync()
+        {
+            await SetAsync(read: true, update: true);
+            if (_extractRowsOnEntry > 0) return;
+
+            using var scope = _factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<QaDbContext>().DocChunks
+                .Where(c => c.Corpus == DocCorpus.Extract)
+                .ExecuteDeleteAsync();
+        }
 
         [LiveOllamaFact]
         public async Task 問一題規則類問題_引文以就地展開的形式回來()

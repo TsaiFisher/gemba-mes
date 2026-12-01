@@ -1445,6 +1445,8 @@ namespace SmartFactory.MES.Tests.Conventions
             var files = ConventionScan.Files("Modules", "*.cs")
                 .Concat(ConventionScan.Files("Controllers", "*.cs"))
                 .Concat(ConventionScan.Files("Services", "*.cs"))
+                // 手機 API（2026-11-23 補）：原本漏掃，盤點單號、手機甘特預設區間都直接讀伺服器日期
+                .Concat(ConventionScan.Files("Api", "*.cs"))
                 // DateTimeService 自身就是「唯一允許讀伺服器時鐘」的地方
                 .Where(f => !f.EndsWith("DateTimeService.cs", StringComparison.Ordinal));
 
@@ -3308,6 +3310,51 @@ namespace SmartFactory.MES.Tests.Conventions
                 "R41 豁免必須寫理由");
 
             AssertRule("R41", violations);
+        }
+
+        // R42：Razor 塞進 JS 的值不得手刻引號字串（`'@Html.Raw(x)'`、`"@Html.Raw(x)"`、`.Replace("'", "\\'")`），
+        //   一律 `@Html.Raw(JsonSerializer.Serialize(x))`——跳脫交給序列化器（引號、反斜線、`</script>`、換行全包）。
+        //
+        //   為什麼要守：2026-11-24 外部評估查出 MaterialSlip/_Form 把品號／倉庫／儲位代碼包在單引號裡，
+        //   只把 `'` 換成 `\'`、沒先處理反斜線——代碼裡有 `\'` 就變成 `\\'`，字串提前結束、後面當程式執行；
+        //   而那個 script 區塊帶 CSP nonce，CSP 擋不住。品號是使用者維護的主檔、沒有格式限制。
+        //   多語字串同理：英文資源本來就有撇號（definition's），哪天某個鍵被這樣用，英文版該頁 script 直接語法錯誤，
+        //   而中文版測不出來。
+        //
+        //   以「檔案 + 寫法」為鍵。baseline 只放 Core 畫面（Core 已修，等同步）——同步後逐行刪除。
+        private static readonly Regex RazorComment = new(@"@\*.*?\*@", RegexOptions.Compiled | RegexOptions.Singleline);
+
+        [Fact]
+        public void R42_JsLiterals_SerializedNotHandQuoted()
+        {
+            var patterns = new (string Name, Regex Rx)[]
+            {
+                ("引號包住 @Html.Raw(…)", new Regex(@"['""`]@Html\.Raw\(", RegexOptions.Compiled)),
+                ("手刻單引號跳脫 .Replace(\"'\", …)", new Regex(@"\.Replace\(\s*""'""\s*,", RegexOptions.Compiled)),
+            };
+
+            var files = ConventionScan.Files("Modules", "*.cshtml")
+                .Concat(ConventionScan.Files("Views", "*.cshtml"))
+                .Concat(ConventionScan.Files("Pages", "*.cshtml"))
+                .ToList();
+            Assert.True(files.Count >= 300, $"R42 只掃到 {files.Count} 個 .cshtml（預期 ≥300）——掃描範圍已失效");
+
+            var violations = new List<string>();
+            foreach (var file in files)
+            {
+                // 剝掉 Razor 註解 @* … *@：說明文字裡用反引號寫出 `@Html.Raw(x)` 不是程式
+                var text = RazorComment.Replace(File.ReadAllText(file), "");
+                foreach (var (name, rx) in patterns)
+                    if (rx.IsMatch(text))
+                        violations.Add($"{ConventionScan.Rel(file)}: {name}，應改用 @Html.Raw(JsonSerializer.Serialize(值))");
+            }
+
+            // 自我檢查：樣式寫錯會永遠比對不到而恆綠
+            Assert.Matches(patterns[0].Rx, "var a = '@Html.Raw(L[\"X\"].Value)';");
+            Assert.Matches(patterns[1].Rx, "@Html.Raw(code.Replace(\"'\", \"\\\\'\"))");
+            Assert.DoesNotMatch(patterns[0].Rx, "var a = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(x));");
+
+            AssertRule("R42", violations);
         }
 
         private static void AssertRule(string ruleId, IEnumerable<string> violations)

@@ -109,6 +109,14 @@
             return;
         }
 
+        // 這次報工會讓派工達量結案：結案後就不能再補報。現場常見「先報 1,000、才發現多做 6 件」，
+        // 那 6 件只好私下裝箱不報（帳實不符）——所以在結案前問一次尾數（2026-11-20）。
+        if (qtyOk > 0 && dispatchData && dispatchData.quantity > 0
+            && (dispatchData.qtyDone ?? 0) + qtyOk >= dispatchData.quantity
+            && !confirm(tf('report.confirm_close_tail', dispatchData.quantity))) {
+            return;
+        }
+
         const clientId = crypto.randomUUID();
         const ngSel = document.getElementById('ngReasonCode');
         const body = {

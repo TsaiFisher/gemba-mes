@@ -145,8 +145,11 @@ namespace SmartFactory.MES.Modules.FIN.Services
             return invoice;
         }
 
-        public async Task<APInvoice> AccrueForReceivedQtyAsync(
+        public Task<APInvoice> AccrueForReceivedQtyAsync(
             string goodsReceiptId, int goodsReceiptLineNo, decimal qty, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => AccrueForReceivedQtyCoreAsync(goodsReceiptId, goodsReceiptLineNo, qty, ct), ct);
+
+        private async Task<APInvoice> AccrueForReceivedQtyCoreAsync(string goodsReceiptId, int goodsReceiptLineNo, decimal qty, CancellationToken ct)
         {
             if (qty <= 0) throw new InvalidOperationException(PzText.Get("Fin_AccrualQtyMustBePositive"));
 
@@ -372,8 +375,11 @@ namespace SmartFactory.MES.Modules.FIN.Services
             return invoice;
         }
 
-        public async Task<ReturnReversalResult> ReverseForReturnedQtyAsync(
+        public Task<ReturnReversalResult> ReverseForReturnedQtyAsync(
             string goodsReceiptId, int goodsReceiptLineNo, decimal qty, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => ReverseForReturnedQtyCoreAsync(goodsReceiptId, goodsReceiptLineNo, qty, ct), ct);
+
+        private async Task<ReturnReversalResult> ReverseForReturnedQtyCoreAsync(string goodsReceiptId, int goodsReceiptLineNo, decimal qty, CancellationToken ct)
         {
             if (qty <= 0m) return ReturnReversalResult.NoInvoice;
 
@@ -456,7 +462,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
                 invoice.APInvoiceId, decGrossLocal, 0m, ReturnReversalOutcome.Reversed);
         }
 
-        public async Task<APInvoice> GenerateFromOutsourceReceiptAsync(string receiptId, CancellationToken ct = default)
+        public Task<APInvoice> GenerateFromOutsourceReceiptAsync(string receiptId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => GenerateFromOutsourceReceiptCoreAsync(receiptId, ct), ct);
+
+        private async Task<APInvoice> GenerateFromOutsourceReceiptCoreAsync(string receiptId, CancellationToken ct)
         {
             var existing = await _db.APInvoices
                 .FirstOrDefaultAsync(i => i.SourceDocType == "OutsourceReceipt" && i.SourceDocId == receiptId
@@ -614,8 +623,11 @@ namespace SmartFactory.MES.Modules.FIN.Services
         ///
         /// 傳 null＝沒有線上簽核，建立即核准並立刻入總帳（本參數存在之前的行為）。
         /// </param>
-        public async Task<APInvoice> CreateManualAsync(APInvoice invoice,
+        public Task<APInvoice> CreateManualAsync(APInvoice invoice,
             DocumentApprovalStatus? approvalStatus = null, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => CreateManualCoreAsync(invoice, approvalStatus, ct), ct);
+
+        private async Task<APInvoice> CreateManualCoreAsync(APInvoice invoice, DocumentApprovalStatus? approvalStatus, CancellationToken ct)
         {
             await AssertPeriodOpenAsync(invoice.InvoiceDate, invoice.PlantId, ct);
 
@@ -670,7 +682,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
         /// 只處理手動發票：認列型（由進貨單產生）的分錄在收貨當下就開好了，
         /// 不經過簽核，也不該被這裡碰到。
         /// </summary>
-        public async Task PostManualJournalAsync(string invoiceId, CancellationToken ct = default)
+        public Task PostManualJournalAsync(string invoiceId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => PostManualJournalCoreAsync(invoiceId, ct), ct);
+
+        private async Task PostManualJournalCoreAsync(string invoiceId, CancellationToken ct)
         {
             if (_journalSvc == null) return;
 
@@ -792,7 +807,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
             return d;
         }
 
-        public async Task<APInvoice> ReissueFromSourceAsync(string voidedInvoiceId, CancellationToken ct = default)
+        public Task<APInvoice> ReissueFromSourceAsync(string voidedInvoiceId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => ReissueFromSourceCoreAsync(voidedInvoiceId, ct), ct);
+
+        private async Task<APInvoice> ReissueFromSourceCoreAsync(string voidedInvoiceId, CancellationToken ct)
         {
             var inv = await _db.APInvoices.AsNoTracking().Include(i => i.Lines)
                 .FirstOrDefaultAsync(i => i.APInvoiceId == voidedInvoiceId, ct)
@@ -835,7 +853,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
             finally { if (ownTx != null) await ownTx.DisposeAsync(); }
         }
 
-        public async Task VoidAsync(string invoiceId, CancellationToken ct = default)
+        public Task VoidAsync(string invoiceId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => VoidCoreAsync(invoiceId, ct), ct);
+
+        private async Task VoidCoreAsync(string invoiceId, CancellationToken ct)
         {
             var inv = await _db.APInvoices.FindAsync(new object[] { invoiceId }, ct)
                 ?? throw new InvalidOperationException(PzText.Get("Fin_InvoiceNotFound"));

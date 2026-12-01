@@ -1,14 +1,14 @@
 {
   "sourcePath": "Services/IUserContext.cs",
-  "sourceHash": "519fe3d837baadca848333501d2f6c9cbf080a1cb9874a6976788791be86cc63",
+  "sourceHash": "3a6443d83cf5ba0ef1be1398560d465f415278f162c702f2c872425f9fb3753c",
   "entries": [
     {
       "slug": "code-core-iusercontext-601f895b",
       "lang": "zh",
       "headingPath": "系統共用 › 空白字串＝未設定，不是「設定成空白」",
-      "text": "時區的三層決定順序｜生效時區依「廠別時區 → 個人時區 → 系統預設」的順序決定。廠別時區若是空白字串或全是空白，一律視為未設定而往下一層找，不會被當成有值；否則個人時區那一層會被整個跳過，最後無聲地退回系統預設。",
+      "text": "時區判斷的優先順序規則｜系統依序以廠別設定的時區、使用者個人設定的時區來決定顯示時間，兩者都沒有有效設定時預設使用台北時區。廠別時區若是空字串或全空白，視為「未設定」而改用個人時區，不會把空白當成一個時區設定。",
       "approved": true,
-      "sourceSectionHash": "aece4eacdf4121ab7038811100c9d9464f8ab150b60a426fff3d5c79882649e9"
+      "sourceSectionHash": "9ade5045012a55d3c38a89ba6123f01eb190c9ba79536afb6c98801ce9245dd3"
     }
   ]
 }

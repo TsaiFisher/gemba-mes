@@ -46,7 +46,7 @@
   <main class="content">
     <div class="doc-header">
       <h1 class="h4 fw-bold mb-0"><i class="bi bi-123 me-2 text-primary"></i><span lang="zh">單號設定</span><span lang="en">Doc Number Config</span></h1>
-      <div class="text-muted small mt-1"><span lang="zh">路由：/BAS/DocNumberConfig &nbsp;|&nbsp; 各類單據流水號格式設定</span><span lang="en">Route: /BAS/DocNumberConfig &nbsp;|&nbsp; Number formats for each document type</span></div>
+      <div class="text-muted small mt-1"><span lang="zh">路由：/DocNumberConfig &nbsp;|&nbsp; 各類單據流水號格式設定</span><span lang="en">Route: /DocNumberConfig &nbsp;|&nbsp; Number formats for each document type</span></div>
     </div>
     <p><span lang="zh">單號設定定義各類單據（請購單、採購單、工單等）的自動編號格式，包含前綴碼、日期格式與流水號長度。系統在新增單據時依此規則自動產生唯一單號。</span><span lang="en">Doc number config defines the automatic numbering format of each document type (purchase request, purchase order, work order, …), including prefix, date format and sequence length. The system generates a unique number from these rules whenever a document is created.</span></p>
     <img class="screen-shot" src="img/doc-number-config.png" data-src-en="img/en/doc-number-config.png" alt="單號設定畫面截圖" data-alt-en="Doc number config screenshot" loading="lazy">
@@ -63,6 +63,8 @@
         <tr><td><span lang="zh">流水號重置週期</span><span lang="en">Sequence Reset Cycle</span></td><td></td><td><span lang="zh">無、每年重置、每月重置（依日期格式對應）</span><span lang="en">None, yearly reset, monthly reset (matching the date format)</span></td></tr>
         <tr><td><span lang="zh">是否系統型別</span><span lang="en">System Type</span></td><td></td><td><span lang="zh">系統預設的單據類型（唯讀，無法刪除）</span><span lang="en">Document type shipped with the system (read-only, cannot be deleted)</span></td></tr>
         <tr><td><span lang="zh">是否啟用</span><span lang="en">Active</span></td><td></td><td><span lang="zh">停用後該類型不會自動編號</span><span lang="en">Once inactive, this type no longer issues numbers automatically</span></td></tr>
+        <tr><td><span lang="zh">分隔符號</span><span lang="en">Separator</span></td><td></td><td><span lang="zh">插在前綴碼、日期與流水號之間的字元（例：PO-202606-0001）；留空則不加</span><span lang="en">Character placed between the prefix, date and sequence (e.g. PO-202606-0001); leave blank for none</span></td></tr>
+        <tr><td><span lang="zh">適用廠別</span><span lang="en">Applicable plants</span></td><td></td><td><span lang="zh">每種單據都有一筆「預設（全廠適用）」規則，適用廠別固定不可改。沒有專屬規則的廠別一律套用預設規則，<strong>共用同一組流水號</strong>（各廠的單號連續編）。若要某些廠別獨立編號，請新增同一單據類型的另一筆規則並勾選這些廠別：勾選的廠別共用這一套規則、另起流水號，前置碼必須與其他規則不同，避免兩廠開出相同單號。同一廠別只能歸屬一筆規則；建立後仍可增減廠別，流水號延續，不會重發</span><span lang="en">Each document type has a "Default (all plants)" rule whose plants cannot be changed. Plants without a rule of their own use the default and <strong>share one sequence</strong> (numbers run on across plants). To number some plants separately, add another rule for the same document type and tick those plants: they share that rule and get their own sequence, and its prefix must differ from the other rules so two plants never issue the same number. A plant can belong to only one rule; plants can be added or removed later and the sequence carries on without reissuing numbers</span></td></tr>
       </tbody>
     </table>
 

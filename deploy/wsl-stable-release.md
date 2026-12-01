@@ -151,12 +151,19 @@ mes stable             # 啟動穩定版
 | `~/.config/systemd/user/mes-stable.service` | 服務設定（原始檔 `deploy/wsl/mes-stable.service`） |
 | `~/mes-stable/releases/<時間>-<commit>/` | 每次發布的完整產物，內含 `RELEASE_INFO`（commit、標題、發布時間） |
 | `~/mes-stable/current` | 指向目前使用的發布 |
+| `~/mes-stable/current/.claude/qa-extracts/`、`.git/`、各擷取物來源檔 | 該版本的 Q&A 擷取物 manifest 與其來源檔（`mes publish` 從發布的 commit 原路徑複製）；`.git/` 是空目錄，只讓匯入器把發布目錄當成來源根目錄，**不是 git repo** |
 | `~/mes-stable/current/logs/` | 穩定版自己的應用程式日誌（與 `~/ProjectZ/logs/` 分開） |
 | `~/mes-stable/last-publish.log` | 最近一次 `dotnet publish` 的完整輸出，發布失敗時看這裡 |
 | `~/.cache/wt-pz-release/` | 發布專用的 git worktree，不會動到你的 `~/ProjectZ` 工作樹 |
 
 發布時會從 `~/ProjectZ` 複製 `license.json`、`appsettings.Development.json` 與 Security DLL 進發布目錄——
 **之後改 `appsettings.Development.json` 不會影響已發布的穩定版**，要重新 `mes publish` 才會帶進去。
+
+**Q&A 擷取物跟著版本走**（2026-11-18 起）：`mes publish` 會把該 commit 的 `.claude/qa-extracts/*.json`
+連同每份 manifest 記錄的來源檔（匯入器靠比對來源檔 hash 判斷是否過期）複製進發布目錄，並放一個空的 `.git/`
+當根目錄標記；app 啟動時的「重建索引 → 匯入擷取物 → 補嵌入」就會讓資料庫裡的擷取物與這一版一致，
+`mes rollback` 切回舊版、重啟後也會對齊舊版那一批。在這之前，發布目錄找不到 repo 根目錄、匯入器刻意略過，
+7054 的擷取物只會停在上次開發模式（F5）匯入的那一批。
 
 **換授權時**（重新核發、或整顆 WSL 搬到另一台電腦後改綁那台）：先把 `~/ProjectZ` 的三個檔換好——
 `license.json`、以新 LicenseId 重新加密的 `DefaultEncrypted`、Security DLL——並以

@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/INV/Services/InventoryPostingService.cs",
-  "sourceHash": "3ea045cabf3fbaaf3d641a8aac0cf0b14282d4291fab1cdef63864e4eba100d6",
+  "sourceHash": "5d6d4bfc478f5d5262e9e931b9123f136b8c7f37a66363d85e4294cb91317385",
   "entries": [
     {
       "slug": "code-inv-inventorypostingservice-9e5f944f",
@@ -158,9 +158,9 @@
       "slug": "code-inv-inventorypostingservice-b38dead9",
       "lang": "zh",
       "headingPath": "庫存管理 › 目的儲位必須補一層同單價的",
-      "text": "目的儲位必須補一層同單價的｜當將貨物移動到新的存放位置時，系統會確保在新的存放位置上增加一層與來源位置相同成本的記錄，以維持庫存成本追蹤的準確性。",
+      "text": "目的儲位必須補一層同單價的｜當庫存移動時，如果採用先進先出成本計算方式，系統會確保在目的地儲位的庫存層級與來源儲位保持相同的單價結構。否則，即使總庫存數量看起來正確，後續從新地點出貨時可能會因為無法扣除足夠的特定成本層而產生錯誤訊息。",
       "approved": true,
-      "sourceSectionHash": "3f4b93aa2cdc15662a24b9ab6eb81485b25313802772d72d7322441399759fcd"
+      "sourceSectionHash": "8b00336b83ff9207ca2d759813e25f31a3bcdb28454e45528dca22730604e6d4"
     },
     {
       "slug": "code-inv-inventorypostingservice-ed4b2ec1",
@@ -174,9 +174,9 @@
       "slug": "code-inv-inventorypostingservice-6e93d2b0",
       "lang": "zh",
       "headingPath": "庫存管理 › 跨廠調撥的價值搬運分錄",
-      "text": "跨廠調撥分錄的會計科目規則｜進行跨廠調撥時，撥出款項會記為借方「廠際往來」，貸方「存貨」；而撥入款項則會記為借方「存貨」，貸方「廠際往來」。此功能僅用於跨廠之間的調撥作業。",
+      "text": "跨廠調撥分錄的會計科目規則｜進行跨廠間的價值搬運分錄時，撥出時需要借記「廠際往來」科目並貸記「存貨」；反之，撥入時則需借記「存貨」科目並貸記「廠際往來」科目。此功能僅用於跨廠之間的調撥，同一個廠區內的調撥不使用此流程。",
       "approved": true,
-      "sourceSectionHash": "48f38454c40855c84cd1cc70be0a77fbc96d513f9f7bdb1c6743fec280276385"
+      "sourceSectionHash": "1106a2148da397f811556318779a22008f88d43021a7b9997c39c299907b707e"
     },
     {
       "slug": "code-inv-inventorypostingservice-b1cf1727",

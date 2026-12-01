@@ -1,6 +1,6 @@
 # 系統參數廠別化（Plant-scoped SystemParam）— 設計與盤點
 
-> 2026-08-17 撰寫。**尚未實作**。所有「現況」欄位皆逐項查證程式碼（含行號），非引用既有文件自報。
+> 2026-08-17 撰寫。~~尚未實作~~ **P0／P1／P2／P4 已落地**（P3 依 §7.1 裁決不做；§7 待決 #1–#8 全數收口，見 [STATUS.md](STATUS.md)）。下文「現況」為撰寫當時的盤點。所有「現況」欄位皆逐項查證程式碼（含行號），非引用既有文件自報。
 >
 > 本文件是 [`manual-test-plan.md`](manual-test-plan.md) §11 **待決 #1 方案 A** 的設計文件，
 > 同時收口該節 **#2**（`SystemParam` 主鍵變更）與 **#3**（`MfgStandbySchedulable` 註解與實作不符）。
@@ -479,7 +479,7 @@ F4/F5「上送 Core 的模型變更必帶 migration」不適用——這次上�
 | ~~6~~ | **參數編輯權的落點**（§3.6）。**2026-08-18 收口＝原命題不成立，沿用現況、不另設權限鍵**。查證後發現 `PlantController` 與 `SystemParamController` **都是 `[Authorize(Roles = "Admin")]`**，兩支都不走選單權限——把參數從系統參數頁搬到廠別頁，可編輯的人群**完全沒變**（本來就只有 Admin）。所謂「基礎資料管理員因此獲得政策編輯權」的顧慮建立在「Plant 走 `PlantManagement` 選單權限」這個錯誤前提上。§3.6 的敘述已一併更正。另在 `PlantFormEnhancementFilter` 加了 `AllowedPlantIds` 縱深防禦：哪天 Core 把 Plant 授權放寬成選單權限，寫入端不會跟著失守 | 專案負責人 |
 | ~~7~~ | **各廠覆寫一覽怎麼補**（原選項 a／b／c 見變更紀錄）。**2026-08-19 裁決＝方案 (b) 唯讀報表**，已交付：`Modules/BAS/Controllers/PlantParamOverviewController.cs` + `Modules/BAS/Views/PlantParamOverview/Index.cshtml`，參數 × 廠別矩陣，逐格標示「覆寫值／繼承」，可匯出 Excel。ProjectZ 自有、Core 零變更。**廠別可見範圍收斂於 `IUserContext.AllowedPlantIds`**（空清單＝角色無廠別指派限制，顯示全部），故這支報表不會成為跨廠資料的旁路。詳見 §5.3 | 專案負責人 |
 
-| ~~8~~ | **`mfg_default_issue_method` 是死參數，但現在長在畫面上**（2026-08-19 稽核發現）。全庫**沒有任何讀取端**（`mfg-domain.md` ⑥ 已記錄），卻因為在 `PlantParamCatalog` 裡而出現在「廠別參數設定」頁籤與「各廠參數覆寫一覽」上——使用者設了什麼事都不會發生，且沒有任何提示。P0／P4 把它從「死宣告」推成了「會誤導的設定」。**2026-08-19 裁決＝方案 (b) 先自目錄移除**（依建議）：目錄的語意是「可廠別化的參數清單」，不該收沒有語意的項目。常數 `ProjectZSystemParamKeys.MfgDefaultIssueMethod`、全域值與四份 resx 的欄位名稱都保留（resx 加 `<comment>` 註明暫停用），既有資料不受影響；等 `mfg-domain.md` §25.6 的三層 fallback（`RoutingBom.IssueMethod` → `Product.DefaultIssueMethod` → 廠別預設 → `Push`）真的接上，把目錄那一行加回來即可 | 專案負責人 |
+| ~~8~~ | ✅ **2026-11-19 後續：三層 fallback 已接上（`IssueMethodDefaults`），參數放回 `PlantParamCatalog`。** 以下為當時裁決留存。**`mfg_default_issue_method` 是死參數，但現在長在畫面上**（2026-08-19 稽核發現）。全庫**沒有任何讀取端**（`mfg-domain.md` ⑥ 已記錄），卻因為在 `PlantParamCatalog` 裡而出現在「廠別參數設定」頁籤與「各廠參數覆寫一覽」上——使用者設了什麼事都不會發生，且沒有任何提示。P0／P4 把它從「死宣告」推成了「會誤導的設定」。**2026-08-19 裁決＝方案 (b) 先自目錄移除**（依建議）：目錄的語意是「可廠別化的參數清單」，不該收沒有語意的項目。常數 `ProjectZSystemParamKeys.MfgDefaultIssueMethod`、全域值與四份 resx 的欄位名稱都保留（resx 加 `<comment>` 註明暫停用），既有資料不受影響；等 `mfg-domain.md` §25.6 的三層 fallback（`RoutingBom.IssueMethod` → `Product.DefaultIssueMethod` → 廠別預設 → `Push`）真的接上，把目錄那一行加回來即可 | 專案負責人 |
 <!-- /open-items -->
 
 > §2 ① 的「註解與實作不符」（`mfg_standby_schedulable`、`mfg_default_issue_method`）**不列為待決**：
@@ -523,6 +523,7 @@ F4/F5「上送 Core 的模型變更必帶 migration」不適用——這次上�
 
 | 日期 | 內容 |
 |------|------|
+| 2026-11-20 | **新增忘記下工自動收斂兩個 key**（mfg-domain.md §16.3b）：`mfg_session_auto_close_grace_hours`（Number，推定下工後再等幾小時仍未下工就收斂；未設定＝2，設 0＝停用）、`mfg_session_assumed_shift_hours`（Number，沒有班別或班外上工時的推定時數；未設定＝8）。各廠交班習慣與班別完整度不同，故納入：目錄由 29 個變 31 個（INV 1＋MFG 30） |
 | 2026-10-12 | **新增超量五個 key**（mfg-domain.md §4.6.1）：`mfg_over_report_tolerance_pct`（Number）、`mfg_over_report_action`（Choice Block／Supervisor）、`mfg_outsource_over_receipt_tolerance_pct`（Number）、`mfg_outsource_over_receipt_action`（Choice Supervisor／Block）、`mfg_outsource_over_receipt_fee`（Choice Pay／NoPay）。目錄 15 → 20（MFG 14 → 19）。讀取點只有 `IOverQuantityPolicy`。 |
 | 2026-10-14 | **新增自動重排兩個 key**：`mfg_auto_schedule_rule`（Choice：Priority／EDD／SPT／FIFO／LIFO，未設定＝Priority）、`mfg_auto_schedule_freeze_hours`（Number，正數小時、上限 168，未設定或 0＝不使用）：目錄由 15 個變 17 個（INV 1＋MFG 16）。起因是自動重排原本寫死 Priority——手動慣用 EDD 的廠一開自動重排就被改回 Priority；凍結時界則讓各廠依備料提前量決定多近的派工不再被自動搬動。讀取點同為 `AutoScheduleSettings.LoadAsync`；規則亦作排程頁規則下拉的預設。手動排程不套用凍結時界。 |
 | 2026-10-20 | **新增工單強制送審三個 key**（mfg-domain.md §18.2 其餘三條觸發）：`mfg_wo_approval_outsource`、`mfg_wo_approval_rework`、`mfg_wo_approval_on_delay`（皆 Bool，未設定＝false＝舊行為只看門檻）：目錄由 25 個變 28 個（INV 1＋MFG 27）。語意：**有工單簽核流程時**，委外工單／重工工單／預計完工晚於生產批需求日（訂單交期）者一律送審、不走門檻快速通道；沒有流程時照舊直接核准但投產回應附警示。簡化模式（§25）亦適用，且簡化模式改為遵守明確設定的門檻。讀取點 `WorkOrderReleaseService.ApplyApprovalAsync`。 |

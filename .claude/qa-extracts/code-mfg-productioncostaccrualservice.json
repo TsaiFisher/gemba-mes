@@ -1,34 +1,54 @@
 {
   "sourcePath": "Modules/MFG/Services/ProductionCostAccrualService.cs",
-  "sourceHash": "c3016391feb4301865cc29a644750f49a43097db067fc54b34ea01be430067ef",
+  "sourceHash": "866fc214d5a0b52dab6da9e97878c1e4dcf48206fcf8743a4f1f8643a01bf707",
   "entries": [
     {
-      "slug": "code-mfg-productioncostaccrualservice-0d8bfcd2",
+      "slug": "code-mfg-productioncostaccrualservice-c896b084",
       "lang": "zh",
-      "headingPath": "生產製造 › 人工成本：不論一般機台或生產線，都是每人各自工時直接累加",
-      "text": "工時計算方式說明｜人工成本會根據每個人實際花費的時間，將其個別的工時與標準工時成本相乘後累加。",
-      "approved": true
+      "headingPath": "生產製造 › 人工成本：每人各自的工時，**扣掉同一人同時顧的其他上工**",
+      "text": "工時計算排除重複上工時間｜系統會將同一人同時負責的多個工作，其工時只計算一次，不會按每個獨立的工作都加總。",
+      "approved": true,
+      "sourceSectionHash": "4ec477c6165825bf8e21df3d619988ebce9dd1573af289537937ba1593751875"
     },
     {
-      "slug": "code-mfg-productioncostaccrualservice-5d241ca4",
+      "slug": "code-mfg-productioncostaccrualservice-6b703fc5",
       "lang": "zh",
       "headingPath": "生產製造 › 改成「這張派工單最後一人下工」時，",
-      "text": "派工單上工計算規則說明｜機台或產線費用會依據整個工作時段來計算，不會根據每個人上工的時間疊加計算。當結算時，系統會以自上次結算後到本次最早上工時間為起點，計算一次總運轉時間的費用。",
-      "approved": true
+      "text": "生產線製費在最後一人下工時結算｜生產線可能多人同時上工，機台／產線製費不按人頭累加：等這張派工最後一位作業員下工時，依「上次結算後、本輪最早上工時刻」到下工時刻的運轉時間窗結算一次。一般機台照各自上工時數計。",
+      "approved": true,
+      "sourceSectionHash": "f483f4a8f1e6e43742639c6852f515308c620093e61bfba70324ad7a4eac2160"
+    },
+    {
+      "slug": "code-mfg-productioncostaccrualservice-9047a737",
+      "lang": "zh",
+      "headingPath": "生產製造 › 廠別過濾會讓這裡撈到 0 筆",
+      "text": "廠別過濾會導致無法查詢到任何紀錄｜系統在執行背景排程時，如果使用了廠別篩選條件，可能會導致無法撈取到任何相關的生產作業記錄。",
+      "approved": false,
+      "sourceSectionHash": "a0ff92eb11f4bbebb309de4d18c10832fd50bdfdc5f352818d899287889b9d2f"
+    },
+    {
+      "slug": "code-mfg-productioncostaccrualservice-3c357d2b",
+      "lang": "zh",
+      "headingPath": "生產製造 › 某段上工的起訖被改了，與它重疊的其他上工當初分到的份額就不對了",
+      "text": "上工起訖事後修正時人工重新分攤｜某段上工的開始或結束時間被修正（例如主管在「上工待確認」填實際下工時間）後，與它重疊的其他上工當初分到的人工份額也會變；系統會把這位作業員在新舊時間範圍內的上工全部重算，差額記回各自工單的實際人工成本。",
+      "approved": true,
+      "sourceSectionHash": "90d4686f12ab20d028dd49bc3b4afbce7a3b6b2648d685b4617fa564b191902e"
     },
     {
       "slug": "code-mfg-productioncostaccrualservice-c2696dca",
       "lang": "zh",
       "headingPath": "生產製造 › 人工：逐人各自的備料時長加總",
       "text": "備料工時歸屬給記錄者｜此筆工時會計入到記錄該工時人員的帳戶中，以確保相關成本能正確追蹤。",
-      "approved": true
+      "approved": true,
+      "sourceSectionHash": "b7284b3b19eb281f0c6829303c5ebf1372af1d215565f68b4f5190c6a7c5dfe3"
     },
     {
       "slug": "code-mfg-productioncostaccrualservice-42fa53b7",
       "lang": "zh",
       "headingPath": "生產製造 › 製造費用：機台/產線在準備期間就占用一次，依時間窗結算",
       "text": "機台準備費用計算規則｜機台或產線的準備期間所產生的製造費用會被記錄並計算一次，其計算是依據時間區間來劃分的，不會根據人員數量進行疊加計算。",
-      "approved": true
+      "approved": true,
+      "sourceSectionHash": "eda3fbf78e38e39d2baaa47fa14d16e7ec52dd3f9c50e19fc8c55748372e7d03"
     }
   ]
 }

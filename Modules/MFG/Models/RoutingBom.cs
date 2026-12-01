@@ -73,8 +73,8 @@ namespace SmartFactory.MES.Modules.MFG.Models
     /// 後沖時機（IssueMethod = Backflush 時生效）。
     ///
     /// ⚠️ <see cref="PerReport"/> **目前未實作分次沖**：報工時不會產生任何庫存異動，
-    /// 實際行為與 <see cref="AtCompletion"/> 相同（完工時一次沖）。因為 CalcBackflushQty
-    /// 取的是最終完工量，兩者的**總量相同**，成本與庫存都正確，差別只在期中 WIP
+    /// 實際行為與 <see cref="AtCompletion"/> 相同（完工時一次沖）。扣料量由 BackflushPlanner
+    /// 依各工序累計實際投入（含不良品）計算、與時機無關，兩者的**總量相同**，成本與庫存都正確，差別只在期中 WIP
     /// 沒有時間分布。設成 PerReport 不會算錯錢，但也不會得到分次沖的效果。
     /// </summary>
     public enum BackflushTiming

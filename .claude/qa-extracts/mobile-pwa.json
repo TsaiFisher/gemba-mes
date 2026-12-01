@@ -1,6 +1,6 @@
 {
   "sourcePath": ".claude/specifications/mobile-pwa.md",
-  "sourceHash": "cae4ccacb92642760440d7725c610d3dd8c5c4ec4076ab2d442f81627ac209cd",
+  "sourceHash": "5339e0f1c928d9d441eb3eb22e61c313e77ab2ac6536bdc6b921a2816cf77ff1",
   "entries": [
     {
       "slug": "mobile-pwa-f34a184e",
@@ -315,14 +315,6 @@
       "sourceSectionHash": "67b8ac1975159a367996c6f24dceed47e791f0dd8e9fc916339f37f2d23da058"
     },
     {
-      "slug": "mobile-pwa-fd22e5a1",
-      "lang": "zh",
-      "headingPath": "行動裝置 PWA 規劃草稿（mobile-pwa.md） › 12. 自動測試規劃 › 12.1 後端 API 測試（xUnit + TestServer）",
-      "text": "帳號登入與資料篩選規則說明｜使用者必須提供正確的帳密才能成功登入系統。若提供的帳密錯誤，系統會回傳表示未授權的訊息。此外，查詢派工時，系統會根據使用者的廠別來過濾結果，確保使用者只能看到自己廠別的單據。",
-      "approved": true,
-      "sourceSectionHash": "8a04861ba4ad48a0bae13df47539ce6395cb30c67dc63da99fc729d8f2b0940e"
-    },
-    {
       "slug": "mobile-pwa-67489ca6",
       "lang": "zh",
       "headingPath": "行動裝置 PWA 規劃草稿（mobile-pwa.md） › 12. 自動測試規劃 › 12.2 前端元件測試（Vitest + Vue Test Utils）",
@@ -334,9 +326,9 @@
       "slug": "mobile-pwa-d1e7da64",
       "lang": "zh",
       "headingPath": "行動裝置 PWA 規劃草稿（mobile-pwa.md） › 12. 自動測試規劃 › 12.3 E2E PWA 測試（Playwright）",
-      "text": "PWA 端流程與資料同步規則｜使用者在行動裝置上進行的完整投產流程，必須包含登入、掃描派工單、設定開始到完成、開工、報工，並確認數量已累計。此外，系統也需支援離線狀態下的報工作業，當使用者切回線上後，系統會確認後端已經收到資料並正確寫入資料庫。若掃描條碼失敗，系統會顯示手動輸入的介面供使用者填寫。",
+      "text": "PWA 端點的自動化測試規則說明｜系統在進行端到端的流程測試時，會模擬登入、掃描派工單、設定完成、開工、報工以及確認數量累計等完整操作。此外，系統也需能處理離線狀態下的報工同步，確保資料回上網後能被後端正確接收並寫入資料庫；若掃描失敗時，使用者可以透過手動輸入的方式提交資料。",
       "approved": true,
-      "sourceSectionHash": "818c50b7deb9b659389499f49a61d824a285d51df2029d3b66b19f72eb55364d"
+      "sourceSectionHash": "057ef7320960d7f80608e82a051cc82bfc56ff1edf4ddd9c87df2dde27aabca5"
     },
     {
       "slug": "mobile-pwa-e67aa7ee",

@@ -117,6 +117,12 @@ public class ProductionEfficiencyController : ModuleControllerBase
             .Where(g => g.Max(s => s.EndAt) >= start && g.Max(s => s.EndAt) < end)
             .Select(g => g.Key)
             .ToListAsync();
+        // 含「忘記下工、系統自動收斂、主管還沒確認」上工的派工整張不算：那段的下工時間是推定的，
+        // 只拿掉那一段又會讓這張派工的實際時間變短、效率被高估（mfg-domain.md §16.3b）。
+        var pendingReview = await _context.ProductionSessions.AsNoTracking()
+            .Where(s => ids.Contains(s.DispatchId) && s.Status == ProductionSessionStatus.AutoClosed)
+            .Select(s => s.DispatchId).Distinct().ToListAsync();
+        ids = ids.Except(pendingReview).ToList();
         var completedInPeriod = (await _context.ProductionSessions.AsNoTracking()
                 .Where(s => ids.Contains(s.DispatchId) && s.EndAt != null)
                 .Select(s => new { s.DispatchId, s.StartAt, EndAt = s.EndAt!.Value })

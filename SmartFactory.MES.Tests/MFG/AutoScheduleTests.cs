@@ -88,6 +88,19 @@ public class AutoScheduleTests : TestBase
 
     private Task<ScheduleFreshnessInfo> Fresh() => ScheduleFreshness.GetAsync(_context, PlantId);
 
+    /// <summary>
+    /// 「上次排程之後」的異動時間：以排程記下的 <c>DataAsOf</c> 為基準加秒數，不用牆上時鐘。
+    /// WSL 的系統時鐘會回撥（筆電實測每 5 秒左右一次、每次約 8.6 秒），原本寫
+    /// <c>DateTime.UtcNow.AddSeconds(1)</c> 時，只要「先排程」與「造異動」之間碰上一次回撥，
+    /// 異動時間就早於 DataAsOf、排程被判定「未過時」——全量測試時偶發紅、單跑多半綠。
+    /// </summary>
+    private DateTime AfterLastRun(double seconds = 1)
+    {
+        var state = _context.ScheduleRunStates.AsNoTracking().SingleOrDefault(s => s.PlantId == PlantId);
+        return (state?.DataAsOf ?? DateTime.UtcNow).AddSeconds(seconds);
+    }
+
+
     // ── 過時判定 ─────────────────────────────────────────────────────────────
 
     [Fact]
@@ -122,7 +135,7 @@ public class AutoScheduleTests : TestBase
         AddPending("WO1", Past);
         await Engine().RunAsync(PlantId, ScheduleRule.Priority, Today);
 
-        var at = DateTime.UtcNow.AddSeconds(5);
+        var at = AfterLastRun(5);
         AddPending("WO2", at);
 
         var f = await Fresh();
@@ -138,7 +151,7 @@ public class AutoScheduleTests : TestBase
         _context.MachineStatusOrders.Add(new MachineStatusOrder
         {
             OrderId = "MSO1", PlantId = PlantId, EventType = MachineEventType.DI,
-            EventAt = DateTime.UtcNow, CreatedAt = DateTime.UtcNow.AddSeconds(5), UpdatedAt = DateTime.UtcNow
+            EventAt = DateTime.UtcNow, CreatedAt = AfterLastRun(5), UpdatedAt = DateTime.UtcNow
         });
         _context.SaveChanges();
 
@@ -231,7 +244,7 @@ public class AutoScheduleTests : TestBase
     {
         _values[ProjectZSystemParamKeys.MfgAutoScheduleOnChange] = "true";
         await Engine().RunAsync(PlantId, ScheduleRule.Priority, Today);
-        var changedAt = DateTime.UtcNow;
+        var changedAt = AfterLastRun();
         AddPending("WO1", changedAt);
         var svc = Service();
 

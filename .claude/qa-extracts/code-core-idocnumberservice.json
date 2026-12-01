@@ -1,6 +1,6 @@
 {
   "sourcePath": "Services/IDocNumberService.cs",
-  "sourceHash": "c011e538d135318243e5710b7f20fad01c29ed2e77567fdad0a079fc5c4e2d20",
+  "sourceHash": "7961a7a4617d25cd21978e43de57e842633a46c9eb245632142963417fb1bed5",
   "entries": [
     {
       "slug": "code-core-idocnumberservice-8572ba37",
@@ -23,8 +23,16 @@
       "lang": "zh",
       "headingPath": "系統共用 › 廠別解析，供畫面預覽使用：專屬規則優先、回退預設",
       "text": "廠別解析規則說明｜系統會先檢查是否有專屬的規則來決定廠別，如果沒有找到專屬規則，則會依照預設的順序進行判斷；若所有規則都無法判定，則回傳空值。",
-      "approved": false,
+      "approved": true,
       "sourceSectionHash": "ef3a53b94dbe796d9eb69fdf9bb988b2a0290a25f1716cbf69387e100d953658"
+    },
+    {
+      "slug": "code-core-idocnumberservice-f16216ef",
+      "lang": "zh",
+      "headingPath": "系統共用 › 沒帶業務日期時的預設日＝廠別當地今天",
+      "text": "預設日期為廠別當地當日時間｜若系統沒有提供業務日期，則會以該工廠所在地的當天日期作為預設值。",
+      "approved": true,
+      "sourceSectionHash": "9287ac184f23ffe79e2d4bd2b313fc80e13805940b800c608dfaaafc83d73e4c"
     },
     {
       "slug": "code-core-idocnumberservice-11435c9c",
@@ -38,9 +46,9 @@
       "slug": "code-core-idocnumberservice-96403f5d",
       "lang": "zh",
       "headingPath": "系統共用 › 共用預設規則的廠別共用同一條序號",
-      "text": "序號生成規則說明｜共用預設規則所設定的廠別會使用同一條連續編號，且這個編號在不同廠區間不會重複；而有專屬規則的廠別則會各自獨立起算新的編號。",
+      "text": "序號生成規則說明｜共用預設規則所設定的廠別會使用同一條連續編號的序號，且這個序號在不同廠別間不會重複；而有專屬規則的廠別則各自獨立起算其序號。之後增減規則的適用廠別，也不會重新發出已用過的舊號。",
       "approved": true,
-      "sourceSectionHash": "d0dcf14ba2f6d21ad814f6ac98e51e3944b234bcff17d52859c52a0c51ea9629"
+      "sourceSectionHash": "4f4baa39416e177652da0bd0d0b5469f7f073658973abdff9b492f4ef6823270"
     },
     {
       "slug": "code-core-idocnumberservice-88fab178",

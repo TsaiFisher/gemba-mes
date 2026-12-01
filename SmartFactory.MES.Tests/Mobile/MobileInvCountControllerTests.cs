@@ -26,6 +26,10 @@ public class MobileInvCountControllerTests : TestBase
     private readonly Mock<IIqcInspectionService> _mockIqc = new();
     private readonly Mock<IDocNumberService> _mockDocNo = new();
 
+    /// <summary>廠別當地日（假時鐘）。刻意與伺服器 UTC 日期不同日，才看得出單號取的是哪一個。</summary>
+    private static readonly DateOnly PlantLocalDate = new(2026, 1, 31);
+    private readonly Mock<IDateTimeService> _mockClock = new();
+
     private int _seq = 1;
 
     public MobileInvCountControllerTests()
@@ -34,6 +38,8 @@ public class MobileInvCountControllerTests : TestBase
         _mockUser.Setup(u => u.PlantId).Returns(PlantId);
         _mockUser.Setup(u => u.UserId).Returns(UserId);
         _mockUser.Setup(u => u.ActiveRoleId).Returns("role1");
+
+        _mockClock.Setup(c => c.GetLocalDate(It.IsAny<string?>())).Returns(PlantLocalDate);
 
         _mockMobilePerm.Setup(m => m.CanExecuteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
             .ReturnsAsync(true);
@@ -51,7 +57,19 @@ public class MobileInvCountControllerTests : TestBase
     private MobileInvController BuildController(string userId = UserId)
     {
         _mockUser.Setup(u => u.UserId).Returns(userId);
-        return new MobileInvController(_context, _mockUser.Object, _mockIqc.Object, _mockMobilePerm.Object, _mockDocNo.Object);
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, _mockClock.Object);
+        return new MobileInvController(_context, _mockUser.Object, _mockIqc.Object, _mockMobilePerm.Object, _mockDocNo.Object)
+        {
+            // 自動建盤點清冊時從 RequestServices 取時間服務（單號日期＝廠別當地日，R22）
+            ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext
+            {
+                HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+                {
+                    RequestServices = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services),
+                },
+            },
+        };
     }
 
     private InventoryCountSheet SeedWithSheetSheet(string id, params (string product, string loc, decimal book)[] items)
@@ -141,6 +159,17 @@ public class MobileInvCountControllerTests : TestBase
         Assert.Equal("MAT001", item.ProductCode);
         Assert.Equal(90m, item.FirstCountQty);
         Assert.Equal(100m, item.BookQty); // 依目前庫存快照
+    }
+
+    [Fact]
+    public async Task FirstCount_FreeMode_NewSheetNumberUsesPlantLocalDate_NotServerDate()
+    {
+        // 2026-11-23（R22 補掃 Api/）：原本取 DateTime.Today——伺服器跑 UTC 時，台北 00:00–08:00 開的清冊單號是昨天
+        var r = await BuildController().SubmitFirstCount(new CountSubmitRequest(
+            new List<CountLineInput> { new(null, "MAT001", "A-01", "WH01", null, 99m) }));
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(r);
+        _mockDocNo.Verify(d => d.NextAsync("InventoryCountSheet", PlantId, PlantLocalDate, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

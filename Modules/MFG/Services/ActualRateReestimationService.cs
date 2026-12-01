@@ -71,7 +71,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
             var sessions = await _db.ProductionSessions.IgnoreQueryFilters()
                 .Where(s => s.PlantId == plantId && s.EndAt != null
                          && s.EndAt >= startDt && s.EndAt <= endDt)
-                .Select(s => new { s.DispatchId, s.WorkOrderId, s.StartAt, s.EndAt })
+                .Select(s => new { s.DispatchId, s.WorkOrderId, s.StartAt, s.EndAt, s.LaborHours })
                 .ToListAsync(ct);
 
             var setups = await _db.ProductionSetups.IgnoreQueryFilters()
@@ -102,7 +102,15 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 return opMap.TryGetValue((d.WorkOrderId, d.OperationSeq), out var wc) ? wc : null;
             }
 
-            // 工時記錄：labor = session；overhead = session + setup。鍵 (workOrderId, workCenterCode)
+            // 生產線：製造費用依「派工的運轉時間窗」，不隨上工人數疊加（與 ProductionCostAccrualService 一致）。
+            var lineWcs = (await _db.Set<SmartFactory.MES.Modules.BAS.Models.WorkCenter>().IgnoreQueryFilters()
+                    .Where(w => w.PlantId == plantId && w.IsProductionLine)
+                    .Select(w => w.WorkCenterCode)
+                    .ToListAsync(ct))
+                .ToHashSet(StringComparer.Ordinal);
+            var lineIntervals = new Dictionary<string, (string Wo, string Wc, List<(DateTime S, DateTime E)> List)>();
+
+            // 工時記錄：labor = session（一人多機分攤後的 LaborHours）；overhead = session + setup。鍵 (workOrderId, workCenterCode)
             var laborHours = new Dictionary<(string Wo, string Wc), decimal>();
             var overheadHours = new Dictionary<(string Wo, string Wc), decimal>();
 
@@ -118,9 +126,24 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 if (wc == null) continue;
                 var h = (decimal)(s.EndAt!.Value - s.StartAt).TotalHours;
                 if (h <= 0) continue;
-                Add(laborHours, s.WorkOrderId, wc, h);
-                Add(overheadHours, s.WorkOrderId, wc, h);
+                // 一人多機：用下工時算好的分攤時數；本欄位加入前的舊紀錄沿用原始時數。
+                Add(laborHours, s.WorkOrderId, wc, s.LaborHours ?? h);
+
+                if (lineWcs.Contains(wc))
+                {
+                    // 原本這裡對生產線也逐段加總，5 人同時上工 2 小時就變成 10 小時的製費工時——
+                    // 平時入帳早已改成時間窗，月底重估卻沒有跟上，人多的工單在回刷後分到過多製費。
+                    if (!lineIntervals.TryGetValue(s.DispatchId, out var entry))
+                        lineIntervals[s.DispatchId] = entry = (s.WorkOrderId, wc, new List<(DateTime, DateTime)>());
+                    entry.List.Add((s.StartAt, s.EndAt!.Value));
+                }
+                else
+                {
+                    Add(overheadHours, s.WorkOrderId, wc, h);
+                }
             }
+            foreach (var (wo, wc, list) in lineIntervals.Values)
+                Add(overheadHours, wo, wc, UnionHours(list));
             foreach (var s in setups)
             {
                 if (!dispatchMap.TryGetValue(s.DispatchId, out var d)) continue;
@@ -297,5 +320,24 @@ namespace SmartFactory.MES.Modules.MFG.Services
 
         // 材料腿的實作已抽到 IWorkOrderIssuedMaterialCostReader —— 在製品報表畫面要用同一份，
         // 兩邊各留一份的下場見人工驗收紀錄 W2-F7。
+
+        /// <summary>區間聯集的總時數（重疊只算一次）。</summary>
+        internal static decimal UnionHours(IEnumerable<(DateTime S, DateTime E)> intervals)
+        {
+            var total = 0m;
+            DateTime? curS = null, curE = null;
+            foreach (var (s, e) in intervals.Where(x => x.E > x.S).OrderBy(x => x.S))
+            {
+                if (curE is { } ce && s <= ce)
+                {
+                    if (e > ce) curE = e;
+                    continue;
+                }
+                if (curS is { } cs) total += (decimal)(curE!.Value - cs).TotalHours;
+                curS = s; curE = e;
+            }
+            if (curS is { } last) total += (decimal)(curE!.Value - last).TotalHours;
+            return total;
+        }
     }
 }

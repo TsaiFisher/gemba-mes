@@ -33,7 +33,7 @@
                 <select name="Status" class="form-select">
                     @foreach (var s in new[] { "Active", "UnderCalibration", "Loaned", "Retired" })
                     {
-                        <option value="@s" selected="@(Model.Status == s)">@s</option>
+                        <option value="@s" selected="@(Model.Status == s)">@SL["InstrumentStatus_" + s]</option>
                     }
                 </select>
             </div>

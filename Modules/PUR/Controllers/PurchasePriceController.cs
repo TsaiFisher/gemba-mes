@@ -120,7 +120,7 @@ public class PurchasePriceController : ModuleControllerBase
     {
         DateOnly.TryParse(fromDate, out var start);
         DateOnly.TryParse(toDate,   out var end);
-        if (end == default) end = DateOnly.FromDateTime(DateTime.Today);
+        if (end == default) end = _dateTimeService.GetLocalDate();
 
         return new PurchasePriceRequest
         {

@@ -29,7 +29,7 @@ public class WorkOrderApprovalSyncTests : TestBase
             .ReturnsAsync("MI2026000001");
     }
 
-    private WorkOrderApprovalSync BuildSync() => new(_mockDocNo.Object);
+    private WorkOrderApprovalSync BuildSync() => new(_mockDocNo.Object, TodayClock());
 
     private WorkOrder SeedWorkOrder(string id, bool isOutsource = false,
         DocumentApprovalStatus approval = DocumentApprovalStatus.PendingApproval)

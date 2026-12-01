@@ -3647,6 +3647,9 @@ namespace SmartFactory.MES.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("DefaultIssueMethod")
+                        .HasColumnType("integer");
+
                     b.Property<decimal?>("GrossWeight")
                         .HasColumnType("decimal(18,4)");
 
@@ -4236,6 +4239,9 @@ namespace SmartFactory.MES.Migrations
                     b.Property<decimal>("AdditionalRate")
                         .HasColumnType("decimal(8,4)");
 
+                    b.Property<bool>("AllowMultiMachineTending")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -4251,6 +4257,9 @@ namespace SmartFactory.MES.Migrations
 
                     b.Property<decimal>("MachineHourlyRate")
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("OverReportTolerancePct")
+                        .HasColumnType("decimal(9,4)");
 
                     b.Property<string>("PlantId")
                         .HasColumnType("text");
@@ -8219,6 +8228,9 @@ namespace SmartFactory.MES.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
+                    b.Property<DateTime?>("AutoClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -8230,6 +8242,9 @@ namespace SmartFactory.MES.Migrations
                     b.Property<DateTime?>("EndAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal?>("LaborHours")
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<string>("MachineCode")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -8240,6 +8255,17 @@ namespace SmartFactory.MES.Migrations
 
                     b.Property<string>("PlantId")
                         .HasColumnType("text");
+
+                    b.Property<string>("ReviewRemark")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<DateTime>("StartAt")
                         .HasColumnType("timestamp with time zone");
@@ -8886,6 +8912,17 @@ namespace SmartFactory.MES.Migrations
 
                     b.Property<bool>("IsOutsource")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("MaterialGateOverrideAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MaterialGateOverrideBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("MaterialGateOverrideReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<int>("MaterialReadinessStatus")
                         .HasColumnType("integer");

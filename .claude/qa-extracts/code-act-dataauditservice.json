@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/ACT/Services/DataAuditService.cs",
-  "sourceHash": "4897438beed9e4d233cb78fe8003a9c64a274944925b58e76f6698504877b082",
+  "sourceHash": "6b717e3437e97370a45e871b01ddeafd3d09bfc0d43eb0308b6fccb0aa8369b6",
   "entries": [
     {
       "slug": "code-act-dataauditservice-59aba7cc",
@@ -8,7 +8,7 @@
       "headingPath": "帳務 › 在外原料的讀取點",
       "text": "讀取外來原料的來源判斷規則｜系統在讀取外來原料時，如果沒有特別指定資料來源，則會使用自建的版本作為預設值，其意義與注入版本相同。",
       "approved": true,
-      "sourceSectionHash": "3e0dd0c23d4718a1f3c1644973c03d93dd37ccdb60ddc003e422d231c6963031"
+      "sourceSectionHash": "bb82f41a37f5e144951778f4240a8d99ad728ec862bc1af0106ac3e6c0e3a7c6"
     },
     {
       "slug": "code-act-dataauditservice-831cf22f",
@@ -56,7 +56,7 @@
       "headingPath": "帳務 › 已過帳的採購退貨要從「暫估」側扣掉",
       "text": "退貨金額計算依據說明｜已完成的採購退貨，其相關金額將會從「暫估」的帳務紀錄中扣除。",
       "approved": true,
-      "sourceSectionHash": "d087cea8a278aff822a873f4d57e113fc291aaf8244d67ad4c69825c3e10ec79"
+      "sourceSectionHash": "049e04f2368953494e9193714d5c0218ad4609938cc7799db7bea051788854d8"
     },
     {
       "slug": "code-act-dataauditservice-67fd5269",
@@ -85,10 +85,18 @@
     {
       "slug": "code-act-dataauditservice-a64e473e",
       "lang": "zh",
-      "headingPath": "帳務 › 本檢核以同公式回算比對",
-      "text": "回算比對用料計算方式｜系統會以已完成入庫的工單所使用的材料進行後沖量計算，此時計算的總量與是何時進行後沖（例如在完工時或報工時）無關。",
+      "headingPath": "帳務 › 本檢核呼叫同一函式回算比對",
+      "text": "後沖用料稽核與完工扣料共用同一算式｜已入庫工單的後沖用料，稽核時用與完工扣料相同的公式（依各工序實際投入、含不良品）回算比對，不分後沖時機。",
       "approved": true,
-      "sourceSectionHash": "69ede55f84ed15d6d424986445ce5a82311d43d11465760fc0d75152d4b54c85"
+      "sourceSectionHash": "2b2c533e050f6d2f60e048d9f3d149e25b12cda0e880b0e82a6af0939f3f9860"
+    },
+    {
+      "slug": "code-act-dataauditservice-f027085a",
+      "lang": "zh",
+      "headingPath": "帳務 › 標準後沖：跨工序同料聚合",
+      "text": "跨工序同料聚合規則說明｜同一批生產單據的移動記錄會根據品號進行合併，並且必須使用相同的細節程度進行比對。沖銷數量與完工入庫時，計算公式是共用的，且在後續版本中，將依據各工序實際投入的數量（包含不良品）來計算。",
+      "approved": false,
+      "sourceSectionHash": "afa8e600f5be9fbc0c1b03031fea1bf9d47ea9458b136578f02e9ad5795e89b4"
     },
     {
       "slug": "code-act-dataauditservice-cfc1b1bc",

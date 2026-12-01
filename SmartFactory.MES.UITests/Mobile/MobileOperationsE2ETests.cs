@@ -90,6 +90,43 @@ namespace SmartFactory.MES.UITests.Mobile
             }
         }
 
+        // ── 一人多機守門：別張派工還沒下工時開工被擋，toast 指出是哪張派工 ─────────────
+
+        [Fact]
+        public async Task Sessions_Start_OperatorStillClockedInElsewhere_ToastNamesThatDispatch()
+        {
+            // E2E-DP0061 在 E2E-WC03（未開放一人多機），種子 ㉙。admin 在那裡留一筆未下工：
+            // 伺服器回 409 OPERATOR_SESSION_OPEN。開工走 apiCall 不進離線佇列，409 不會被當成「已送出」。
+            await SeedFixture.ExecAsync($"""
+                DELETE FROM "ProductionSessions" WHERE "DispatchId" IN ('{Dispatch}','E2E-DP0061');
+                UPDATE "ProductionSessions" SET "Status"=1, "EndAt"=now()
+                  WHERE "Status"=0 AND "OperatorId"=(SELECT "Id" FROM "AspNetUsers" WHERE "UserName"='admin');
+                INSERT INTO "ProductionSessions" ("SessionId","DispatchId","WorkOrderId","Status","StartAt","OperatorId","PlantId","CreatedAt","UpdatedAt")
+                SELECT 'E2E-SS0061M','E2E-DP0061','E2E-WO0061',0,now() - interval '1 hour',"Id",'P1',now(),now()
+                FROM "AspNetUsers" WHERE "UserName"='admin';
+                """);
+            var (ctx, page) = await MobileUi.SignInAsync(_fixture);
+            try
+            {
+                await page.GotoAsync($"{_fixture.BaseUrl}/mobile/mfg/sessions.html?dispatchId={Dispatch}");
+                var start = page.Locator("#btnStart");
+                await Assertions.Expect(start).ToBeVisibleAsync(new() { Timeout = 15_000 });
+
+                var (text, success) = await MobileUi.ToastAfterAsync(page, () => start.ClickAsync());
+
+                Assert.False(success, $"別張派工還沒下工，開工不該成功：{text}");
+                Assert.Contains("E2E-DP0061", text);
+                Assert.Equal(0, await CountAsync($"""SELECT count(*)::text FROM "ProductionSessions" WHERE "DispatchId"='{Dispatch}'"""));
+                await Assertions.Expect(page.Locator("#btnStop")).ToBeHiddenAsync();
+            }
+            finally
+            {
+                await ctx.CloseAsync();
+                await SeedFixture.ExecAsync($"""DELETE FROM "ProductionSessions" WHERE "DispatchId" IN ('{Dispatch}','E2E-DP0061')""");
+                await SeedFixture.ResetAsync();
+            }
+        }
+
         // ── 機台狀態：網址帶機台代號即查出狀態與可用的異動 ───────────────────────────
 
         [Fact]

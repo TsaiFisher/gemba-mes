@@ -1,13 +1,38 @@
 {
   "sourcePath": "Modules/MFG/Services/IProductionCostAccrualService.cs",
-  "sourceHash": "f7dde65053f598ff5dcba45bee8992360ee187880de12350a3e1a6c0cde79d71",
+  "sourceHash": "01d93029ebd4ce30f85cc0a93957381be3d4922465dda0c43ebfa8f31bb21e2e",
   "entries": [
+    {
+      "slug": "code-mfg-iproductioncostaccrualservice-1c2bcea3",
+      "lang": "zh",
+      "headingPath": "生產製造 › 關閉派工上仍開著的上工，逐筆入帳",
+      "text": "報滿結案時一併下工並入帳｜派工因報滿自動結案時，系統把這張派工上仍開著的上工全部下工：下工時間＝報工時刻（若早於某人的上工時刻，以其上工時刻為準，不產生負工時），並逐筆計入人工與機台成本。",
+      "approved": true,
+      "sourceSectionHash": "4c9e0de9aaf6ac4e7c18573bd7e4fa9f4db3ccd2f383f8e0341682d842fb2f28"
+    },
+    {
+      "slug": "code-mfg-iproductioncostaccrualservice-847e08bf",
+      "lang": "zh",
+      "headingPath": "生產製造 › 這段上工分到的人工小時數",
+      "text": "一人多機的人工時數怎麼切｜同一作業員同一時刻開著 n 段上工時，那段時間每段各分 1/n；各段加總剛好等於這位作業員的在場時間，不會因為同時顧多台而重複計算人工。",
+      "approved": true,
+      "sourceSectionHash": "f9a47b653975441aa5b63f950f5f28c669d3a0e5e7a8c6b068bc7eab7e44bc20"
+    },
+    {
+      "slug": "code-mfg-iproductioncostaccrualservice-3cd3732e",
+      "lang": "zh",
+      "headingPath": "生產製造 › 用於上工起訖事後被修正時",
+      "text": "作業員調整已關閉工時的成本分攤規則｜當系統需要重新分攤作業員在特定時間區間內已經結算的工時時，會將計算出的差額人工成本記回各個相關的工單。",
+      "approved": true,
+      "sourceSectionHash": "02aef771171fc9d498d99cdd38b7746b8d96d6c8b221fcb3b27285b6056c2a9c"
+    },
     {
       "slug": "code-mfg-iproductioncostaccrualservice-c228c091",
       "lang": "zh",
       "headingPath": "生產製造 › 備料完成時累計準備工時成本：",
       "text": "備料完成時累計準備工時成本規則｜人工成本是根據每位參與備料的人各自的備料時間，乘以該工作中心的標準人工成本來計算。製造費用則會依據從最早開始備料到實際完成的時間區間結算一次，不會因為備料人員人數增加而重複疊加計算。",
-      "approved": true
+      "approved": true,
+      "sourceSectionHash": "fa89ab483f320d8010220233f5d6689125697362da80f576006bda5ec4c00e8e"
     }
   ]
 }

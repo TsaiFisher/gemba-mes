@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/INV/Controllers/ReworkMaterialController.cs",
-  "sourceHash": "70250ace6cc46cbe7f989f9ff16788d698835770a97a6a33dcbaa7471e85ed77",
+  "sourceHash": "767aefff3a8bca8f1ab2ef523801b2cf94b8f038d0d4ccdf28a6250dbc8d1cf1",
   "entries": [
     {
       "slug": "code-inv-reworkmaterialcontroller-eb98b865",
@@ -9,6 +9,14 @@
       "text": "開單只更新核准狀態，需手動結帳｜系統在開立單據時，僅會同步顯示該單據的核准狀態，不會自動執行過帳動作；只有當使用者主動點擊「確認過帳」按鈕後，才會觸發實際的過帳流程。",
       "approved": false,
       "sourceSectionHash": "0753dd1072cdab73a294e13815734101e52ce33ed47c319f63dfa6978f73dbd2"
+    },
+    {
+      "slug": "code-inv-reworkmaterialcontroller-1273ec99",
+      "lang": "zh",
+      "headingPath": "庫存管理 › 簡化模式存檔即核准時會一併過帳，整批在同一筆交易完成",
+      "text": "簡化模式下過帳的規則說明｜當使用簡化模式進行存檔並即時核准時，所有相關單據、庫存和分錄會一次性在同一筆交易中完成過帳。如果任何一步驟失敗，則所有已操作的資料都會全部回滾，不會留下不一致的狀態。",
+      "approved": true,
+      "sourceSectionHash": "f9ce079159c1fbcb888e7a0b0e5f1a309c9d011cb8f7bccc71c49f2a4e6fa75c"
     }
   ]
 }

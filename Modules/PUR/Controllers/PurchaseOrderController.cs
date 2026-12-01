@@ -189,12 +189,37 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
             return View(paged);
         }
 
+        /// <summary>
+        /// 送貨地址＝廠商要把貨送到哪裡，預設為目前廠別的地址（依介面語系取中／英文，缺一則取另一個）。
+        /// 原本選廠商時帶入「廠商自己的地址」，送貨地址因此變成供應商所在地。
+        /// </summary>
+        private async Task<string?> ResolvePlantDeliveryAddressAsync()
+        {
+            var plantId = _userContext.PlantId;
+            if (string.IsNullOrEmpty(plantId)) return null;
+            var p = await _context.Plants.AsNoTracking()
+                .Where(x => x.Id == plantId)
+                .Select(x => new { x.AddressZh, x.AddressEn })
+                .FirstOrDefaultAsync();
+            if (p == null) return null;
+            var isZh = System.Globalization.CultureInfo.CurrentUICulture.Name != "en-US";
+            var first  = isZh ? p.AddressZh : p.AddressEn;
+            var second = isZh ? p.AddressEn : p.AddressZh;
+            return !string.IsNullOrWhiteSpace(first) ? first
+                 : !string.IsNullOrWhiteSpace(second) ? second : null;
+        }
+
         // GET: /PurchaseOrder/Create
         public async Task<IActionResult> Create()
         {
             if (!await _permissionService.CanCreate(MenuKey)) return Forbid();
             await PrepareFormDropdowns();
-            var vm = new PurchaseOrderFormVm { CreatedBy = _userContext.UserId ?? "", OrderDate = _dateTimeService.GetLocalDate() };
+            var vm = new PurchaseOrderFormVm
+            {
+                CreatedBy       = _userContext.UserId ?? "",
+                OrderDate       = _dateTimeService.GetLocalDate(),
+                DeliveryAddress = await ResolvePlantDeliveryAddressAsync(),
+            };
             return IsAjax ? PartialView("_Form", vm) : RedirectToAction(nameof(Index));
         }
 

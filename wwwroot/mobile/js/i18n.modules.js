@@ -547,6 +547,7 @@ registerI18n({
         'report.err_qty': '合格或不良數量至少填入一個大於 0 的值',
         'report.err_qty_negative': '合格與不良數量不可為負數',
         'report.confirm_complete': '確定要完工（結束本次上工）嗎？',
+        'report.confirm_close_tail': '這次報工後就達到派工量 {0}，派工會結案，之後不能再補報。\n如果還有多做的尾數，請現在一起填入。\n\n確定送出嗎？',
         'report.reason_none': '—（未選）—',
         'report.queued': '連不上伺服器，已暫存在手機，恢復連線後自動送出',
         'report.pending_badge': '暫存待送出',
@@ -637,6 +638,7 @@ registerI18n({
         'home.q_error': '失敗',
         'home.q_plant_mismatch': '這筆是 {0} 廠排入的，目前在 {1} 廠——請切回原廠別再同步',
         'home.q_user_mismatch': '這筆是 {0} 排入的，目前登入的是 {1}——請由原排入者登入後再同步',
+        'home.q_owner_unknown': '這筆沒有記錄是誰排入的，無法確認歸屬，不會送出——請在桌機確認後補登，再按「捨棄」',
         // ── ipqc_proc ──
         'ipqc_proc.measured': '實測值',
         'ipqc_proc.conform': '符合性',
@@ -1221,6 +1223,7 @@ registerI18n({
         'report.err_qty': 'Enter a good or a defective quantity greater than zero',
         'report.err_qty_negative': 'Quantities cannot be negative',
         'report.confirm_complete': 'Finish and end this session?',
+        'report.confirm_close_tail': 'After this report the dispatch quantity of {0} is reached and the dispatch closes; nothing more can be reported afterwards.\nIf you made any extra pieces, include them now.\n\nSubmit?',
         'report.reason_none': '— (none) —',
         'report.queued': 'Server unreachable — saved on the phone and sent automatically when the connection returns',
         'report.pending_badge': 'Saved, waiting to send',
@@ -1311,6 +1314,7 @@ registerI18n({
         'home.q_error': 'Failed',
         'home.q_plant_mismatch': 'Queued in plant {0}, but you are now in plant {1} — switch back to sync it',
         'home.q_user_mismatch': 'Queued by {0}, but {1} is signed in now — sign in as the original user to sync it',
+        'home.q_owner_unknown': 'This item does not record who queued it, so it will not be sent — check and enter it on the desktop, then tap "Discard"',
         // ── ipqc_proc ──
         'ipqc_proc.measured': 'Measured',
         'ipqc_proc.conform': 'Conformance',

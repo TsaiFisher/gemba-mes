@@ -374,6 +374,15 @@ Core 自身的 `Views/Approval/_DocDetailsUrls.cshtml` 為空（僅含注解）�
    Core 自己的類型（`CodeEntry`）在 `SharedResource` 的 `ApprovalDocType_{代碼}`。
    沒有任何來源認得時顯示代碼原樣（不會空白，但也不會報錯——新增送審單據時記得一併補名稱）。
 
+### 稽核日誌的物件類型名稱（同一種擴充方式）
+
+稽核日誌存的是類別名稱（`AuditInterceptor.EntityTypeName`），畫面經 `IAuditEntityTypeLabels` 依語系顯示
+（查詢下拉、列表、明細、匯出）。Core 自己的資料表在 `SharedResource` 的 `AuditEntity_{代碼}`；
+部署專案註冊 `IAuditEntityTypeLabelContributor`，不認識的回 `null`。
+`AuditEntityTypeLabelsTests.每個資料表都有中英名稱` 以反射掃 `ApplicationDbContext` 全部 `DbSet` 與主組件內所有
+contributor——同步到部署專案後守的是兩邊全部的資料表，**新增實體必須一併補名稱**，否則 build 紅。
+
+
 ---
 
 ## 線上簽核 — 送審後資料刪除的防護規則

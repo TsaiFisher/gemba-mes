@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/INV/Services/InventoryService.cs",
-  "sourceHash": "99af0e94ae8f10e78c21412bd74276bb2d256490d43aa32d491db322b20e400f",
+  "sourceHash": "5a9caaf6d067b25e220745e96076ba500105b476b7c4740b82a1e936918cc1b8",
   "entries": [
     {
       "slug": "code-inv-inventoryservice-f719c331",
@@ -14,9 +14,9 @@
       "slug": "code-inv-inventoryservice-8da43fdb",
       "lang": "zh",
       "headingPath": "庫存管理 › 呼叫端不得吞掉該例外",
-      "text": "庫存數量不能為負數｜系統會阻止任何嘗試讓可用庫存量變成負數的動作。",
+      "text": "庫存數量不能為負數的限制｜系統會阻止任何嘗試讓在手庫存量變成負數的操作。",
       "approved": true,
-      "sourceSectionHash": "5e2752263d15ac05674a1b7d3845aa9d3670b6aeb177e71a9e7576766fef517f"
+      "sourceSectionHash": "80121ce49dc462889f8e1c3e124c6cb9b2e8cfc04a73ad6b6c37305c51e7f8e6"
     },
     {
       "slug": "code-inv-inventoryservice-f5873367",
@@ -40,7 +40,15 @@
       "headingPath": "庫存管理 › 客供倉一併排除：把自有料的均價寫過去",
       "text": "客供倉不套用自有料均價｜更新全廠移動平均時，客供倉的儲位一併排除，不會把自有料的均價寫過去。寫過去等於讓客戶的料有了成本，而那筆金額會出現在存貨評價報表裡。",
       "approved": true,
-      "sourceSectionHash": "d3bb1f3a1b1ea155d0b6415f6242dd4c368a31083471a7d373673b82f7300953"
+      "sourceSectionHash": "1df5ab44c09e40c0c7087645241e2c055d2ad6e2f737b92a020413e7028ab813"
+    },
+    {
+      "slug": "code-inv-inventoryservice-6889f20a",
+      "lang": "zh",
+      "headingPath": "庫存管理 › 同廠同品號的均價重算排隊",
+      "text": "同品號同時入庫會排隊計算均價｜同一廠同一品號的均價一次只重算一筆：兩筆入庫同時過帳時，後到的會等前一筆完成，讀到更新後的數量與單價再計算，所以同一品號不會在不同儲位留下兩種單價。",
+      "approved": true,
+      "sourceSectionHash": "58a001bb80e9cd1c822422ddb5911c9cc8eb665f90103aaa9e37a25331323da3"
     },
     {
       "slug": "code-inv-inventoryservice-5e1ea78c",
@@ -55,7 +63,7 @@
       "lang": "zh",
       "headingPath": "庫存管理 › 負均價只可能來自「作廢之前帳就已經不一致」",
       "text": "負均價來源與後續影響說明｜如果計算出的平均成本是負數，這代表在進行作廢流程之前，帳務資料已經存在不一致的情況，此情況會導致之後每一筆出庫的銷貨成本也會變成負數。",
-      "approved": false,
+      "approved": true,
       "sourceSectionHash": "30e874e67b6648d7a224c0df1048556abbe2748da9c6f38f2a328abb5414e0e5"
     },
     {

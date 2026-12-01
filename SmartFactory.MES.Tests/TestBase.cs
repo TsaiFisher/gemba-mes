@@ -100,6 +100,21 @@ namespace SmartFactory.MES.Tests
             return mock;
         }
 
+        /// <summary>
+        /// 「今天」＝執行當下的 UTC 日期的時鐘。給原本在服務裡直接讀 UTC 日期、測試資料也以
+        /// DateTime.UtcNow 相對推算的那幾支（DataAuditService、DocNumberService）沿用原語意；
+        /// 2026-11-24 起服務改讀注入的 IDateTimeService（R22）。
+        /// </summary>
+        protected static IDateTimeService TodayClock()
+        {
+            var mock = new Mock<IDateTimeService>();
+            mock.Setup(d => d.GetLocalDate(It.IsAny<string?>())).Returns(() => DateOnly.FromDateTime(DateTime.UtcNow));
+            mock.Setup(d => d.Now).Returns(() => DateTime.UtcNow);
+            mock.Setup(d => d.ToLocalTime(It.IsAny<DateTime>())).Returns((DateTime t) => t);
+            mock.Setup(d => d.ToUtcTime(It.IsAny<DateTime>())).Returns((DateTime t) => t);
+            return mock.Object;
+        }
+
         protected Mock<IDateTimeService> GetMockDateTimeService()
         {
             var mock = new Mock<IDateTimeService>();

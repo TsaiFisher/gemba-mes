@@ -225,7 +225,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
                 return Content($"<script>alert({JsonSerializer.Serialize(_localizer["OutsourceNoSelection"].Value)});</script>", "text/html");
 
             var plantId = UserContext.PlantId ?? string.Empty;
-            var today   = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today   = DateTimeSvc.GetLocalDate();
 
             var woIds = items.Select(i => i.WoId).Distinct().ToList();
             var wos = await Db.WorkOrders.Where(w => woIds.Contains(w.WorkOrderId)).ToListAsync();
@@ -251,6 +251,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             };
 
             var lineNo = 0;
+            var qtyRangeWarnings = new List<string>();
             var demandUpdates = new List<OutsourceDemand>();
 
             foreach (var (demandIdParam, woId, op, splitQtyParam) in items)
@@ -308,6 +309,16 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
 
                 var uom = stockUoms.TryGetValue(wo.ProductCode, out var u) ? u : null;
 
+                // 報價的最小／最大訂購量：只警示、不擋（2026-11-18 裁決）。原本兩欄只存不讀。
+                if (bestQuote != null
+                    && ((bestQuote.MinQty is decimal minQ && effectiveQty < minQ)
+                     || (bestQuote.MaxQty is decimal maxQ && effectiveQty > maxQ)))
+                {
+                    qtyRangeWarnings.Add(string.Format(_localizer["OutsourceQtyOutsideQuotationRange"].Value,
+                        woId, op, effectiveQty.ToString("0.####"),
+                        bestQuote.MinQty?.ToString("0.####") ?? "—", bestQuote.MaxQty?.ToString("0.####") ?? "—"));
+                }
+
                 po.Lines.Add(new OutsourcePurchaseOrderLine
                 {
                     OutsourcePurchaseOrderId = poId,
@@ -346,7 +357,9 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             Db.OutsourcePurchaseOrders.Add(po);
             await Db.SaveChangesAsync();
 
-            return Content("<script>window.toastSuccess && window.toastSuccess(); refreshList && refreshList();</script>", "text/html");
+            var warnScript = qtyRangeWarnings.Count == 0 ? "" :
+                $"alert({JsonSerializer.Serialize(_localizer["OutsourceQtyOutsideQuotationRangeTitle"].Value + "\n" + string.Join("\n", qtyRangeWarnings))});";
+            return Content($"<script>{warnScript}window.toastSuccess && window.toastSuccess(); refreshList && refreshList();</script>", "text/html");
         }
 
         [HttpPost]

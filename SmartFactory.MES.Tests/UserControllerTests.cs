@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Moq;
 using SmartFactory.MES.Controllers;
 using SmartFactory.MES.Models;
+using SmartFactory.MES.Services;
 using Xunit;
 
 namespace SmartFactory.MES.Tests
@@ -195,6 +196,64 @@ namespace SmartFactory.MES.Tests
             var redirectResult = Assert.IsType<RedirectToActionResult>(result);
             Assert.Equal(nameof(UserController.Index), redirectResult.ActionName);
             _mockUserManager.Verify(m => m.DeleteAsync(user), Times.Once);
+        }
+
+        // ── 清單與匯出：角色一次查回（2026-11-23）──────────────────────────────
+
+        /// <summary>U1＝Admin＋Viewer、U2＝Viewer、U3 沒有角色。</summary>
+        private void SeedUsersAndRoles(out Mock<IExportService> export)
+        {
+            _context.Roles.AddRange(
+                new ApplicationRole { Id = "R-A", Name = "Admin", NormalizedName = "ADMIN" },
+                new ApplicationRole { Id = "R-V", Name = "Viewer", NormalizedName = "VIEWER" });
+            _context.Users.AddRange(
+                new ApplicationUser { Id = "U1", UserName = "alice", Email = "a@x" },
+                new ApplicationUser { Id = "U2", UserName = "bob",   Email = "b@x" },
+                new ApplicationUser { Id = "U3", UserName = "carol", Email = "c@x" });
+            _context.UserRoles.AddRange(
+                new IdentityUserRole<string> { UserId = "U1", RoleId = "R-V" },
+                new IdentityUserRole<string> { UserId = "U1", RoleId = "R-A" },
+                new IdentityUserRole<string> { UserId = "U2", RoleId = "R-V" });
+            _context.SaveChanges();
+            _mockUserManager.Setup(m => m.Users).Returns(_context.Users);
+
+            export = GetMockExportService();
+            _controller = new UserController(_mockUserManager.Object, _mockRoleManager.Object, _context, export.Object, GetMockDateTimeService().Object)
+            {
+                ControllerContext = GetControllerContext(),
+            };
+        }
+
+        [Fact]
+        public async Task Index_每位使用者的角色一次查回_不逐人呼叫GetRolesAsync()
+        {
+            SeedUsersAndRoles(out _);
+
+            await _controller.Index(null, 1, 20, searched: true);
+
+            Dictionary<string, List<ApplicationRole>> dict = Assert.IsType<Dictionary<string, List<ApplicationRole>>>((object?)_controller.ViewBag.UserRoles);
+            Assert.Equal(new[] { "Admin", "Viewer" }, dict["U1"].Select(r => r.Name));
+            Assert.Equal(new[] { "Viewer" }, dict["U2"].Select(r => r.Name));
+            Assert.False(dict.ContainsKey("U3"));   // 畫面以 ContainsKey 判斷，沒有角色就顯示空
+            _mockUserManager.Verify(m => m.GetRolesAsync(It.IsAny<ApplicationUser>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Export_角色欄依名稱排序以逗號串起_沒有角色為空字串_不逐人呼叫GetRolesAsync()
+        {
+            SeedUsersAndRoles(out var export);
+            ExportRequest? req = null;
+            export.Setup(x => x.ToCsv(It.IsAny<ExportRequest>()))
+                .Callback<ExportRequest>(r => req = r).Returns(Array.Empty<byte>());
+
+            await _controller.Export(null, null, "csv");
+
+            Assert.NotNull(req);
+            var rows = req!.Rows.ToList();
+            Assert.Equal(new object?[] { "alice", "a@x", "", "Admin, Viewer" }, rows[0]);
+            Assert.Equal(new object?[] { "bob",   "b@x", "", "Viewer" }, rows[1]);
+            Assert.Equal(new object?[] { "carol", "c@x", "", "" }, rows[2]);
+            _mockUserManager.Verify(m => m.GetRolesAsync(It.IsAny<ApplicationUser>()), Times.Never);
         }
     }
 }

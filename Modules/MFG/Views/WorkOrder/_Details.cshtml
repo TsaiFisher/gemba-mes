@@ -1,6 +1,7 @@
 @using Microsoft.AspNetCore.Mvc.Localization
 @using SmartFactory.MES.Modules.MFG.Models
 @inject IViewLocalizer Localizer
+@inject SmartFactory.MES.Services.IDateTimeService DateTimeSvc
 @model WorkOrder
 
 @{
@@ -58,6 +59,9 @@
     var rb = ReadinessBadge(Model.MaterialReadinessStatus);
     bool canCheckReadiness = Model.Status == WorkOrderStatus.Released
         && Model.ApprovalStatus == DocumentApprovalStatus.Approved;
+    // §21.5 缺料放行（主管＝對工單有更新權限者）：已投產／生產中才可設定或撤銷
+    bool hasGateOverride = Model.MaterialGateOverrideReason != null;
+    bool canGateOverride = canUpdate && SmartFactory.MES.Modules.MFG.Services.MaterialGate.CanOverride(Model);
 }
 
 <div class="wo-details">
@@ -65,7 +69,16 @@
         <h6 class="fw-bold border-bottom pb-2 mb-3"><span class="badge bg-primary me-1">1</span>@Localizer["SecHeader"]</h6>
         <div class="row g-2">
             <div class="col-md-6"><span class="text-muted small">@Localizer["WorkOrderId"]</span><div class="fw-medium">@Model.WorkOrderId</div></div>
-            <div class="col-md-6"><span class="text-muted small">@Localizer["Status"]</span><div><span class="badge @sb.css">@Localizer[sb.key]</span> <span class="badge @ab.css">@Localizer[ab.key]</span> <span id="woReadinessBadge" class="badge @rb.css" title="@Localizer["MrTitle"]">@Localizer[rb.key]</span></div></div>
+            <div class="col-md-6"><span class="text-muted small">@Localizer["Status"]</span><div><span class="badge @sb.css">@Localizer[sb.key]</span> <span class="badge @ab.css">@Localizer[ab.key]</span> <span id="woReadinessBadge" class="badge @rb.css" title="@Localizer["MrTitle"]">@Localizer[rb.key]</span>@if (hasGateOverride) { <span class="badge bg-warning text-dark ms-1">@Localizer["MgoBadge"]</span> }</div></div>
+            @if (hasGateOverride)
+            {
+                <div class="col-12">
+                    <span class="text-muted small">@Localizer["MgoReason"]</span>
+                    <div>@Model.MaterialGateOverrideReason
+                        <span class="text-muted small ms-2">(@(ViewBag.MaterialGateOverrideByName as string) · @(Model.MaterialGateOverrideAt.HasValue ? DateTimeSvc.ToLocalTime(Model.MaterialGateOverrideAt.Value).ToString("yyyy-MM-dd HH:mm") : ""))</span>
+                    </div>
+                </div>
+            }
             <div class="col-md-6"><span class="text-muted small">@Localizer["ProductCode"]</span><div>@Model.ProductCode</div></div>
             <div class="col-md-3"><span class="text-muted small">@Localizer["Quantity"]</span><div>@Model.Quantity.ToString(QtyFmt(productUom))</div></div>
             <div class="col-md-3"><span class="text-muted small">@Localizer["RoutingId"]</span><div>@Model.RoutingId</div></div>
@@ -206,6 +219,18 @@
                 <i class="bi bi-clipboard-check"></i> @Localizer["MrCheck"]
             </button>
         }
+        @if (canGateOverride && !hasGateOverride)
+        {
+            <button type="button" class="btn btn-outline-warning" data-action="overrideWoMaterialGate">
+                <i class="bi bi-unlock"></i> @Localizer["MgoSet"]
+            </button>
+        }
+        @if (canGateOverride && hasGateOverride)
+        {
+            <button type="button" class="btn btn-outline-secondary" data-action="revokeWoMaterialGate">
+                <i class="bi bi-lock"></i> @Localizer["MgoRevoke"]
+            </button>
+        }
     </div>
 </div>
 
@@ -249,6 +274,41 @@
     </script>
 }
 
+@if (canGateOverride)
+{
+    @Html.AntiForgeryToken()
+    <script nonce="@(Context.Items[SmartFactory.MES.Middleware.CspNonceMiddleware.ItemKey] as string)">
+    (function () {
+        var setUrl = '@Url.Action("OverrideMaterialGate", new { id = Model.WorkOrderId })';
+        var revokeUrl = '@Url.Action("RevokeMaterialGateOverride", new { id = Model.WorkOrderId })';
+        function post(url, body) {
+            var tokenEl = document.querySelector('input[name="__RequestVerificationToken"]');
+            return fetch(url, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tokenEl ? tokenEl.value : '' },
+                body: body
+            }).then(function (r) { return r.json(); });
+        }
+        function done(res) {
+            if (!res || !res.success) { alert((res && res.message) || '@Localizer["MgoFailed"]'); return; }
+            if (window.toastSuccess) window.toastSuccess(res.message); else alert(res.message);
+            setTimeout(function () { location.reload(); }, 800);
+        }
+        window.overrideWoMaterialGate = function () {
+            var reason = prompt('@Localizer["MgoPrompt"]');
+            if (reason === null) return;
+            var fd = new FormData();
+            fd.set('reason', reason);
+            post(setUrl, fd).then(done).catch(function () { alert('@Localizer["MgoFailed"]'); });
+        };
+        window.revokeWoMaterialGate = function () {
+            if (!confirm('@Localizer["MgoRevokeConfirm"]')) return;
+            post(revokeUrl, null).then(done).catch(function () { alert('@Localizer["MgoFailed"]'); });
+        };
+    })();
+    </script>
+}
+
 @if (canUpdate && (Model.Status == WorkOrderStatus.Planned || Model.ApprovalStatus == DocumentApprovalStatus.PendingApproval))
 {
     @Html.AntiForgeryToken()
@@ -265,8 +325,8 @@
         // 中文會被轉成 &#xNNNN; 數字實體，在 <script> 的 JS 字串情境中不會被瀏覽器解碼，
         // 顯示出來就是亂碼。故再包一層 Html.Raw 還原為未編碼原文（純靜態 resx 文案，非
         // 使用者輸入，無 XSS 風險，可安全 Raw）。
-        var recalcTpl = "@Html.Raw(Localizer["ReleaseRecalcPrompt"].Value)";
-        var blockedTpl = "@Html.Raw(Localizer["ReleaseBlockedPrompt"].Value)";
+        var recalcTpl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ReleaseRecalcPrompt"].Value));
+        var blockedTpl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ReleaseBlockedPrompt"].Value));
         var failedMsg = "@Localizer["ReleaseFailed"]";
         function tokenVal() {
             var el = document.querySelector('input[name="__RequestVerificationToken"]');

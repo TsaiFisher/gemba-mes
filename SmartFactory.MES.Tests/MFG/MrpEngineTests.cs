@@ -277,6 +277,49 @@ public class MrpEngineTests : TestBase
         Assert.Equal(8m, rmMat.RequiredQty);     // 4 × 2
     }
 
+    // ── 發料方式三層 fallback（2026-11-19）：工序用料 → 品號預設 → 廠別參數 → Push ──
+
+    private async Task<MaterialIssueMethod> RunAndGetRmIssueMethodAsync(
+        MaterialIssueMethod? productDefault, string? plantDefault, MaterialIssueMethod? routingBom = null)
+    {
+        AddProduct("FG", "M", "R_FG");
+        AddProduct("RM", "P");
+        AddRouting("R_FG", "FG", 0, ("RM", 2));
+        await _context.SaveChangesAsync();
+        (await _context.Products.SingleAsync(p => p.ProductCode == "RM")).DefaultIssueMethod = productDefault;
+        if (routingBom.HasValue)
+            (await _context.Set<RoutingBom>().SingleAsync(b => b.ProductCode == "RM")).IssueMethod = routingBom;
+        _mockSysParam.Setup(s => s.GetAsync(ProjectZSystemParamKeys.MfgDefaultIssueMethod, It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+                     .ReturnsAsync(plantDefault);
+        var runId = AddRun(("FG", 4, Today.AddDays(365)));
+        await _context.SaveChangesAsync();
+
+        await _engine.RunAsync(runId);
+
+        return (await _context.WorkOrderMaterials.AsNoTracking().FirstAsync(m => m.ProductCode == "RM")).IssueMethod;
+    }
+
+    [Fact]
+    public async Task RunMps_發料方式_品號預設優先於廠別參數()
+        => Assert.Equal(MaterialIssueMethod.Backflush,
+            await RunAndGetRmIssueMethodAsync(productDefault: MaterialIssueMethod.Backflush, plantDefault: "Pull"));
+
+    [Fact]
+    public async Task RunMps_發料方式_品號沒設時用廠別參數()
+        => Assert.Equal(MaterialIssueMethod.Pull,
+            await RunAndGetRmIssueMethodAsync(productDefault: null, plantDefault: "Pull"));
+
+    [Fact]
+    public async Task RunMps_發料方式_都沒設時為Push()
+        => Assert.Equal(MaterialIssueMethod.Push,
+            await RunAndGetRmIssueMethodAsync(productDefault: null, plantDefault: null));
+
+    [Fact]
+    public async Task RunMps_發料方式_工序用料明確指定時優先()
+        => Assert.Equal(MaterialIssueMethod.Push,
+            await RunAndGetRmIssueMethodAsync(productDefault: MaterialIssueMethod.Backflush, plantDefault: "Backflush",
+                routingBom: MaterialIssueMethod.Push));
+
     // ── 下角率：全外加法，與損耗率同層加總（2026-07-20 新增）─────────────────
 
     [Fact]

@@ -111,7 +111,11 @@
 // v48：2026-11-09 盤點送出最後一張清冊後不再跳「無進行中的盤點清冊」警告（inv/stockcount）。
 // v49：2026-11-12 筆電驗收修正：廠別失效提示並開切換面板、回到前景重抓廠別、待同步時間依語言、手機切換角色（home.html／home.page.js／js/api.js／i18n.modules.js）。
 // v50：2026-11-15 筆電重測：廠別失效時首頁說明並提供切換鈕、回到首頁即更新待同步清單（home.html／home.page.js／i18n.modules.js）。
-const CACHE_NAME = 'mes-mobile-v50';
+// v51：2026-11-20 離線佇列讀不到目前登入者時整批不送、沒有排入者的項目不送改標錯誤（js/offline-queue.js、home.page.js、i18n.modules.js 補 home.q_owner_unknown）。
+// v52：2026-11-20 離線佇列補送帶 X-Enqueued-User-Id，伺服端 409 USER_SESSION_MISMATCH 時標錯誤不重送（js/offline-queue.js）。
+// v53：2026-11-20 報工達派工量會結案前先確認尾數（mfg/reports.page.js、i18n.modules.js 補 report.confirm_close_tail）。
+//      v51／v52 已由 chore/repo-hygiene-1120 使用；兩支合併時保留三段註解、版號取 v53。
+const CACHE_NAME = 'mes-mobile-v53';
 
 // ⚠️ 只剩殼層這一個快取。若日後再新增 cache，**一定要同時加進 activate 的保留清單**——
 //    activate 的清理是「保留清單以外一律刪」，看不到的快取名就等於沒被保留，

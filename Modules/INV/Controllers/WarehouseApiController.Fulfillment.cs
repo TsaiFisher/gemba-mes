@@ -220,19 +220,22 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                         GoodsReceiptId = gr.GoodsReceiptId, LineNo = line.LineNo,
                         LocationCode = locCode, WhCode = whCode, LotNo = lotNo, Qty = qty,
                     }),
+                },
+                // 貨實際進正常倉（非待驗倉）→ 就這批上架量認列應付（免驗品直放的認列點；
+                // 非免驗品走待驗倉時不在此認列，待 IQC 合格放行時才由 IqcInspectionService 認列）。
+                // req.Qty 已於 PutAwayCoreAsync 內四捨五入為實際上架量（庫存單位）；AP 認列基礎為進貨
+                // 單位，故按明細 ReceiptQty/StockQty 比例換算成進貨單位當量（1:1 時即原值）。
+                // 與上架同一交易：認列失敗則這次上架整筆不算。
+                afterPostAsync: async () =>
+                {
+                    if (_apInvoice != null && targetWhType != WarehouseType.Quarantine && req.Qty > 0m)
+                    {
+                        var receiptEquiv = line.StockQty > 0m
+                            ? req.Qty * line.ReceiptQty / line.StockQty
+                            : req.Qty;
+                        await _apInvoice.AccrueForReceivedQtyAsync(gr.GoodsReceiptId, line.LineNo, receiptEquiv);
+                    }
                 });
-
-            // 貨實際進正常倉（非待驗倉）→ 就這批上架量認列應付（免驗品直放的認列點；
-            // 非免驗品走待驗倉時不在此認列，待 IQC 合格放行時才由 IqcInspectionService 認列）。
-            // req.Qty 已於 PutAwayCoreAsync 內四捨五入為實際上架量（庫存單位）；AP 認列基礎為進貨
-            // 單位，故按明細 ReceiptQty/StockQty 比例換算成進貨單位當量（1:1 時即原值）。
-            if (_apInvoice != null && result is OkObjectResult && targetWhType != WarehouseType.Quarantine && req.Qty > 0m)
-            {
-                var receiptEquiv = line.StockQty > 0m
-                    ? req.Qty * line.ReceiptQty / line.StockQty
-                    : req.Qty;
-                await _apInvoice.AccrueForReceivedQtyAsync(gr.GoodsReceiptId, line.LineNo, receiptEquiv);
-            }
 
             return result;
         }
@@ -284,6 +287,9 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             if (!allowNormal && targetWhType != WarehouseType.Quarantine)
                 return BadRequest(new { success = false, message = _localizer["GoodsReceiptMustPutawayToQuarantineFirst"].Value });
 
+            // 重工工單的收回：加工費不進存貨、轉 5250 重工損失（見 OutsourceReworkCosting）
+            var isRework = (await Modules.PUR.Services.OutsourceReworkCosting.ReworkLineNosAsync(_context, rec)).Contains(line.LineNo);
+
             var result = await PutAwayCoreAsync(req,
                 BuildDoc(rec.PlantId, rec.OutsourceReceiptId, rec.TypeCode, rec.TypeCategory, rec.ReceiptDate,
                     rec.Status, rec.ApprovalStatus, () => rec.Status.ToString(),
@@ -293,7 +299,7 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                 {
                     LineNo = line.LineNo, ProductCode = line.ProductCode, StockQty = line.StockQty,
                     QtyPutAway = () => line.QtyPutAway, UomCode = line.UomCode, StockUomCode = line.StockUomCode,
-                    UnitPrice = line.UnitCost, ExchangeRate = line.ExchangeRate,
+                    UnitPrice = isRework ? 0m : line.UnitCost, ExchangeRate = line.ExchangeRate,
                     SourceDocId = rec.OutsourcePurchaseOrderId, SourceLineNo = line.OpoLineNo,
                     // 未放行前允許暫存待驗倉，不比對單據記錄的一般倉別（同一般進貨）
                     LineWhCode = allowNormal ? line.WhCode : null,
@@ -307,19 +313,23 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                         OutsourceReceiptId = rec.OutsourceReceiptId, LineNo = line.LineNo,
                         LocationCode = locCode, WhCode = whCode, LotNo = lotNo, Qty = qty,
                     }),
+                },
+                // 以下三件與上架同一交易：任一失敗則這次上架整筆不算（原本在上架提交之後才做）。
+                afterPostAsync: async () =>
+                {
+                    if (isRework && _journalService != null)
+                        await Modules.PUR.Services.OutsourceReworkCosting.PostFeeAsReworkLossAsync(_context, _journalService, rec,
+                            Modules.PUR.Services.OutsourceReworkCosting.FeeLocal(line, req.Qty));
+
+                    // 整張單剛好在這一次上架完成 → 補提超耗扣款分錄（只提一次）
+                    if (!wasPosted && rec.Status == DocStatus.Posted)
+                        await PostOutsourceScrapPenaltyAsync(rec);
+
+                    // 進到一般倉＝合格入庫（免驗品或已合格）→ 回寫委外派工完工量（mfg-domain.md §19.3a）。進待驗倉的不算。
+                    if (targetWhType != WarehouseType.Quarantine && req.Qty > 0m
+                        && HttpContext?.RequestServices?.GetService<SmartFactory.MES.Modules.MFG.Services.IOutsourceProgressService>() is { } progress)
+                        await progress.ApplyGoodQtyAsync(rec.OutsourceReceiptId, line.LineNo, req.Qty);
                 });
-
-            // 整張單剛好在這一次上架完成 → 補提超耗扣款分錄（只提一次）
-            if (result is OkObjectResult && !wasPosted && rec.Status == DocStatus.Posted)
-                await PostOutsourceScrapPenaltyAsync(rec);
-
-            // 進到一般倉＝合格入庫（免驗品或已合格）→ 回寫委外派工完工量（mfg-domain.md §19.3a）。進待驗倉的不算。
-            if (result is OkObjectResult && targetWhType != WarehouseType.Quarantine && req.Qty > 0m
-                && HttpContext?.RequestServices?.GetService<SmartFactory.MES.Modules.MFG.Services.IOutsourceProgressService>() is { } progress)
-            {
-                await progress.ApplyGoodQtyAsync(rec.OutsourceReceiptId, line.LineNo, req.Qty);
-                await _context.SaveChangesAsync();
-            }
 
             return result;
         }
@@ -417,6 +427,10 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             var line = gr.Lines.FirstOrDefault(l => l.LineNo == req.LineNo);
             if (line == null) return NotFound(new { success = false, message = _localizer["RecordNotFound"].Value });
 
+            // 回沖結果要等下架交易提交後才能附到回應（未回沖缺口提示）
+            decimal unreversedGross = 0m;
+            string? debitNoteId = null;
+
             var result = await PickCoreAsync(req,
                 BuildDoc(gr.PlantId, gr.GoodsReturnId, gr.TypeCode, gr.TypeCategory, gr.ReturnDate,
                     gr.Status, gr.ApprovalStatus, () => gr.Status.ToString(),
@@ -433,28 +447,28 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                         GoodsReturnId = gr.GoodsReturnId, LineNo = line.LineNo,
                         LocationCode = locCode, WhCode = whCode, LotNo = lotNo, Qty = qty,
                     }),
-                });
-
-            // 完整模式下架＝貨實際退出正常倉 → 就這批下架量負向回沖來源進貨單應付。
-            // 下架量為庫存單位，按明細 ReturnQty/StockQty 比例換算成進貨單位（1:1 時即原值）。
-            if (_apInvoice != null && result is OkObjectResult
-                && !string.IsNullOrEmpty(line.GoodsReceiptId) && line.ReceiptLineNo.HasValue)
-            {
-                var pickedStock = req.Picks.Sum(p => p.Qty);
-                var receiptEquiv = line.StockQty > 0m ? pickedStock * line.ReturnQty / line.StockQty : pickedStock;
-                if (receiptEquiv > 0m)
+                },
+                // 完整模式下架＝貨實際退出正常倉 → 就這批下架量負向回沖來源進貨單應付。
+                // 下架量為庫存單位，按明細 ReturnQty/StockQty 比例換算成進貨單位（1:1 時即原值）。
+                // 與下架同一交易：回沖或折讓草稿失敗則這次下架整筆不算。
+                afterPostAsync: async () =>
                 {
+                    if (_apInvoice == null || string.IsNullOrEmpty(line.GoodsReceiptId) || !line.ReceiptLineNo.HasValue) return;
+                    var pickedStock = req.Picks.Sum(p => p.Qty);
+                    var receiptEquiv = line.StockQty > 0m ? pickedStock * line.ReturnQty / line.StockQty : pickedStock;
+                    if (receiptEquiv <= 0m) return;
                     var rev = await _apInvoice.ReverseForReturnedQtyAsync(
                         line.GoodsReceiptId!, line.ReceiptLineNo.Value, receiptEquiv);
+                    unreversedGross = rev.UnreversedGrossLocal;
                     // 缺口存在就開折讓單草稿（W3-F3 Phase 2）。倉庫端是第二個退貨入口，
                     // 與 GoodsReturnController 各自呼叫——產生器冪等，兩邊都呼叫只會有一張。
-                    var noteId = rev.UnreversedGrossLocal > 0m && _apDebitNote != null
+                    debitNoteId = rev.UnreversedGrossLocal > 0m && _apDebitNote != null
                         ? (await _apDebitNote.CreateDraftFromGoodsReturnAsync(gr.GoodsReturnId))?.APDebitNoteId
                         : null;
-                    result = WithGapWarning(result, rev.UnreversedGrossLocal, "ApNotReversedAfterSettlement", noteId);
-                }
-            }
+                });
 
+            if (result is OkObjectResult && unreversedGross > 0m)
+                result = WithGapWarning(result, unreversedGross, "ApNotReversedAfterSettlement", debitNoteId);
             return result;
         }
 
@@ -701,6 +715,10 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             var returnUnitCost = await Modules.ORD.Services.SalesReturnCostBasis.ResolveUnitCostAsync(
                 _context, line.GoodsShipmentId, line.ShipmentLineNo);
 
+            // 回沖結果要等上架交易提交後才能附到回應（未回沖缺口提示）
+            decimal unreversedGross = 0m;
+            string? creditNoteId = null;
+
             // 注意：銷退上架不檢查 line 倉別（原始行為，LineWhCode 留空 → 跳過比對）。
             var result = await PutAwayCoreAsync(req,
                 BuildDoc(doc.PlantId, doc.SalesReturnId, "GR", "Sales", doc.ReturnDate,
@@ -724,25 +742,27 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                         SalesReturnId = doc.SalesReturnId, LineNo = line.LineNo,
                         LocationCode = locCode, WhCode = whCode, LotNo = lotNo, Qty = qty,
                     }),
-                });
-
-            // 完整模式上架＝退回貨實際入正常倉 → 就這批上架量負向回沖來源出貨單應收。
-            // req.Qty 已於 PutAwayCoreAsync 內四捨五入為實際上架量（庫存單位）；AR 開立基礎為銷售
-            // 單位，故按明細 ReturnQty/StockQty 比例換算成銷售單位當量（1:1 時即原值）。
-            if (_arInvoice != null && result is OkObjectResult && req.Qty > 0m
-                && !string.IsNullOrEmpty(line.GoodsShipmentId) && line.ShipmentLineNo.HasValue)
-            {
-                var salesEquiv = line.StockQty > 0m ? req.Qty * line.ReturnQty / line.StockQty : req.Qty;
-                if (salesEquiv > 0m)
+                },
+                // 完整模式上架＝退回貨實際入正常倉 → 就這批上架量負向回沖來源出貨單應收。
+                // req.Qty 已於 PutAwayCoreAsync 內四捨五入為實際上架量（庫存單位）；AR 開立基礎為銷售
+                // 單位，故按明細 ReturnQty/StockQty 比例換算成銷售單位當量（1:1 時即原值）。
+                // 與上架同一交易：回沖或折讓草稿失敗則這次上架整筆不算。
+                afterPostAsync: async () =>
                 {
+                    if (_arInvoice == null || req.Qty <= 0m
+                        || string.IsNullOrEmpty(line.GoodsShipmentId) || !line.ShipmentLineNo.HasValue) return;
+                    var salesEquiv = line.StockQty > 0m ? req.Qty * line.ReturnQty / line.StockQty : req.Qty;
+                    if (salesEquiv <= 0m) return;
                     var rev = await _arInvoice.ReverseForReturnedQtyAsync(
                         line.GoodsShipmentId!, line.ShipmentLineNo.Value, salesEquiv);
-                    var noteId = rev.UnreversedGrossLocal > 0m && _arCreditNote != null
+                    unreversedGross = rev.UnreversedGrossLocal;
+                    creditNoteId = rev.UnreversedGrossLocal > 0m && _arCreditNote != null
                         ? (await _arCreditNote.CreateDraftFromSalesReturnAsync(doc.SalesReturnId))?.ARCreditNoteId
                         : null;
-                    result = WithGapWarning(result, rev.UnreversedGrossLocal, "ArNotReversedAfterSettlement", noteId);
-                }
-            }
+                });
+
+            if (result is OkObjectResult && unreversedGross > 0m)
+                result = WithGapWarning(result, unreversedGross, "ArNotReversedAfterSettlement", creditNoteId);
             return result;
         }
 
@@ -858,8 +878,17 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             StatusText = statusText, AllLinesComplete = allLinesComplete, SetPosted = setPosted,
         };
 
-        /// <summary>入庫上架核心：單一儲位上架，含倉別比對（LineWhCode 非空時）。</summary>
-        private async Task<IActionResult> PutAwayCoreAsync(PutAwayRequest req, FulfillmentDoc doc, FulfillmentLine line)
+        /// <summary>
+        /// 入庫上架核心：單一儲位上架，含倉別比對（LineWhCode 非空時）。
+        ///
+        /// <para><paramref name="afterPostAsync"/>：這次上架帶出的後續入帳（應付認列、銷退回沖應收、
+        /// 委外重工加工費轉損失、超耗扣款、委外完工量回寫），在上架存檔之後、<b>提交之前</b>於同一交易內執行。
+        /// 原本是上架提交後才做：後續那步失敗就留下「已入庫、帳沒跟上」，使用者看到 500，
+        /// 重送又被「超過可上架量」擋掉，只能人工補帳（2026-11-25）。
+        /// 後續服務都是「有外層交易就併入」（AmbientTransaction），不會巢狀開交易。</para>
+        /// </summary>
+        private async Task<IActionResult> PutAwayCoreAsync(PutAwayRequest req, FulfillmentDoc doc, FulfillmentLine line,
+            Func<Task>? afterPostAsync = null)
         {
             if (doc.Status != DocStatus.Confirmed)
                 return BadRequest(new { success = false, message = _localizer["DocNotConfirmedCannotPutaway"].Value });
@@ -908,6 +937,11 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                     units.Bind(box, line.ProductCode, req.LotNo, req.Qty, doc.DocNo, _userContext.UserId);
 
                 await _context.SaveChangesAsync();
+                if (afterPostAsync != null)
+                {
+                    await afterPostAsync();
+                    await _context.SaveChangesAsync();
+                }
                 await tx.CommitAsync();
                 var message = box == null ? _localizer["PutawayCompleted"].Value
                     : PzText.Get("Inv_PutawayBoxedFmt", _localizer["PutawayCompleted"].Value, box.ContainerUnitId, req.LotNo);
@@ -918,7 +952,12 @@ namespace SmartFactory.MES.Modules.INV.Controllers
         }
 
         /// <summary>出庫下架核心：支援多儲位（req.Picks），逐筆查儲位後過帳。</summary>
-        private async Task<IActionResult> PickCoreAsync(PickRequest req, FulfillmentDoc doc, FulfillmentLine line)
+        /// <summary>
+        /// 出庫下架核心。<paramref name="afterPostAsync"/> 與 <see cref="PutAwayCoreAsync"/> 同義：
+        /// 下架帶出的後續入帳（進貨退回回沖應付、折讓草稿）在提交之前於同一交易內執行。
+        /// </summary>
+        private async Task<IActionResult> PickCoreAsync(PickRequest req, FulfillmentDoc doc, FulfillmentLine line,
+            Func<Task>? afterPostAsync = null)
         {
             if (doc.Status != DocStatus.Confirmed)
                 return BadRequest(new { success = false, message = _localizer["DocNotConfirmedCannotPickup"].Value });
@@ -950,6 +989,11 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                         line.AddPutAway, doc.AllLinesComplete, doc.SetPosted);
                 }
                 await _context.SaveChangesAsync();
+                if (afterPostAsync != null)
+                {
+                    await afterPostAsync();
+                    await _context.SaveChangesAsync();
+                }
                 await tx.CommitAsync();
                 return Ok(new FulfillmentResponse(true, _localizer["PickupCompleted"].Value, doc.StatusText(), line.QtyPutAway()));
             }

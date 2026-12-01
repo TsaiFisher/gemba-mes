@@ -94,11 +94,15 @@ namespace SmartFactory.MES.Modules.MFG.Services
         public MaterialSlipService(ApplicationDbContext db, IInventoryPostingService posting,
             IInventoryReservationService reservations, IDocNumberService docNumber, IDateTimeService dt,
             IUserContext user, IStringLocalizer<ProjectZSharedResource> loc,
-            Modules.ACT.Services.IJournalEntryService? journal = null)
+            Modules.ACT.Services.IJournalEntryService? journal = null,
+            IOverQuantityPolicy? overQty = null)
         {
             _db = db; _posting = posting; _reservations = reservations; _docNumber = docNumber;
-            _dt = dt; _user = user; _loc = loc; _journal = journal;
+            _dt = dt; _user = user; _loc = loc; _journal = journal; _overQty = overQty;
         }
+
+        /// <summary>超量容許率來源；null（舊測試直接 new）＝不放寬，與原本行為相同。</summary>
+        private readonly IOverQuantityPolicy? _overQty;
 
         private readonly Modules.ACT.Services.IJournalEntryService? _journal;
 
@@ -206,8 +210,11 @@ namespace SmartFactory.MES.Modules.MFG.Services
             await tx.CommitAsync(ct);
         }
 
-        public async Task<string> CreateAndPostOutsourceIssueAsync(string workOrderId, string? supplierCode,
+        public Task<string> CreateAndPostOutsourceIssueAsync(string workOrderId, string? supplierCode,
             IReadOnlyList<AutoIssueLine> lines, string remarks, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => CreateAndPostOutsourceIssueCoreAsync(workOrderId, supplierCode, lines, remarks, ct), ct);
+
+        private async Task<string> CreateAndPostOutsourceIssueCoreAsync(string workOrderId, string? supplierCode, IReadOnlyList<AutoIssueLine> lines, string remarks, CancellationToken ct)
         {
             var wo = await _db.WorkOrders.AsNoTracking().IgnoreQueryFilters()
                 .FirstOrDefaultAsync(w => w.WorkOrderId == workOrderId, ct) ?? throw Fail("RecordNotFound");
@@ -354,12 +361,25 @@ namespace SmartFactory.MES.Modules.MFG.Services
             decimal OpenQty(MaterialSlipCategory c, string p) =>
                 open.Where(o => o.Category == c && o.ProductCode == p).Sum(o => o.Qty);
 
+            // 超量報工容許率內多做的那幾 %，領料額度要跟著放寬，否則手動領料的現場會缺料
+            // （後沖依完工量比例自動多扣，不受這個額度限制）。容許率依用料所屬工序的工作中心，
+            // 沒覆寫就用廠別參數（與報工判定同一個答案，見 WorkCenterTolerance）。
+            var plantId = await _db.WorkOrders.AsNoTracking()
+                .Where(w => w.WorkOrderId == workOrderId).Select(w => w.PlantId).FirstOrDefaultAsync(ct);
+            var tolByOp = new Dictionary<int, decimal>();
+            if (_overQty != null)
+                foreach (var seq in mats.Select(m => m.OperationSeq).Distinct())
+                    tolByOp[seq] = await _overQty.ProductionTolerancePctAsync(plantId,
+                        await WorkCenterTolerance.ForOperationAsync(_db, workOrderId, seq, plantId, ct), ct);
+            decimal Allowance(WorkOrderMaterial m) =>
+                m.RequiredQty * (1m + (tolByOp.TryGetValue(m.OperationSeq, out var t) ? t : 0m) / 100m);
+
             return mats.GroupBy(m => new { m.ProductCode, m.UomCode }).Select(g =>
             {
                 var pull = g.Where(m => m.IssueMethod == MaterialIssueMethod.Pull).ToList();
                 var net  = g.Sum(m => m.IssuedQty - m.ReturnedQty);
                 var requestable = pull.Count == 0 ? 0m
-                    : pull.Sum(m => m.RequiredQty - (m.IssuedQty - m.ReturnedQty))
+                    : pull.Sum(m => Allowance(m) - (m.IssuedQty - m.ReturnedQty))
                       - OpenQty(MaterialSlipCategory.InternalRequisition, g.Key.ProductCode);
                 var returnable = net - OpenQty(MaterialSlipCategory.InternalReturn, g.Key.ProductCode);
                 return new WorkOrderSlipQuota(g.Key.ProductCode, g.Key.UomCode,

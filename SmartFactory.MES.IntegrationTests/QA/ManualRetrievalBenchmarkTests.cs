@@ -343,6 +343,13 @@ namespace SmartFactory.MES.IntegrationTests.QA
             var fusedRanks = new List<int>();
             var rrfRanks = new List<int>();
             var relevantSemantic = new List<double>();
+            // 純語意的權限範圍必須與預設模式同一來源：角色在 DB 裡實際可讀的鍵。
+            // 原本用 AllKeys（只有題庫期望頁的鍵），但 GrantAllAsync 會把角色既有的權限全數設為可讀、
+            // 錨點測試也會授出全部已索引的鍵——服務看得到的頁比這裡多，兩邊比的是不同的世界，
+            // 2026-11-18 量到「預設 47 < 純語意 48」就是這個落差（跨廠調撥頁只在預設模式的候選裡）。
+            var (readableKeys, readableModules) = await ReadableScopeAsync();
+            // 預設模式與純語意名次不一致時印兩邊前 3 名——兩者理應相同，不同就要看得出差在哪一塊
+            var divergence = new List<string>();
 
             foreach (var (question, expected) in Bank)
             {
@@ -360,10 +367,14 @@ namespace SmartFactory.MES.IntegrationTests.QA
                 var vector = await embedding.EmbedAsync(new[] { question }, EmbeddingKind.Query);
                 var lang = CjkTokenizer.DetectLang(question) ?? "zh";
                 var semantic = await vectors.SearchAsync(
-                    vector[0], lang, AllKeys, AllModules, crossLangExtract: false, 10);
+                    vector[0], lang, readableKeys, readableModules, crossLangExtract: false, 10);
                 semanticRanks.Add(semantic
                     .Select((v, i) => (Url: urlById.GetValueOrDefault(v.ChunkId, ""), Rank: i + 1))
                     .FirstOrDefault(x => x.Url == url).Rank);
+
+                if (fusedRanks[^1] != semanticRanks[^1])
+                    divergence.Add($"  {question}\n    預設前 3：{string.Join("、", fused.Take(3).Select(h => $"{h.DocUrl}#{h.ChunkId}"))}" +
+                                   $"\n    語意前 3：{string.Join("、", semantic.Take(3).Select(v => $"{urlById.GetValueOrDefault(v.ChunkId, "?")}#{v.ChunkId}"))}");
             }
 
             // §10.8／S2-d：語意分數對「離題」的區辨力是否真的高於詞彙分數。
@@ -397,6 +408,11 @@ namespace SmartFactory.MES.IntegrationTests.QA
                     _out.WriteLine(
                         $"{Bank[i].Question,-40} {lexicalRanks[i],4} {semanticRanks[i],5} " +
                         $"{rrfRanks[i],5} {fusedRanks[i],5}");
+            if (divergence.Count > 0)
+            {
+                _out.WriteLine("預設模式與純語意名次不一致：");
+                foreach (var d in divergence) _out.WriteLine(d);
+            }
             _out.WriteLine($"正解的語意分數    {Describe(relevantSemantic)}");
             _out.WriteLine($"離題提問的最高語意分數 {Describe(irrelevantSemantic)}");
             foreach (var line in outOfScopeDetail) _out.WriteLine(line);
@@ -477,14 +493,20 @@ namespace SmartFactory.MES.IntegrationTests.QA
             return await service.SearchAsync(question, topK);
         }
 
-        /// <summary>可讀的選單鍵／模組——與 <see cref="GrantAllAsync"/> 授出的一致。</summary>
-        private static string[] AllKeys => Bank
-            .Select(b => HelpDocResolver.ResolveController(b.ExpectedFile))
-            .Where(k => k != null).Select(k => k!).Distinct().ToArray();
-
-        private static string[] AllModules => AllKeys
-            .Select(HelpDocResolver.ModuleOf)
-            .Where(m => !string.IsNullOrEmpty(m)).Select(m => m!).Distinct().ToArray();
+        /// <summary>
+        /// 角色實際可讀的選單鍵與其模組——與 <c>ManualSearchService.ResolveReadableAsync</c> 同一判準
+        /// （CanRead＋<see cref="HelpDocResolver.ModuleOf"/>），供「純語意」直接查向量庫時使用。
+        /// </summary>
+        private async Task<(string[] Keys, string[] Modules)> ReadableScopeAsync()
+        {
+            using var scope = _app.Services.CreateScope();
+            var keys = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().MenuPermissions
+                .AsNoTracking().Where(p => p.RoleId == RoleId && p.CanRead)
+                .Select(p => p.MenuKey).ToArrayAsync();
+            var modules = keys.Select(HelpDocResolver.ModuleOf)
+                .Where(m => !string.IsNullOrEmpty(m)).Select(m => m!).Distinct().ToArray();
+            return (keys, modules);
+        }
 
         /// <summary>未設定嵌入模型的 client。<c>ManualSearchService</c> 見到空名稱就不走語意通道。</summary>
         private sealed class NoEmbeddingClient : IEmbeddingClient

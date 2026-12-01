@@ -78,6 +78,7 @@ const OQ_RETRY_INTERVAL_MS = 60 * 1000;
 
 /** 佇列送出時帶給伺服器的「手機當下時間」header（見 MobileOccurredAt.cs）。 */
 const OQ_SENT_AT_HEADER = 'X-Client-Sent-At';
+const OQ_ENQUEUED_BY_HEADER = 'X-Enqueued-User-Id';
 
 /**
  * 補送時等多久沒有回應就放下這一筆、結束這一輪（保留 pending，下一輪再送）。
@@ -232,6 +233,7 @@ class OfflineQueue {
      * 共用手機上，首頁的佇列清單原本列出**所有人**的項目連同說明與錯誤訊息——
      * 換人登入就看得到前一個人報了什麼。歸屬判定與 flush() 的放行規則相同：
      * 任一邊是 null（本欄位加入前排入的舊項目，或讀不到登入者）就視為自己的。
+     * ⚠️ 這裡的「自己的」只管**列不列得出來**；flush() 對 null 兩邊都不送（見該處）。
      */
     async getAllMine() {
         const me  = currentUser();
@@ -309,6 +311,17 @@ class OfflineQueue {
         const nowPlant = currentPlantId();
         const nowUser  = currentUser();
         let sent = 0, failed = 0, partial = 0, held = 0;
+
+        // 讀不到目前登入者：**整批不送**，全部維持 pending。
+        // 送出帶的是共用的 Cookie，而歸屬比對要靠 sessionStorage 的登入者——後者是每個分頁各一份，
+        // 新分頁在 requireAuth() 寫入之前是空的（首頁的 online 監聽刻意排在 requireAuth() 前面）。
+        // 原本這裡「讀不到就放行」，那段空窗內恢復連線，就會把 A 的報工用 B 的 Cookie 送出去。
+        // 不送不會遺失資料：下一輪 _autoFlush（每分鐘）或下一次同步時 requireAuth() 早已寫好身分。
+        // 真的沒登入時送了也只會拿到 401，所以這一擋對正常流程沒有代價。
+        if (pending.length > 0 && !nowUser) {
+            this._flushing = false;
+            return { sent, failed, partial, held, noUser: true };
+        }
         const now = Date.now();
 
         for (const item of pending) {
@@ -331,10 +344,22 @@ class OfflineQueue {
             }
 
             // 排入者 ≠ 目前登入者：同上，**不送**，留給原排入者登入後重試。
-            // 放行規則與廠別相同——任一邊是 null（本欄位加入前排入的舊項目）就放行。
-            if (item.userId && nowUser && item.userId !== nowUser.id) {
+            if (item.userId && item.userId !== nowUser.id) {
                 await this._put({ ...item, status: 'error',
                     errorMsg: tf('home.q_user_mismatch', item.userName || item.userId, nowUser.name) });
+                failed++;
+                if (onProgress) onProgress({ sent, failed, total: pending.length });
+                continue;
+            }
+
+            // 沒有排入者：**不送**，標成錯誤讓看得到它的人捨棄。
+            // 這條原本與廠別一樣「null 就放行」，理由是相容本欄位加入（2026-10-01）前排入的舊項目。
+            // 那個理由已經過期——伺服器拒收超過 24 小時的資料（MobileOccurredAt.MaxBackdate），
+            // 舊項目放行了也送不進去；而現在排入時一律先過 requireAuth()，正常路徑排不出 null。
+            // 剩下會走到這裡的，就是「不知道是誰的」資料，用目前的 Cookie 送等於替人背書。
+            // getAllMine() 仍把它算成「自己的」，是為了讓它列得出來、捨棄得掉，不是為了送。
+            if (!item.userId) {
+                await this._put({ ...item, status: 'error', errorMsg: tf('home.q_owner_unknown') });
                 failed++;
                 if (onProgress) onProgress({ sent, failed, total: pending.length });
                 continue;
@@ -356,6 +381,9 @@ class OfflineQueue {
                     credentials: 'include',
                     headers:     { 'Content-Type': 'application/json',
                                    'X-Plant-Context': item.plantId || '',
+                                   // 排入者。伺服端 QueuedUserFilter 與 Cookie 的使用者比對，不符回 409
+                                   // USER_SESSION_MISMATCH——上面 flush 開頭那幾道是第一道，這是第二道。
+                                   [OQ_ENQUEUED_BY_HEADER]: item.userId || '',
                                    [OQ_SENT_AT_HEADER]: new Date().toISOString() },
                     body:        JSON.stringify(item.body),
                     signal:      ctrl?.signal
@@ -377,7 +405,14 @@ class OfflineQueue {
                     const err = await res.json().catch(() => ({}));
                     const code = err.error?.code;
                     const attempts = item.attempts + 1;
-                    if (code === 'CONCURRENCY_CONFLICT' && attempts < OQ_MAX_CONFLICT_RETRIES) {
+                    if (code === 'USER_SESSION_MISMATCH' || err.code === 'USER_SESSION_MISMATCH') {
+                        // 伺服端判定排入者≠目前登入者，沒有寫入。與 flush 開頭的前端判定用同一句話，
+                        // 讓使用者看到「這筆是誰排的、現在是誰」——同一種狀況不該因為是哪一道擋下就換說法。
+                        await this._put({ ...item, status: 'error', attempts,
+                            errorMsg: tf('home.q_user_mismatch', item.userName || item.userId || '?',
+                                         nowUser?.name || '?') });
+                        failed++;
+                    } else if (code === 'CONCURRENCY_CONFLICT' && attempts < OQ_MAX_CONFLICT_RETRIES) {
                         // 並發衝突是暫時的：body 自足，下一輪重送通常就過了。留 pending。
                         await this._put({ ...item, attempts,
                             errorMsg: err.error?.message || `HTTP ${res.status}` });
@@ -424,6 +459,7 @@ class OfflineQueue {
     async _autoFlush({ quiet = false } = {}) {
         const pending = await this.getPending().catch(() => []);
         if (pending.length === 0) return;
+        if (!currentUser()) return;   // flush() 也會擋（理由見該處）；先擋是為了不跳出「開始同步」卻什麼都沒送
 
         if (!quiet) this._notifyFlushStart(pending.length);
         const { sent, failed, partial, held } = await this.flush();

@@ -163,11 +163,11 @@
                 else alert(d.message);
             });
     }
-    const _msgConfirmCreateNext   = '@Html.Raw(Localizer["ConfirmCreateNext"].Value.Replace("'", "\\'"))';
-    const _msgConfirmStartClosing = '@Html.Raw(Localizer["ConfirmStartClosing"].Value.Replace("'", "\\'"))';
-    const _msgConfirmClose        = '@Html.Raw(Localizer["ConfirmClose"].Value.Replace("'", "\\'"))';
-    const _msgConfirmReopen       = '@Html.Raw(Localizer["ConfirmReopen"].Value.Replace("'", "\\'"))';
-    const _msgConfirmCancelClosing = '@Html.Raw(Localizer["ConfirmCancelClosing"].Value.Replace("'", "\\'"))';
+    const _msgConfirmCreateNext   = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ConfirmCreateNext"].Value));
+    const _msgConfirmStartClosing = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ConfirmStartClosing"].Value));
+    const _msgConfirmClose        = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ConfirmClose"].Value));
+    const _msgConfirmReopen       = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ConfirmReopen"].Value));
+    const _msgConfirmCancelClosing = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ConfirmCancelClosing"].Value));
 
     function createNext()         { postAction('/AccountingPeriod/CreateNext', _msgConfirmCreateNext); }
     function startClosing(e, el)  { postAction(`/AccountingPeriod/StartClosing/${el.dataset.id}`, _msgConfirmStartClosing); }

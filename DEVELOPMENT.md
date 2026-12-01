@@ -664,6 +664,10 @@ WSL 的 5432 由 `wslrelay` 接到 Windows 的 `127.0.0.1`，連線字串照常�
 `OllamaUrl` 預設 `http://localhost:11434`。應用程式在 Windows 時經同一條 relay 就連到 WSL 的
 Ollama，**組態不用改**；`TrustedInferenceHosts` 留空（只信 loopback）也仍然成立。
 
+新環境要拉模型、驗證、產生組態，用 `scripts/setup-qa-assistant.sh`（`--check` 只檢查不下載、`--url` 指定別台
+或通道轉進來的位址、`--chat`／`--embed` 換模型；預設值即規格定案 #44／#41）。它走 HTTP API，
+所以 Ollama 裝在 Windows 端也能用，不需要 WSL 裡有 `ollama` 指令。
+
 ##### 硬碟空間
 
 **建議作法：在開發機 `dotnet publish`，整包複製過去，不要在目標機建置。**

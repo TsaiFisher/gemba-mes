@@ -52,6 +52,7 @@ namespace SmartFactory.MES.IntegrationTests.INV
         private const string ReturnProduct2  = "WAP-RP2";   // 售價與成本差五倍的銷退料
         private const string ShipmentId2    = "WAP-GS2";    // 有庫存異動的來源出貨（成本基礎）
         private const string SalesReturnId2 = "WAP-SR2";    // 銷退單（驗入庫成本取自出貨成本）
+        private const string GoodsReturnId  = "WAP-PF1";    // 進貨退回（驗下架回沖應付失敗時整筆回滾）
 
         private readonly TestWebApplicationFactory _factory;
 
@@ -115,6 +116,143 @@ namespace SmartFactory.MES.IntegrationTests.INV
             var inv = await vdb.Inventories.IgnoreQueryFilters()
                 .FirstAsync(i => i.ProductCode == ExemptProduct && i.LocationCode == Location);
             Assert.Equal(100m, inv.QtyOnHand);
+        }
+
+        /// <summary>
+        /// 上架成功、但同一次請求的應付認列失敗：這次上架要整筆回滾。
+        ///
+        /// 修正前上架先自己開交易提交，應付認列才在交易外執行；認列失敗時貨已入庫、2152 已入帳，
+        /// 應付卻缺這一批，使用者看到 500、重送又會被「超過可上架量」擋掉——只能靠人工補。
+        /// </summary>
+        [Fact]
+        public async Task PutAway_ApAccrualFails_RollsBackWholePutAway()
+        {
+            var fault = new FailWhenApInvoiceAdded(Gr);
+            using (var app = _factory.WithWebHostBuilder(b =>
+                       b.ConfigureServices(s => s.AddScoped<IModuleSaveChangesInterceptor>(_ => fault))))
+            using (var scope = app.Services.CreateScope())
+            {
+                var db = Scoped(scope);
+                var result = await BuildController(scope, db).PutAway(new WarehouseApiController.PutAwayRequest
+                {
+                    TypeCode = "PI", DocNo = Gr, LineNo = 1,
+                    WhCode = Warehouse, LocationCode = Location, Qty = 100m, LotNo = "",
+                });
+                Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+            }
+            Assert.True(fault.Fired, "故障沒有觸發——上架路徑沒有做應付認列，本測試沒驗到");
+
+            using var v = _factory.Services.CreateScope();
+            var vdb = v.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var gr = await vdb.GoodsReceipts.IgnoreQueryFilters().AsNoTracking().Include(g => g.Lines)
+                .SingleAsync(g => g.GoodsReceiptId == Gr);
+            Assert.Equal(DocStatus.Confirmed, gr.Status);
+            Assert.Equal(0m, gr.Lines.Single().QtyPutAway);
+            Assert.False(await vdb.StockMovements.IgnoreQueryFilters().AnyAsync(m => m.PlantId == Plant && m.DocNo == Gr));
+            Assert.False(await vdb.Inventories.IgnoreQueryFilters()
+                .AnyAsync(i => i.PlantId == Plant && i.ProductCode == ExemptProduct && i.QtyOnHand != 0m));
+            Assert.False(await vdb.JournalEntries.IgnoreQueryFilters().AnyAsync(e => e.PlantId == Plant && e.SourceDocId == Gr));
+            Assert.False(await vdb.APInvoices.IgnoreQueryFilters().AnyAsync(i => i.SourceDocId == Gr));
+        }
+
+        /// <summary>
+        /// 進貨退回下架成功、但同一次請求的應付回沖失敗：這次下架要整筆回滾（與上架同一個缺口的出庫面）。
+        /// </summary>
+        [Fact]
+        public async Task PickGoodsReturn_ApReversalFails_RollsBackWholePick()
+        {
+            // 先把進貨 100 上架（產生應付與庫存），再開一張退 10 的進貨退回單
+            using (var scope = _factory.Services.CreateScope())
+            {
+                var db = Scoped(scope);
+                Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(await BuildController(scope, db).PutAway(
+                    new WarehouseApiController.PutAwayRequest
+                    {
+                        TypeCode = "PI", DocNo = Gr, LineNo = 1,
+                        WhCode = Warehouse, LocationCode = Location, Qty = 100m, LotNo = "",
+                    }));
+                var ret = new GoodsReturn
+                {
+                    GoodsReturnId = GoodsReturnId, ReturnDate = new DateOnly(2088, 8, 25), TypeCode = "PF",
+                    SupplierCode = Supplier, Status = DocStatus.Confirmed, ApprovalStatus = DocumentApprovalStatus.Approved,
+                    CreatedBy = "tester", PlantId = Plant, CreatedByRoleId = RoleId,
+                };
+                ret.Lines.Add(new GoodsReturnLine
+                {
+                    GoodsReturnId = GoodsReturnId, LineNo = 1, GoodsReceiptId = Gr, ReceiptLineNo = 1,
+                    ProductCode = ExemptProduct, ReturnQty = 10m, UomCode = "PC", StockQty = 10m, StockUomCode = "PC",
+                    UnitPrice = 300m, WhCode = Warehouse, LocationCode = Location,
+                });
+                db.GoodsReturns.Add(ret);
+                await db.SaveChangesAsync();
+            }
+
+            var fault = new FailWhenApInvoiceModified(Gr);
+            using (var app = _factory.WithWebHostBuilder(b =>
+                       b.ConfigureServices(s => s.AddScoped<IModuleSaveChangesInterceptor>(_ => fault))))
+            using (var scope = app.Services.CreateScope())
+            {
+                var db = Scoped(scope);
+                var result = await BuildController(scope, db).Pick(new WarehouseApiController.PickRequest
+                {
+                    TypeCode = "PF", DocNo = GoodsReturnId, LineNo = 1,
+                    Picks = { new WarehouseApiController.PickItem { LocationCode = Location, LotNo = "", Qty = 10m } },
+                });
+                Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+            }
+            Assert.True(fault.Fired, "故障沒有觸發——下架路徑沒有回沖應付，本測試沒驗到");
+
+            using var v = _factory.Services.CreateScope();
+            var vdb = v.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var ret2 = await vdb.GoodsReturns.IgnoreQueryFilters().AsNoTracking().Include(r => r.Lines)
+                .SingleAsync(r => r.GoodsReturnId == GoodsReturnId);
+            Assert.Equal(DocStatus.Confirmed, ret2.Status);
+            Assert.Equal(0m, ret2.Lines.Single().QtyPutAway);
+            Assert.False(await vdb.StockMovements.IgnoreQueryFilters().AnyAsync(m => m.PlantId == Plant && m.DocNo == GoodsReturnId));
+            var inv = await vdb.Inventories.IgnoreQueryFilters().AsNoTracking()
+                .SingleAsync(i => i.PlantId == Plant && i.ProductCode == ExemptProduct && i.LocationCode == Location);
+            Assert.Equal(100m, inv.QtyOnHand);
+            var ap = await vdb.APInvoices.IgnoreQueryFilters().AsNoTracking().Include(i => i.Lines)
+                .SingleAsync(i => i.SourceDocType == "GoodsReceipt" && i.SourceDocId == Gr);
+            Assert.Equal(100m, ap.Lines.Single().Qty);
+        }
+
+        private sealed class FailWhenApInvoiceModified(string grId)
+            : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor, IModuleSaveChangesInterceptor
+        {
+            public bool Fired;
+
+            public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> SavingChangesAsync(
+                Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData eventData,
+                Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            {
+                if (eventData.Context?.ChangeTracker.Entries<APInvoice>()
+                        .Any(e => e.State == EntityState.Modified && e.Entity.SourceDocId == grId) == true)
+                {
+                    Fired = true;
+                    throw new InvalidOperationException("injected: AP reversal fails");
+                }
+                return ValueTask.FromResult(result);
+            }
+        }
+
+        private sealed class FailWhenApInvoiceAdded(string grId)
+            : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor, IModuleSaveChangesInterceptor
+        {
+            public bool Fired;
+
+            public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> SavingChangesAsync(
+                Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData eventData,
+                Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            {
+                if (eventData.Context?.ChangeTracker.Entries<APInvoice>()
+                        .Any(e => e.State == EntityState.Added && e.Entity.SourceDocId == grId) == true)
+                {
+                    Fired = true;
+                    throw new InvalidOperationException("injected: AP accrual fails");
+                }
+                return ValueTask.FromResult(result);
+            }
         }
 
         [Fact]
@@ -372,6 +510,8 @@ namespace SmartFactory.MES.IntegrationTests.INV
             // 一般過帳放行」的前提。他測若曾把這兩個月建成 Closing/Closed 會擋掉 put-away 過帳（BadRequest）。
             db.AccountingPeriods.IgnoreQueryFilters().Where(p => p.PeriodId == "208808" || p.PeriodId == "208809").ExecuteDelete();
 
+            var rets = db.GoodsReturns.IgnoreQueryFilters().Include(r => r.Lines).Where(r => r.PlantId == Plant).ToList();
+            if (rets.Count > 0) db.GoodsReturns.RemoveRange(rets);
             var grs = db.GoodsReceipts.IgnoreQueryFilters().Include(g => g.Lines).Where(g => g.PlantId == Plant).ToList();
             if (grs.Count > 0) db.GoodsReceipts.RemoveRange(grs);
             var srs = db.SalesReturns.IgnoreQueryFilters().Include(s => s.Lines).Where(s => s.PlantId == Plant).ToList();

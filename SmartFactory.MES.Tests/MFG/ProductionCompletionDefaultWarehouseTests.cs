@@ -172,4 +172,27 @@ public class ProductionCompletionDefaultWarehouseTests : TestBase
         });
         _context.SaveChanges();
     }
+
+    // ── 分箱預設每箱數量：容器沒容量時退回品號單箱數量 ────────────────────────
+
+    [Fact]
+    public async Task ConfirmForm_NoContainerCapacity_FallsBackToProductBoxQty()
+    {
+        _context.Products.Add(new Product { ProductCode = "P-001", ProductName = "成品", BoxQty = 24m });
+        await _context.SaveChangesAsync();
+
+        var result = Assert.IsType<PartialViewResult>(await BuildController(PlantA).ConfirmForm(WoId));
+        Assert.Equal(24m, result.ViewData["DefaultBoxQty"]);
+        Assert.Equal(24m, result.ViewData["ProductBoxQty"]);
+    }
+
+    [Fact]
+    public async Task ConfirmForm_ProductBoxQtyZero_NoDefault()
+    {
+        _context.Products.Add(new Product { ProductCode = "P-001", ProductName = "成品", BoxQty = 0m });
+        await _context.SaveChangesAsync();
+
+        var result = Assert.IsType<PartialViewResult>(await BuildController(PlantA).ConfirmForm(WoId));
+        Assert.Null(result.ViewData["DefaultBoxQty"]);
+    }
 }

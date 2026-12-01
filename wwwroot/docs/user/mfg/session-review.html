@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-doc-lang="zh" data-title-en="Session Review — MFG User Guide">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>上工待確認 — MFG 使用說明</title>
+<link rel="stylesheet" href="../../../lib/bootstrap/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="../../../lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="screen.page.css">
+    <link rel="stylesheet" href="../doc-i18n.css">
+    <script src="../doc-i18n.js"></script>
+    <link rel="stylesheet" href="../doc-search.css">
+    <script src="../doc-search.js" defer></script>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark px-3 u-height-56px">
+  <span class="navbar-brand fw-bold fs-6"><i class="bi bi-book me-2"></i><span lang="zh">SmartFactory MES — 使用手冊</span><span lang="en">SmartFactory MES — User Manual</span></span>
+  <div class="d-flex gap-2">
+    <button type="button" id="docLangToggle" class="btn btn-sm btn-outline-light"><span lang="zh">English</span><span lang="en">中文</span></button>
+    <a href="index.html" class="btn btn-sm btn-outline-light"><span lang="zh">MFG 目錄</span><span lang="en">MFG contents</span></a>
+    <a href="../index.html" class="btn btn-sm btn-outline-light"><span lang="zh">使用手冊首頁</span><span lang="en">User manual home</span></a>
+    <a href="/" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left me-1"></i><span lang="zh">返回系統</span><span lang="en">Back to the system</span></a>
+  </div>
+</nav>
+<div class="d-flex">
+  <nav class="sidebar">
+    <div class="sidebar-heading"><span lang="zh">MFG 畫面</span><span lang="en">MFG screens</span></div>
+    <a href="routing.html" class="nav-link"><span lang="zh">途程主檔</span><span lang="en">Routing Master</span></a>
+    <a href="multi-level-bom.html" class="nav-link"><span lang="zh">多階料表</span><span lang="en">Multi-Level BOM</span></a>
+    <a href="multi-level-routing.html" class="nav-link"><span lang="zh">多階途程</span><span lang="en">Multi-Level Routing</span></a>
+    <a href="work-calendar.html" class="nav-link"><span lang="zh">工作日曆</span><span lang="en">Work Calendar</span></a>
+    <a href="planned-downtime.html" class="nav-link"><span lang="zh">計劃停機</span><span lang="en">Planned Downtime</span></a>
+    <a href="mrp-run.html" class="nav-link"><span lang="zh">MRP 執行</span><span lang="en">MRP Run</span></a>
+    <a href="work-order.html" class="nav-link"><span lang="zh">工單查詢</span><span lang="en">Work Orders</span></a>
+    <a href="production-batch.html" class="nav-link"><span lang="zh">生產批查詢</span><span lang="en">Production Batches</span></a>
+    <a href="batch-release.html" class="nav-link"><span lang="zh">生產批投產</span><span lang="en">Batch Release</span></a>
+    <a href="../osp/outsource-purchase-order.html" class="nav-link"><span lang="zh">委外採購單</span><span lang="en">Outsource purchase order</span></a>
+    <a href="../osp/outsource-quotation.html" class="nav-link"><span lang="zh">委外報價主檔</span><span lang="en">Outsource Quotation</span></a>
+    <a href="schedule.html" class="nav-link"><span lang="zh">生產排程</span><span lang="en">Production Schedule</span></a>
+    <a href="schedule-query.html" class="nav-link"><span lang="zh">排程查詢</span><span lang="en">Schedule Query</span></a>
+    <a href="preparation-board.html" class="nav-link"><span lang="zh">生產準備看板</span><span lang="en">Preparation Board</span></a>
+    <a href="line-status.html" class="nav-link"><span lang="zh">產線即時看板</span><span lang="en">Production Line Status</span></a>
+    <a href="dispatch.html" class="nav-link"><span lang="zh">派工作業</span><span lang="en">Dispatch Operations</span></a>
+    <a href="production-completion.html" class="nav-link"><span lang="zh">完工入庫</span><span lang="en">Production Putaway</span></a>
+    <a href="machine-status-order.html" class="nav-link"><span lang="zh">機台狀態異動</span><span lang="en">Machine Status Events</span></a>
+    <a href="session-review.html" class="nav-link active"><span lang="zh">上工待確認</span><span lang="en">Session Review</span></a>
+    <a href="material-slip.html" class="nav-link"><span lang="zh">發退料單</span><span lang="en">Material Slips</span></a>
+    <a href="work-order-material-status.html" class="nav-link"><span lang="zh">工單用料狀況</span><span lang="en">WO Material Status</span></a>
+    <a href="work-order-variance.html" class="nav-link"><span lang="zh">工單成本差異</span><span lang="en">WO Cost Variance</span></a>
+    <a href="order-change-decision.html" class="nav-link"><span lang="zh">訂單變更決策</span><span lang="en">Order Change Decision</span></a>
+    <a href="mrp-variance-decision.html" class="nav-link"><span lang="zh">MRP 對帳差異決策</span><span lang="en">MRP Variance Decisions</span></a>
+    <a href="work-order-progress.html" class="nav-link"><span lang="zh">工單進度報表</span><span lang="en">Work Order Progress</span></a>
+    <a href="defect-rate.html" class="nav-link"><span lang="zh">不良率報表</span><span lang="en">Defect rate report</span></a>
+    <a href="wip-report.html" class="nav-link"><span lang="zh">在製品報表</span><span lang="en">WIP Report</span></a>
+    <a href="utilization.html" class="nav-link"><span lang="zh">工作中心稼動率</span><span lang="en">Work center utilisation</span></a>
+    <a href="production-efficiency.html" class="nav-link"><span lang="zh">生產效率分析</span><span lang="en">Production Efficiency</span></a>
+    <a href="oee.html" class="nav-link"><span lang="zh">OEE 設備綜合效率</span><span lang="en">OEE overall equipment effectiveness</span></a>
+    <a href="machine-downtime.html" class="nav-link"><span lang="zh">機台停機分析</span><span lang="en">Machine Downtime</span></a>
+    <a href="material-slip-progress.html" class="nav-link"><span lang="zh">備料進度追蹤</span><span lang="en">Material Slip Progress</span></a>
+    <a href="mrp-achievement.html" class="nav-link"><span lang="zh">MRP 達成率</span><span lang="en">MRP attainment</span></a>
+  </nav>
+  <main class="content">
+    <div class="doc-header">
+      <h1><i class="bi bi-clock-history me-2 text-primary"></i><span lang="zh">上工待確認</span><span lang="en">Session Review</span></h1>
+      <div class="text-muted small"><span lang="zh">MFG › 上工待確認 ｜ 確認作業員忘記下工、由系統自動結束的上工的實際下工時間</span><span lang="en">MFG › Session Review | Confirm the actual clock-out time of sessions the system ended because the operator forgot to clock out</span></div>
+    </div>
+
+    <p><span lang="zh">作業員交班時忘了按「完工（結束本次上工）」，上工就會一直開著，工時與成本跟著灌水。系統每小時檢查一次：上工所屬班別的<strong>收班時間</strong>（含排定的加班）再過<strong>寬限期</strong>（預設 2 小時）仍沒下工，就以收班時間自動結束，先依這個推定時間計算人工與機台成本，並推播通知生管主管。主管在這個畫面確認實際下工時間，成本會自動補差額。</span><span lang="en">When an operator forgets to tap "Finish" at shift change, the session stays open and its hours and cost keep growing. Every hour the system checks: if a session is still open after the <strong>end of its shift</strong> (including scheduled overtime) plus a <strong>grace period</strong> (2 hours by default), it is ended at the shift end, labor and machine costs are charged at that presumed time, and production supervisors receive a push notification. Supervisors confirm the actual clock-out time here and the cost difference is adjusted automatically.</span></p>
+    <img class="screen-shot" src="img/session-review.png" data-src-en="img/en/session-review.png" alt="" loading="lazy">
+    <div class="screen-shot-caption"><span lang="zh">（示意，實際欄位／資料依權限與查詢條件而異）</span><span lang="en">(Illustration; actual fields and data depend on permissions and search criteria)</span></div>
+
+    <h2 id="search"><i class="bi bi-search me-2 text-primary"></i><span lang="zh">查詢</span><span lang="en">Searching</span></h2>
+    <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">開啟畫面就會列出<strong>待確認</strong>的上工（推播通知的連結也直接帶到這裡），不必先按查詢。</span><span lang="en">Opening the screen lists the sessions <strong>awaiting review</strong> straight away (the push notification links here too); you do not need to search first.</span></div></div>
+    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">要看已確認的紀錄，把「狀態」改成「已確認」或「全部」，可再依上工日期與工作中心篩選。</span><span lang="en">To see confirmed records, set "Status" to "Confirmed" or "All"; you can also filter by clock-in date and work center.</span></div></div>
+
+    <h2 id="flow"><i class="bi bi-list-check me-2 text-primary"></i><span lang="zh">作業流程</span><span lang="en">Procedure</span></h2>
+    <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">在要處理的那一列按<strong>「確認」</strong>，右側面板會顯示派工、作業員、上工時間與<strong>推定下工時間</strong>。</span><span lang="en">Click <strong>"Confirm"</strong> on the row; the side panel shows the dispatch, operator, clock-in time and the <strong>presumed clock-out time</strong>.</span></div></div>
+    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">把「實際下工時間」改成作業員實際離開的時間（向班長或作業員確認），需要時填寫說明，按<strong>「確認」</strong>。推定時間正確的話直接確認即可。</span><span lang="en">Change "Actual clock-out time" to when the operator actually left (check with the team leader or the operator), add a remark if needed and click <strong>"Confirm"</strong>. If the presumed time is right, just confirm it.</span></div></div>
+    <div class="step-row"><span class="step-badge">3</span><div><span lang="zh">確認後狀態變成「已確認」。下工時間改了的話：人工與機台成本依差額調整；若同一位作業員同時段還在其他派工上工（一人多機），那些派工分到的人工也會重新計算。</span><span lang="en">The status becomes "Confirmed". If the clock-out time changed, labor and machine costs are adjusted by the difference; if the same operator was clocked in on other dispatches at the same time (one operator on several machines), their labor split is recalculated too.</span></div></div>
+    <div class="note-box"><i class="bi bi-info-circle me-1"></i><span lang="zh">還沒確認的上工<strong>不會</strong>計入生產效率報表與等候時間建議值（推定時間不夠精確）；成本則已先依推定時間計入，確認後補差額。月底實際費率重估會依確認後的時間重算。</span><span lang="en">Sessions not yet confirmed are <strong>left out</strong> of the production efficiency report and the queue-time suggestions (the presumed time is not precise enough); their cost is already charged at the presumed time and adjusted on confirmation. The month-end actual rate re-estimation uses the confirmed times.</span></div>
+
+    <h2 id="settings"><i class="bi bi-sliders me-2 text-primary"></i><span lang="zh">相關設定</span><span lang="en">Related settings</span></h2>
+    <ul>
+      <li><span lang="zh"><strong>收班時間</strong>：取自工作中心的班別群組（沒有就用廠別預設群組）當天的「工作結束時間」加上排定的加班工時。</span><span lang="en"><strong>Shift end</strong>: the day's "work end time" in the work center's shift group (or the plant's default group), plus scheduled overtime.</span></li>
+      <li><span lang="zh">廠別參數<strong>「忘記下工自動收斂寬限（小時）」</strong>：預設 2；設 0 即停用自動收斂。</span><span lang="en">Plant parameter <strong>"Auto-close forgotten sessions after (hours past shift end)"</strong>: 2 by default; 0 turns auto-closing off.</span></li>
+      <li><span lang="zh">廠別參數<strong>「無班別時推定上工時數（小時）」</strong>：工作中心與廠別都沒設班別，或在班外上工時，推定下工＝上工時間＋這個時數（預設 8）。</span><span lang="en">Plant parameter <strong>"Assumed session length without a shift (hours)"</strong>: when neither the work center nor the plant has a shift group, or the session started outside any shift, the presumed clock-out is clock-in plus this many hours (8 by default).</span></li>
+      <li><span lang="zh">推播對象：系統參數 <code>MFG_ALERT_ROLE</code> 指定的角色（預設生管主管，與生產準備提醒相同）。</span><span lang="en">Push recipients: the role in system parameter <code>MFG_ALERT_ROLE</code> (production supervisors by default, the same as the preparation alert).</span></li>
+    </ul>
+
+    <h2 id="fields"><i class="bi bi-table me-2 text-primary"></i><span lang="zh">欄位說明</span><span lang="en">Field reference</span></h2>
+    <h3><span lang="zh">查詢條件</span><span lang="en">Search criteria</span></h3>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-20pct"><span lang="zh">條件</span><span lang="en">Criterion</span></th><th><span lang="zh">說明</span><span lang="en">Description</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">狀態</span><span lang="en">Status</span></td><td><span lang="zh">待確認（預設）／已確認／全部</span><span lang="en">Awaiting review (default) / Confirmed / All</span></td></tr>
+        <tr><td><span lang="zh">上工日期起、迄</span><span lang="en">Clock-in from / to</span></td><td><span lang="zh">依上工日期（廠別當地日期）篩選</span><span lang="en">Filters by clock-in date (plant local date)</span></td></tr>
+        <tr><td><span lang="zh">工作中心</span><span lang="en">Work center</span></td><td><span lang="zh">只看某個工作中心的派工</span><span lang="en">Only dispatches of one work center</span></td></tr>
+      </tbody>
+    </table>
+    <h3><span lang="zh">清單欄位</span><span lang="en">List columns</span></h3>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">欄位</span><span lang="en">Column</span></th><th><span lang="zh">說明</span><span lang="en">Description</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">派工單號、工單號、作業員、機台</span><span lang="en">Dispatch, Work order, Operator, Machine</span></td><td><span lang="zh">這筆上工的來源</span><span lang="en">Where the session belongs</span></td></tr>
+        <tr><td><span lang="zh">上工時間</span><span lang="en">Clock-in</span></td><td><span lang="zh">作業員按下開工的時間</span><span lang="en">When the operator started the session</span></td></tr>
+        <tr><td><span lang="zh">下工時間</span><span lang="en">Clock-out</span></td><td><span lang="zh">待確認時為<strong>推定</strong>的收班時間（標示「推定」）；確認後為實際下工時間</span><span lang="en">While awaiting review this is the <strong>presumed</strong> shift end (marked "Presumed"); after confirmation, the actual clock-out time</span></td></tr>
+        <tr><td><span lang="zh">系統收斂時間</span><span lang="en">Auto-closed at</span></td><td><span lang="zh">系統自動結束這筆上工的時刻（＝收班＋寬限之後的第一次檢查）</span><span lang="en">When the system ended the session (the first check after shift end plus grace)</span></td></tr>
+        <tr><td><span lang="zh">確認紀錄</span><span lang="en">Review</span></td><td><span lang="zh">確認者、確認時間與說明</span><span lang="en">Who confirmed it, when, and the remark</span></td></tr>
+      </tbody>
+    </table>
+    <h3><span lang="zh">確認面板</span><span lang="en">Confirmation panel</span></h3>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">欄位</span><span lang="en">Field</span></th><th><span lang="zh">說明</span><span lang="en">Description</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">實際下工時間</span><span lang="en">Actual clock-out time</span></td><td><span class="badge bg-danger"><span lang="zh">必填</span><span lang="en">Required</span></span> <span lang="zh">預設為推定時間；必須晚於上工時間、不能晚於現在</span><span lang="en">Defaults to the presumed time; must be after clock-in and not in the future</span></td></tr>
+        <tr><td><span lang="zh">說明</span><span lang="en">Remark</span></td><td><span lang="zh">選填，最多 200 字（例如「交班時忘了按下工，實際 17:30 離開」）</span><span lang="en">Optional, up to 200 characters (for example "forgot to clock out at shift change, actually left at 17:30")</span></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="related"><i class="bi bi-link-45deg me-2 text-primary"></i><span lang="zh">相關畫面</span><span lang="en">Related screens</span></h2>
+    <ul>
+      <li><a href="dispatch.html"><span lang="zh">派工作業</span><span lang="en">Dispatch Operations</span></a></li>
+      <li><a href="../mobile/work-session.html"><span lang="zh">手機：開工／完工</span><span lang="en">Mobile: start and finish work</span></a></li>
+      <li><a href="../bas/work-center.html"><span lang="zh">工作中心（班別群組、一人多機）</span><span lang="en">Work Centers (shift group, one operator on multiple machines)</span></a></li>
+      <li><a href="../sys/plant.html"><span lang="zh">廠別管理（廠別參數）</span><span lang="en">Plants (plant parameters)</span></a></li>
+    </ul>
+
+    <hr class="mt-4" />
+    <div class="text-muted small text-end"><span lang="zh">SmartFactory MES 系統使用手冊 &nbsp;|&nbsp; 如需協助請聯繫系統管理者</span><span lang="en">SmartFactory MES User Manual &nbsp;|&nbsp; Contact your system administrator if you need help</span></div>
+  </main>
+</div>
+</body>
+</html>

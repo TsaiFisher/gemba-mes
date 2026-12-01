@@ -248,7 +248,7 @@ public class SalesOrderController : Controller
 
 > `ResolveBaseCurrencyDpAsync()` 標準寫法見 **CLAUDE.md「金額欄位 Currency」段落**。
 > 不含金額的 Controller（Routing、WorkCenter 等）不注入 `ICurrencyService`。
-> 過帳服務實際名稱為 `IInventoryPostingService`（INV 模組提供，方法 `PostDocAsync`）；
+> 過帳服務實際名稱為 `IInventoryPostingService`（INV 模組提供；原寫方法 `PostDocAsync`，實際為 `PostLineDetailAsync`／`PostDocSimplifiedAsync`，作廢 `VoidDocAsync`（2026-11-18 對照程式更正））；
 > 只有雙狀態文件（GoodsShipment/SalesReturn/InternalOrder/GoodsReceipt/GoodsReturn/OutsourceReceipt）需注入。
 
 ### 5.2 PrepareFormDropdowns
@@ -673,6 +673,7 @@ public async Task<IActionResult> Confirm(string id)
     return Ok(new { success = true });
 }
 
+// ⚠️ 實際 action 名為 CancelConfirm（GoodsShipment／InternalOrder／GoodsReturn 等），本節的 UnConfirm 為原設計名（2026-11-18 對照程式更正）
 [HttpPost, ValidateAntiForgeryToken]
 public async Task<IActionResult> UnConfirm(string id)
 {
@@ -956,7 +957,7 @@ else { /* 表格 + 分頁 */ }
 | 撤回 | `Withdraw(string id)` | POST | `Ok/BadRequest(...)` |
 | 刪除 | `Delete(string id)` | POST | `Json({ success, message })` |
 | 確認 | `Confirm(string id)` | POST | `Ok/BadRequest(...)` |
-| 取消確認 | `UnConfirm(string id)` | POST | `Ok/BadRequest(...)` |
+| 取消確認 | `CancelConfirm(string id)`（原寫 `UnConfirm`（2026-11-18 對照程式更正）） | POST | `Ok/BadRequest(...)` |
 | 過帳 | `Post(string id)` | POST | `Ok/BadRequest(...)` |
 | 作廢 | `Void(string id)` | POST | `Ok/BadRequest(...)` |
 | 來源明細查詢 | `OpenLines(string id)` | GET | `Json(anonymous[])` |
@@ -1105,7 +1106,7 @@ ORD/PUR 模組的自動化測試涵蓋三層：單元測試（邏輯）、整合
 | 累計欄位邏輯 | ShippedQty 累加上限 ≤ OrderQty；ReturnedQty 反向扣減 |
 | Unique Key 驗證 | 同廠同日期不可重複建單（若設有唯一索引） |
 
-工具：`xUnit` + `FluentAssertions`
+工具：`xUnit` + `Moq` + EF Core InMemory（未採用 FluentAssertions（2026-11-18 對照程式更正））
 
 ### 11.2 整合測試（TestServer + 測試 DB）
 
@@ -1129,11 +1130,11 @@ ORD/PUR 模組的自動化測試涵蓋三層：單元測試（邏輯）、整合
 | `POST /GoodsShipment/Confirm` | Draft → Confirmed，QtyPutAway 仍為 0；尋源訂單行自動帶入 |
 | `POST /GoodsShipment/Post` | Confirmed → Posted，累計 SalesOrderLine.ShippedQty；回 400 若已 Posted |
 | `POST /GoodsShipment/Void` | Posted 可作廢 → Void，反向 InventoryMovement 建立 |
-| `POST /GoodsShipment/UnConfirm` | Confirmed 可取消確認（前提 QtyPutAway==0）；有下架作業時回 400 |
+| `POST /GoodsShipment/CancelConfirm` | Confirmed 可取消確認（前提 QtyPutAway==0）；有下架作業時回 400 |
 | `POST /SalesOrder/Delete` | PendingApproval 狀態禁止刪除（回 `{ success: false, message: "..." }`）|
 | `GET /SalesOrder/OpenLines/{id}` | 查詢尚未完全出貨的訂單行 |
 
-工具：`Microsoft.AspNetCore.Mvc.Testing` + `Testcontainers.PostgreSql`
+工具：`Microsoft.AspNetCore.Mvc.Testing`，連本機／CI 的 PostgreSQL（`SmartFactory.MES.IntegrationTests`；未採用 Testcontainers（2026-11-18 對照程式更正））
 
 #### 業務流程層
 
@@ -1156,7 +1157,7 @@ ORD/PUR 模組的自動化測試涵蓋三層：單元測試（邏輯）、整合
 
 ### 11.3 E2E UI 測試（Playwright）
 
-遵循 [webapp-testing.md](./webapp-testing.md) 規格，以下為 ORD/PUR 特有場景。
+遵循 [webapp-testing.md](../commands/webapp-testing.md) 規格，以下為 ORD/PUR 特有場景。
 
 #### 銷售訂單
 

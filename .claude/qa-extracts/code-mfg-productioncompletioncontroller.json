@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/MFG/Controllers/ProductionCompletionController.cs",
-  "sourceHash": "49b8c178d82ef6cf663a7261998ee78d28a824f4722bf8b4e5176c9f417c2672",
+  "sourceHash": "757e1cee41f41c0608b915460f1112e68843a2d5917cac03d1f2c63eb009e318",
   "entries": [
     {
       "slug": "code-mfg-productioncompletioncontroller-418dca95",
@@ -14,9 +14,17 @@
       "slug": "code-mfg-productioncompletioncontroller-3812c243",
       "lang": "zh",
       "headingPath": "生產製造 › 產品類別的預設倉儲優先於系統參數",
-      "text": "產品出貨的倉庫以品類為準｜系統會根據產品所屬的類別，決定使用該類別預設指定的倉儲位置來處理半成品入庫。這樣能確保後續在母件工單沖銷時，所有相關的數量計算和移動都指向同一個來源，避免了因不同流程指引到不同倉庫而產生的資料不一致問題。",
+      "text": "產品出貨的倉庫以品類為準｜系統會優先使用該產品類別設定的預設倉庫，而不是全廠統一的參數所定義的成品倉庫。這樣處理可以確保半成品的入庫和後續母件工單沖銷時，資料來源一致，避免了因不同流程指向不同倉庫而產生的錯誤判斷。",
       "approved": true,
-      "sourceSectionHash": "21fce591e88f5187fae988ec03b413509fd764a3822c9ec41f90d504d8e9d411"
+      "sourceSectionHash": "5d94c2a7e6216a4d84a51979aa4e742416e758d2066729e66cda175f7f2777f2"
+    },
+    {
+      "slug": "code-mfg-productioncompletioncontroller-67ca0730",
+      "lang": "zh",
+      "headingPath": "生產製造 › 分箱的預設每箱數量：先取所選容器的最大容量",
+      "text": "預設每箱數量依容器容量決定｜系統會先以所選容器的最大容量作為分箱的預設每箱數量；如果該容器沒有設定最大容量，則使用產品主檔中規定的單箱數量。",
+      "approved": true,
+      "sourceSectionHash": "5906d18bf27c68a98f4acdc175254b0f2c17f973f2f44098b0701b67870fc71f"
     },
     {
       "slug": "code-mfg-productioncompletioncontroller-53d2ea77",

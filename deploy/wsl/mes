@@ -197,6 +197,32 @@ cmd_publish() {
   elif grep -q '"DefaultEncrypted": *"ENC:' "$REPO/appsettings.Development.json"; then
     rm -rf -- "$out"; die "組態使用 DefaultEncrypted，但找不到 $REPO/Security/SmartFactory.MES.Security.dll"
   fi
+  # Q&A 擷取物隨版本進發布目錄（2026-11-18）。dotnet publish 不帶 .claude/，匯入器在發布目錄
+  # 找不到 repo 根目錄（往上找 .git）時會略過匯入，7054 的擷取物於是停在上次開發模式匯入的那批。
+  # 匯入器判斷「未過期」要比對每份 manifest 記錄的來源檔 hash，所以光有 manifest 不夠——
+  # 把發布目錄本身佈置成它要的樣子：空的 .git 當根目錄標記（只有匯入器在找它）、
+  # .claude/qa-extracts/*.json、以及每份 manifest 的 sourcePath 從同一個 commit 原路徑複製。
+  # 啟動時的「重建→匯入→補嵌入」就會讓擷取物對齊這一版；rollback 切回舊版也跟著對齊舊版。
+  if compgen -G "$SRC/.claude/qa-extracts/*.json" >/dev/null; then
+    mkdir -p "$out/.claude/qa-extracts" "$out/.git"
+    printf '%s\n' "這不是 git repo。只是讓 Q&A 擷取物匯入器把發布目錄當成來源根目錄（見 deploy/wsl/mes 的 cmd_publish）。" \
+      >"$out/.git/README-not-a-repo.txt"
+    cp "$SRC/.claude/qa-extracts/"*.json "$out/.claude/qa-extracts/"
+    python3 -I - "$SRC" "$out" <<'PY' || { rm -rf -- "$out"; die "複製擷取物來源檔失敗"; }
+import json, os, shutil, sys, glob
+src, out = sys.argv[1], sys.argv[2]
+missing = []
+for m in glob.glob(os.path.join(src, ".claude/qa-extracts/*.json")):
+    p = json.load(open(m, encoding="utf-8")).get("sourcePath")
+    if not p: continue
+    s = os.path.join(src, p)
+    if not os.path.isfile(s): missing.append(p); continue
+    d = os.path.join(out, p); os.makedirs(os.path.dirname(d), exist_ok=True); shutil.copy2(s, d)
+if missing: print("來源檔不存在（這幾份會被判過期）：" + "、".join(missing), file=sys.stderr)
+PY
+  else
+    rm -rf -- "$out"; die "$SRC/.claude/qa-extracts 沒有任何 manifest——擷取物會被匯入器全部視為已刪除"
+  fi
   {
     echo "commit: $sha"
     echo "subject: $(git -C "$REPO" log -1 --format=%s "$sha")"
@@ -235,10 +261,11 @@ cmd_logs() {
 cmd_admin_recover() {   # 以穩定版的程式與設定執行 admin-recover（見 Services/AdminRecovery.cs）
   [ -n "${1:-}" ] || die "用法：mes admin-recover <帳號>"
   [ -f "$CURRENT/SmartFactory.MES.dll" ] || die "找不到穩定版（先 mes publish）"
-  # 環境要和 mes-stable.service 相同才連得到同一個資料庫；啟動過程的日誌濾掉，只留指令自己的輸出
+  # 環境要和 mes-stable.service 相同才連得到同一個資料庫；啟動過程的日誌濾掉，只留指令自己的輸出。
+  # 只認行首：EF 的 SQL 日誌含 AccessFailedCount 等欄位名，不錨定行首會把整段 SQL 印出來
   ( cd "$CURRENT" && ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 \
       dotnet SmartFactory.MES.dll admin-recover "$1" 2>&1 ) \
-    | { grep -E '管理員帳號|臨時密碼|請立即登入|執行失敗|用法|admin-recover|Administrator|Temporary|Sign in|Failed|Usage' || true; }
+    | { grep -E '^(已建立管理員帳號|已救回管理員帳號|臨時密碼|請立即登入|執行失敗|用法|  帳號|Administrator account|Temporary password|Sign in now|Failed:|Usage:|  Account)' || true; }
   return "${PIPESTATUS[0]}"
 }
 

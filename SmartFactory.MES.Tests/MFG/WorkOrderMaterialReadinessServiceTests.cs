@@ -46,6 +46,7 @@ public class WorkOrderMaterialReadinessServiceTests : TestBase
     public async Task Check_AllAvailable_ReturnsReady_AndPersists()
     {
         SeedInventory("PUR-OK", 100m);
+        SeedInventory("BF", 1000m);        // 後沖料也要有料才算備齊（2026-11-19 起同口徑）
         var wo = NewWo("WO-1",
             new WorkOrderMaterial { BomSeq = 1, ProductCode = "PUR-OK", RequiredQty = 50m, UomCode = "EA", IssueMethod = MaterialIssueMethod.Push },
             new WorkOrderMaterial { BomSeq = 2, ProductCode = "BF", RequiredQty = 999m, UomCode = "EA", IssueMethod = MaterialIssueMethod.Backflush });
@@ -59,6 +60,22 @@ public class WorkOrderMaterialReadinessServiceTests : TestBase
         // 寫回
         var reloaded = await _context.WorkOrders.FindAsync("WO-1");
         Assert.Equal(MaterialReadinessStatus.Ready, reloaded!.MaterialReadinessStatus);
+    }
+
+    [Fact]
+    public async Task Check_BackflushShortage_ReturnsShortage()
+    {
+        // 原本後沖料一律視為備齊，缺料要到完工入庫失敗才知道
+        SeedInventory("BF2", 5m);
+        var wo = NewWo("WO-BF",
+            new WorkOrderMaterial { BomSeq = 1, ProductCode = "BF2", RequiredQty = 50m, UomCode = "EA", IssueMethod = MaterialIssueMethod.Backflush });
+        _context.WorkOrders.Add(wo);
+        await _context.SaveChangesAsync();
+
+        var result = await _svc.EvaluateAsync("WO-BF");
+
+        Assert.Equal(MaterialReadinessStatus.Shortage, result.Overall);
+        Assert.Equal(MaterialLineReadiness.Shortage, Assert.Single(result.Lines).State);
     }
 
     [Fact]

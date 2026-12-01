@@ -87,4 +87,9 @@
   <data name="StagingLocationCode" xml:space="preserve"><value>Default Staging Location</value></data>
   <data name="StagingWhHint" xml:space="preserve"><value>Default staging target for material staging orders created from this work center's dispatches (★ = staging type). Can still be changed per order.</value></data>
   <data name="MachineStatusReadonlyHint" xml:space="preserve"><value>To change the status of an existing machine, use Machine Status Change. It also handles the dispatches on the machine (scheduled ones return to pending, started ones go on hold and resume automatically when the machine is back) and keeps a record of the change. You can set the initial status of a new machine here.</value></data>
+  <data name="AllowMultiMachineTending" xml:space="preserve"><value>Allow one operator on multiple machines</value></data>
+  <data name="AllowMultiMachineTendingHint" xml:space="preserve"><value>When checked, one operator can be clocked in here and on other dispatches at the same time (for example tending several CNC machines); labor hours are split evenly over the overlap, never counted twice. When unchecked, the operator must clock out of other dispatches before starting here.</value></data>
+  <data name="OverReportTolerancePct" xml:space="preserve"><value>Over-report tolerance (%)</value></data>
+  <data name="OverReportTolerancePlaceholder" xml:space="preserve"><value>Blank = use the plant setting</value></data>
+  <data name="OverReportTolerancePctHint" xml:space="preserve"><value>Reports may exceed the dispatch quantity by up to this percentage (for example 2 = up to 1,020 on a dispatch of 1,000), and the material requisition allowance grows by the same proportion. Suited to lines with natural overage such as wire cutting, stamping or chemical filling. Blank uses the plant system parameter.</value></data>
 </root>

@@ -131,9 +131,10 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             ViewBag.DefaultWh  = defaultWh;
             ViewBag.DefaultLoc = defaultLoc;
             ViewBag.Warehouses = warehouses;
-            ViewBag.ProductUom = await Db.Products.AsNoTracking()
+            var productInfo = await Db.Products.AsNoTracking()
                 .Where(p => p.ProductCode == wo.ProductCode)
-                .Select(p => p.StockUom).FirstOrDefaultAsync();
+                .Select(p => new { p.StockUom, p.BoxQty }).FirstOrDefaultAsync();
+            ViewBag.ProductUom = productInfo?.StockUom;
             ViewBag.UomDecimals = await _uomService.GetAllDecimalPlacesAsync();
 
             // 分箱入庫（container-tracking.md §8 L1+）：預設容器＝最後一道工序的完工容器，每箱數量＝其最大容量
@@ -144,7 +145,12 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             var defaultContainer = await ReportContainers.LastOperationOutContainerAsync(Db, id);
             ViewBag.Containers       = containers;
             ViewBag.DefaultContainer = defaultContainer;
-            ViewBag.DefaultBoxQty    = containers.FirstOrDefault(c => c.ContainerCode == defaultContainer)?.MaxCapacity;
+            // 分箱的預設每箱數量：先取所選容器的最大容量；容器沒有設定最大容量時，改用品號主檔的「單箱數量」
+            //（2026-11-18：該欄原本沒有任何流程讀取）
+            var productBoxQty = productInfo?.BoxQty is > 0m ? productInfo.BoxQty : null;
+            ViewBag.ProductBoxQty    = productBoxQty;
+            ViewBag.DefaultBoxQty    = containers.FirstOrDefault(c => c.ContainerCode == defaultContainer)?.MaxCapacity
+                                       ?? productBoxQty;
 
             return PartialView("_ConfirmForm", wo);
         }

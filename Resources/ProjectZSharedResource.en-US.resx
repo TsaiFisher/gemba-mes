@@ -225,8 +225,15 @@
   <data name="SetupDonePendingFpi" xml:space="preserve"><value>Setup complete. This operation requires first-piece inspection, so the dispatch is now Pending FPI. QC must pass the FPI before work can start.</value></data>
   <data name="DispatchCannotStart" xml:space="preserve"><value>Dispatch cannot be started. Must be Scheduled, ReadyToStart, or InProgress.</value></data>
   <data name="DispatchPendingFpi" xml:space="preserve"><value>This operation requires first-piece inspection (FPI) and no passed FPI order exists yet, so work cannot start. QC must complete the first-piece measurement first.</value></data>
-  <data name="DispatchMaterialShortageBlocked" xml:space="preserve"><value>Materials are not ready; cannot start (gate set to Block). Replenish stock or get a supervisor override first.</value></data>
+  <data name="DispatchMaterialShortageBlocked" xml:space="preserve"><value>Materials are not ready; cannot start (gate set to Block). Replenish stock, or ask a supervisor to set a shortage override on the work order first.</value></data>
   <data name="DispatchMaterialShortageWarning" xml:space="preserve"><value>Warning: this work order may be short of materials. Started anyway — watch for shortage risk.</value></data>
+  <data name="DispatchMaterialShortageOverridden" xml:space="preserve"><value>Note: this work order is short of materials but a supervisor has approved a shortage override. Started as usual.</value></data>
+  <data name="MaterialGateOverrideReasonRequired" xml:space="preserve"><value>Enter a reason for the shortage override.</value></data>
+  <data name="MaterialGateOverrideReasonTooLong" xml:space="preserve"><value>The shortage override reason cannot exceed 200 characters.</value></data>
+  <data name="MaterialGateOverrideInvalidStatus" xml:space="preserve"><value>Only released or in-progress work orders can have a shortage override.</value></data>
+  <data name="MaterialGateOverrideSaved" xml:space="preserve"><value>Shortage override set: dispatches of this work order can start even when materials are not ready.</value></data>
+  <data name="MaterialGateOverrideRevoked" xml:space="preserve"><value>Shortage override revoked.</value></data>
+  <data name="MaterialGateOverrideNotSet" xml:space="preserve"><value>This work order has no shortage override to revoke.</value></data>
   <data name="DispatchMachineUnavailableBlocked" xml:space="preserve"><value>The machine is currently "{0}" and cannot be started. Check the machine status or use another machine.</value></data>
   <data name="DispatchMachineUnavailableWarning" xml:space="preserve"><value>Warning: the machine is currently "{0}". Started anyway — check whether its status needs updating.</value></data>
   <data name="SessionAlreadyOpen" xml:space="preserve"><value>An active session already exists for this dispatch. Please stop it first.</value></data>
@@ -697,6 +704,10 @@
   <data name="ReworkReceived" xml:space="preserve"><value>Rework items received.</value></data>
   <data name="ReworkOnlyDraftCanSend" xml:space="preserve"><value>Only draft can be sent.</value></data>
   <data name="ReworkOnlySentCanReceive" xml:space="preserve"><value>Only sent documents can be received.</value></data>
+  <data name="ReworkSendNeedsOpo" xml:space="preserve"><value>Specify the outsource purchase order used for the rework first.</value></data>
+  <data name="ReworkOpoNotReworkWo" xml:space="preserve"><value>The source work order of outsource purchase order {0} is not a rework work order, so the processing fee would be added to inventory on receipt. Use an outsource purchase order created from a rework work order.</value></data>
+  <data name="ReworkSendNeedsIssue" xml:space="preserve"><value>Outsource purchase order {0} has no confirmed outsource material issue yet. Issue the defective goods to the supplier with an outsource material issue and confirm it before sending.</value></data>
+  <data name="ReworkReceiveNeedsReceipt" xml:space="preserve"><value>Outsource purchase order {0} has no confirmed outsource receipt yet. Receive the reworked goods with an outsource receipt and confirm it before marking this as received.</value></data>
   <data name="ReworkReceivedCannotVoid" xml:space="preserve"><value>Received or voided rework documents cannot be voided.</value></data>
   <data name="ReworkQtyMustBePositive" xml:space="preserve"><value>Rework quantity must be greater than 0.</value></data>
   <data name="VendorLiablePctRange" xml:space="preserve"><value>Vendor liable percentage must be between 0 and 100.</value></data>
@@ -901,7 +912,7 @@
   <data name="QaConfirmExpired" xml:space="preserve"><value>This confirmation is no longer valid (already run, or expired). Please ask again.</value></data>
   <data name="QaTooManyRounds" xml:space="preserve"><value>The clarification limit has been reached. Please use the report screen instead.</value></data>
   <data name="QaEgressBlocked" xml:space="preserve"><value>Natural-language data queries are disabled because the configured inference service is not trusted to receive operational data. Manual Q&amp;A still works; please ask your administrator to review the inference endpoint setting.</value></data>
-  <data name="QaInferenceUnavailable" xml:space="preserve"><value>The assistant cannot answer right now. Please try again later, or contact your administrator if this continues.</value></data>
+  <data name="QaInferenceUnavailable" xml:space="preserve"><value>The assistant cannot answer right now. Please try again later or look it up in the user manual instead, and contact your administrator if this continues.</value></data>
   <data name="QaIndexOutOfDate" xml:space="preserve"><value>The manual index needs to be updated. Please contact your administrator.</value></data>
   <data name="QaParamsInvalid" xml:space="preserve"><value>Could not build valid query conditions from this question. Please rephrase it or use the report screen directly.</value></data>
   <data name="QaNotReadyContactAdmin" xml:space="preserve"><value>Please contact your administrator.</value></data>
@@ -1271,4 +1282,182 @@
   <data name="ContainerUnitRecoverEmpty" xml:space="preserve"><value>Scan or enter the box numbers to recover</value></data>
   <data name="Mob_SubscriptionInvalid" xml:space="preserve"><value>Invalid push subscription or notification.</value></data>
   <data name="Mob_SubscriptionLimit" xml:space="preserve"><value>The device subscription limit has been reached.</value></data>
+  <data name="ProductCategory_CostMethodLockedByStock" xml:space="preserve"><value>Products in this category still have stock, so the cost method cannot be changed. Switching to FIFO leaves existing stock without cost layers and later issues would be blocked; consult accounting to plan the switch (for example once stock is zero).</value></data>
+  <data name="InstrumentStatus_Active" xml:space="preserve"><value>In use</value></data>
+  <data name="InstrumentStatus_UnderCalibration" xml:space="preserve"><value>Under calibration</value></data>
+  <data name="InstrumentStatus_Loaned" xml:space="preserve"><value>Loaned</value></data>
+  <data name="InstrumentStatus_Retired" xml:space="preserve"><value>Retired</value></data>
+  <data name="OutsourceQtyOutsideQuotationRangeTitle" xml:space="preserve"><value>The quantity on these lines is outside the order range agreed on the outsource quotation (the outsource PO was created as usual; check whether to confirm with the supplier):</value></data>
+  <data name="OutsourceQtyOutsideQuotationRange" xml:space="preserve"><value>Work order {0} op {1}: quantity {2}, quoted range {3}–{4}</value></data>
+  <data name="SessionReview" xml:space="preserve"><value>Session review</value></data>
+  <data name="QaInferenceDown" xml:space="preserve"><value>The AI assistant is unavailable right now (the inference service is not responding). Please look it up in the user manual instead; you can ask again once the service is back.</value></data>
+  <data name="QaHealthTimeout" xml:space="preserve"><value>The inference service did not respond within {0} seconds (it may be loading a model, low on memory, or overloaded).</value></data>
+  <data name="QueuedUserMismatch" xml:space="preserve"><value>This entry was saved on this device by a different user than the one signed in now, so it was not recorded. Have the original operator sign in to sync it, or discard it from the waiting list.</value></data>
+  <data name="QaAskRateLimited" xml:space="preserve"><value>You are asking too often. Please wait a minute before asking again, or look it up in the user manual meanwhile.</value></data>
+  <data name="PushRateLimited" xml:space="preserve"><value>Too many notification setting requests. Please wait a minute and try again.</value></data>
+  <data name="AuditEntity_APDebitNote" xml:space="preserve"><value>AP Debit Note</value></data>
+  <data name="AuditEntity_APDebitNoteLine" xml:space="preserve"><value>AP Debit Note Line</value></data>
+  <data name="AuditEntity_APInvoice" xml:space="preserve"><value>AP Invoice</value></data>
+  <data name="AuditEntity_APInvoiceLine" xml:space="preserve"><value>AP Invoice Line</value></data>
+  <data name="AuditEntity_APPayment" xml:space="preserve"><value>AP Payment</value></data>
+  <data name="AuditEntity_APPaymentAllocation" xml:space="preserve"><value>AP Payment Allocation</value></data>
+  <data name="AuditEntity_ARCreditNote" xml:space="preserve"><value>AR Credit Note</value></data>
+  <data name="AuditEntity_ARCreditNoteLine" xml:space="preserve"><value>AR Credit Note Line</value></data>
+  <data name="AuditEntity_ARInvoice" xml:space="preserve"><value>AR Invoice</value></data>
+  <data name="AuditEntity_ARInvoiceLine" xml:space="preserve"><value>AR Invoice Line</value></data>
+  <data name="AuditEntity_ARReceipt" xml:space="preserve"><value>AR Receipt</value></data>
+  <data name="AuditEntity_ARReceiptAllocation" xml:space="preserve"><value>AR Receipt Allocation</value></data>
+  <data name="AuditEntity_AccountingPeriod" xml:space="preserve"><value>Accounting Period</value></data>
+  <data name="AuditEntity_BankAccount" xml:space="preserve"><value>Bank Account</value></data>
+  <data name="AuditEntity_ChartOfAccount" xml:space="preserve"><value>Chart of Accounts</value></data>
+  <data name="AuditEntity_ChecklistItem" xml:space="preserve"><value>Month-end Checklist Item</value></data>
+  <data name="AuditEntity_ClientTelemetryEvent" xml:space="preserve"><value>Device Telemetry Event</value></data>
+  <data name="AuditEntity_Company" xml:space="preserve"><value>Company / Customer</value></data>
+  <data name="AuditEntity_CompanyContact" xml:space="preserve"><value>Company / Customer Contact</value></data>
+  <data name="AuditEntity_Container" xml:space="preserve"><value>Container</value></data>
+  <data name="AuditEntity_ContainerUnit" xml:space="preserve"><value>Container Unit</value></data>
+  <data name="AuditEntity_ContainerUnitHistory" xml:space="preserve"><value>Container Unit History</value></data>
+  <data name="AuditEntity_CrossPlantTransfer" xml:space="preserve"><value>Cross-plant Transfer</value></data>
+  <data name="AuditEntity_CrossPlantTransferLine" xml:space="preserve"><value>Cross-plant Transfer Line</value></data>
+  <data name="AuditEntity_Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="AuditEntity_CurrencyRate" xml:space="preserve"><value>Exchange Rate</value></data>
+  <data name="AuditEntity_DataAuditFinding" xml:space="preserve"><value>Data Audit Finding</value></data>
+  <data name="AuditEntity_DataAuditRun" xml:space="preserve"><value>Data Audit Run</value></data>
+  <data name="AuditEntity_DefectCode" xml:space="preserve"><value>Defect Code</value></data>
+  <data name="AuditEntity_DepartmentActualCost" xml:space="preserve"><value>Department Actual Cost</value></data>
+  <data name="AuditEntity_Dispatch" xml:space="preserve"><value>Dispatch</value></data>
+  <data name="AuditEntity_DispatchMaterial" xml:space="preserve"><value>Dispatch Material</value></data>
+  <data name="AuditEntity_DocNumberConfig" xml:space="preserve"><value>Document Number Setting</value></data>
+  <data name="AuditEntity_DocNumberSequence" xml:space="preserve"><value>Document Number Sequence</value></data>
+  <data name="AuditEntity_EclAllowance" xml:space="preserve"><value>ECL Allowance</value></data>
+  <data name="AuditEntity_EclLossRate" xml:space="preserve"><value>Aging Loss Rate</value></data>
+  <data name="AuditEntity_FxRevaluationEntry" xml:space="preserve"><value>FX Revaluation</value></data>
+  <data name="AuditEntity_GoodsReceipt" xml:space="preserve"><value>Goods Receipt</value></data>
+  <data name="AuditEntity_GoodsReceiptLine" xml:space="preserve"><value>Goods Receipt Line</value></data>
+  <data name="AuditEntity_GoodsReceiptLocationDetail" xml:space="preserve"><value>Goods Receipt Location Detail</value></data>
+  <data name="AuditEntity_GoodsReturn" xml:space="preserve"><value>Goods Return</value></data>
+  <data name="AuditEntity_GoodsReturnLine" xml:space="preserve"><value>Goods Return Line</value></data>
+  <data name="AuditEntity_GoodsReturnLocationDetail" xml:space="preserve"><value>Goods Return Location Detail</value></data>
+  <data name="AuditEntity_GoodsShipment" xml:space="preserve"><value>Goods Shipment</value></data>
+  <data name="AuditEntity_GoodsShipmentLine" xml:space="preserve"><value>Goods Shipment Line</value></data>
+  <data name="AuditEntity_GoodsShipmentLocationDetail" xml:space="preserve"><value>Goods Shipment Location Detail</value></data>
+  <data name="AuditEntity_InspectionItem" xml:space="preserve"><value>Inspection Measurement</value></data>
+  <data name="AuditEntity_InspectionOrder" xml:space="preserve"><value>Inspection Order</value></data>
+  <data name="AuditEntity_InspectionSpec" xml:space="preserve"><value>Inspection Spec</value></data>
+  <data name="AuditEntity_InspectionSpecItem" xml:space="preserve"><value>Inspection Spec Item</value></data>
+  <data name="AuditEntity_InspectionSpecSamplingCounter" xml:space="preserve"><value>Sampling Lot Counter</value></data>
+  <data name="AuditEntity_Instrument" xml:space="preserve"><value>Instrument</value></data>
+  <data name="AuditEntity_InstrumentSerial" xml:space="preserve"><value>Instrument Serial</value></data>
+  <data name="AuditEntity_InternalOrder" xml:space="preserve"><value>Internal Order</value></data>
+  <data name="AuditEntity_InternalOrderLine" xml:space="preserve"><value>Internal Order Line</value></data>
+  <data name="AuditEntity_InternalOrderLocationDetail" xml:space="preserve"><value>Internal Order Location Detail</value></data>
+  <data name="AuditEntity_Inventory" xml:space="preserve"><value>Inventory Balance</value></data>
+  <data name="AuditEntity_InventoryCostLayer" xml:space="preserve"><value>FIFO Cost Layer</value></data>
+  <data name="AuditEntity_InventoryCostLayerConsumption" xml:space="preserve"><value>Cost Layer Consumption</value></data>
+  <data name="AuditEntity_InventoryCountItem" xml:space="preserve"><value>Stocktake Line</value></data>
+  <data name="AuditEntity_InventoryCountSheet" xml:space="preserve"><value>Stocktake Sheet</value></data>
+  <data name="AuditEntity_InventoryNrvAssessment" xml:space="preserve"><value>Inventory NRV Assessment</value></data>
+  <data name="AuditEntity_InventoryReservation" xml:space="preserve"><value>Inventory Reservation</value></data>
+  <data name="AuditEntity_InventoryTransactionType" xml:space="preserve"><value>Inventory Transaction Type</value></data>
+  <data name="AuditEntity_InvoiceAccount" xml:space="preserve"><value>Invoice Account (now Chart of Accounts)</value></data>
+  <data name="AuditEntity_JournalEntry" xml:space="preserve"><value>Journal Entry</value></data>
+  <data name="AuditEntity_JournalLine" xml:space="preserve"><value>Journal Line</value></data>
+  <data name="AuditEntity_LandedCostAllocation" xml:space="preserve"><value>Landed Cost Allocation</value></data>
+  <data name="AuditEntity_LandedCostAllocationLine" xml:space="preserve"><value>Landed Cost Allocation Line</value></data>
+  <data name="AuditEntity_LoanDoc" xml:space="preserve"><value>Loan Document</value></data>
+  <data name="AuditEntity_LoanDocLine" xml:space="preserve"><value>Loan Document Line</value></data>
+  <data name="AuditEntity_LoanDocLocationDetail" xml:space="preserve"><value>Loan Document Location Detail</value></data>
+  <data name="AuditEntity_MachineStatusOrder" xml:space="preserve"><value>Machine Status Order</value></data>
+  <data name="AuditEntity_MachineStatusOrderLine" xml:space="preserve"><value>Machine Status Order Line</value></data>
+  <data name="AuditEntity_MaterialSlip" xml:space="preserve"><value>Material Slip</value></data>
+  <data name="AuditEntity_MaterialSlipLine" xml:space="preserve"><value>Material Slip Line</value></data>
+  <data name="AuditEntity_MaterialStagingLine" xml:space="preserve"><value>Material Staging Line</value></data>
+  <data name="AuditEntity_MaterialStagingOrder" xml:space="preserve"><value>Material Staging Order</value></data>
+  <data name="AuditEntity_MobileIqcRecord" xml:space="preserve"><value>Mobile IQC Record</value></data>
+  <data name="AuditEntity_MonthEndChecklist" xml:space="preserve"><value>Month-end Checklist</value></data>
+  <data name="AuditEntity_MrpPurchaseVarianceRecord" xml:space="preserve"><value>MRP Purchase Variance</value></data>
+  <data name="AuditEntity_MrpRun" xml:space="preserve"><value>MRP Run</value></data>
+  <data name="AuditEntity_MrpRunLine" xml:space="preserve"><value>MRP Run Line</value></data>
+  <data name="AuditEntity_NonConformanceReport" xml:space="preserve"><value>Non-conformance Report</value></data>
+  <data name="AuditEntity_OutsourceDemand" xml:space="preserve"><value>Outsource Demand</value></data>
+  <data name="AuditEntity_OutsourceMaterialDoc" xml:space="preserve"><value>Outsource Material Document</value></data>
+  <data name="AuditEntity_OutsourceMaterialDocLine" xml:space="preserve"><value>Outsource Material Document Line</value></data>
+  <data name="AuditEntity_OutsourceMaterialDocLocationDetail" xml:space="preserve"><value>Outsource Material Document Location Detail</value></data>
+  <data name="AuditEntity_OutsourcePurchaseOrder" xml:space="preserve"><value>Outsource Purchase Order</value></data>
+  <data name="AuditEntity_OutsourcePurchaseOrderLine" xml:space="preserve"><value>Outsource Purchase Order Line</value></data>
+  <data name="AuditEntity_OutsourceQuotation" xml:space="preserve"><value>Outsource Quotation</value></data>
+  <data name="AuditEntity_OutsourceReceipt" xml:space="preserve"><value>Outsource Receipt</value></data>
+  <data name="AuditEntity_OutsourceReceiptLine" xml:space="preserve"><value>Outsource Receipt Line</value></data>
+  <data name="AuditEntity_OutsourceReceiptLocationDetail" xml:space="preserve"><value>Outsource Receipt Location Detail</value></data>
+  <data name="AuditEntity_OutsourceRework" xml:space="preserve"><value>Outsource Rework</value></data>
+  <data name="AuditEntity_PlannedDowntime" xml:space="preserve"><value>Planned Downtime</value></data>
+  <data name="AuditEntity_PlantParam" xml:space="preserve"><value>Plant Parameter Override</value></data>
+  <data name="AuditEntity_Product" xml:space="preserve"><value>Product</value></data>
+  <data name="AuditEntity_ProductCategory" xml:space="preserve"><value>Product Category</value></data>
+  <data name="AuditEntity_ProductCategoryTag" xml:space="preserve"><value>Product Category Tag</value></data>
+  <data name="AuditEntity_ProductUomConversion" xml:space="preserve"><value>Product Unit Conversion</value></data>
+  <data name="AuditEntity_ProductionBatch" xml:space="preserve"><value>Production Batch</value></data>
+  <data name="AuditEntity_ProductionReport" xml:space="preserve"><value>Production Report</value></data>
+  <data name="AuditEntity_ProductionReportContainer" xml:space="preserve"><value>Production Report Container</value></data>
+  <data name="AuditEntity_ProductionSession" xml:space="preserve"><value>Production Session</value></data>
+  <data name="AuditEntity_ProductionSetup" xml:space="preserve"><value>Machine Setup Record</value></data>
+  <data name="AuditEntity_PurchaseOrder" xml:space="preserve"><value>Purchase Order</value></data>
+  <data name="AuditEntity_PurchaseOrderLine" xml:space="preserve"><value>Purchase Order Line</value></data>
+  <data name="AuditEntity_PurchaseRequest" xml:space="preserve"><value>Purchase Requisition</value></data>
+  <data name="AuditEntity_PurchaseRequestLine" xml:space="preserve"><value>Purchase Requisition Line</value></data>
+  <data name="AuditEntity_PushSubscriptionRecord" xml:space="preserve"><value>Push Subscription</value></data>
+  <data name="AuditEntity_ReportDefinition" xml:space="preserve"><value>Saved Query / Report Schedule</value></data>
+  <data name="AuditEntity_ReportRecipient" xml:space="preserve"><value>Report Recipient</value></data>
+  <data name="AuditEntity_ReportRun" xml:space="preserve"><value>Report Run</value></data>
+  <data name="AuditEntity_ReworkMaterialDoc" xml:space="preserve"><value>Rework Material Document</value></data>
+  <data name="AuditEntity_ReworkMaterialDocLine" xml:space="preserve"><value>Rework Material Document Line</value></data>
+  <data name="AuditEntity_ReworkMaterialDocLocationDetail" xml:space="preserve"><value>Rework Material Document Location Detail</value></data>
+  <data name="AuditEntity_Routing" xml:space="preserve"><value>Routing</value></data>
+  <data name="AuditEntity_RoutingBom" xml:space="preserve"><value>Operation Material</value></data>
+  <data name="AuditEntity_RoutingOperation" xml:space="preserve"><value>Routing Operation</value></data>
+  <data name="AuditEntity_RoutingQueueTimeSuggestion" xml:space="preserve"><value>Queue Time Suggestion</value></data>
+  <data name="AuditEntity_SalesOrder" xml:space="preserve"><value>Sales Order</value></data>
+  <data name="AuditEntity_SalesOrderLine" xml:space="preserve"><value>Sales Order Line</value></data>
+  <data name="AuditEntity_SalesReturn" xml:space="preserve"><value>Sales Return</value></data>
+  <data name="AuditEntity_SalesReturnLine" xml:space="preserve"><value>Sales Return Line</value></data>
+  <data name="AuditEntity_SalesReturnLocationDetail" xml:space="preserve"><value>Sales Return Location Detail</value></data>
+  <data name="AuditEntity_SampleDoc" xml:space="preserve"><value>Sample Document</value></data>
+  <data name="AuditEntity_SampleDocLine" xml:space="preserve"><value>Sample Document Line</value></data>
+  <data name="AuditEntity_SampleDocLocationDetail" xml:space="preserve"><value>Sample Document Location Detail</value></data>
+  <data name="AuditEntity_ScheduleRunChange" xml:space="preserve"><value>Schedule Run Change</value></data>
+  <data name="AuditEntity_ScheduleRunLog" xml:space="preserve"><value>Schedule Run Log</value></data>
+  <data name="AuditEntity_ScheduleRunState" xml:space="preserve"><value>Last Schedule Run</value></data>
+  <data name="AuditEntity_ScheduledJobRun" xml:space="preserve"><value>Scheduled Job Run</value></data>
+  <data name="AuditEntity_ScrapDoc" xml:space="preserve"><value>Scrap Document</value></data>
+  <data name="AuditEntity_ScrapDocLine" xml:space="preserve"><value>Scrap Document Line</value></data>
+  <data name="AuditEntity_ScrapDocLocationDetail" xml:space="preserve"><value>Scrap Document Location Detail</value></data>
+  <data name="AuditEntity_Shift" xml:space="preserve"><value>Shift</value></data>
+  <data name="AuditEntity_ShiftGroup" xml:space="preserve"><value>Shift Pattern</value></data>
+  <data name="AuditEntity_ShiftGroupDay" xml:space="preserve"><value>Shift Pattern Day</value></data>
+  <data name="AuditEntity_SpecialDay" xml:space="preserve"><value>Special Day</value></data>
+  <data name="AuditEntity_StockAdjustment" xml:space="preserve"><value>Stock Adjustment</value></data>
+  <data name="AuditEntity_StockAdjustmentLine" xml:space="preserve"><value>Stock Adjustment Line</value></data>
+  <data name="AuditEntity_StockAdjustmentLocationDetail" xml:space="preserve"><value>Stock Adjustment Location Detail</value></data>
+  <data name="AuditEntity_StockMovement" xml:space="preserve"><value>Stock Movement</value></data>
+  <data name="AuditEntity_StockTransfer" xml:space="preserve"><value>Stock Transfer</value></data>
+  <data name="AuditEntity_StockTransferLine" xml:space="preserve"><value>Stock Transfer Line</value></data>
+  <data name="AuditEntity_StorageLocation" xml:space="preserve"><value>Storage Location</value></data>
+  <data name="AuditEntity_SyncLog" xml:space="preserve"><value>Mobile Sync Log</value></data>
+  <data name="AuditEntity_Tax" xml:space="preserve"><value>Tax Code</value></data>
+  <data name="AuditEntity_Tooling" xml:space="preserve"><value>Tooling</value></data>
+  <data name="AuditEntity_Uom" xml:space="preserve"><value>Unit of Measure</value></data>
+  <data name="AuditEntity_UomConversion" xml:space="preserve"><value>Unit Conversion</value></data>
+  <data name="AuditEntity_UserPlant" xml:space="preserve"><value>User Plant (removed)</value></data>
+  <data name="AuditEntity_VendorEvaluation" xml:space="preserve"><value>Vendor Scorecard</value></data>
+  <data name="AuditEntity_VendorPriceList" xml:space="preserve"><value>Vendor Price List</value></data>
+  <data name="AuditEntity_Warehouse" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="AuditEntity_WipSnapshot" xml:space="preserve"><value>WIP Snapshot</value></data>
+  <data name="AuditEntity_WorkCalendar" xml:space="preserve"><value>Work Calendar</value></data>
+  <data name="AuditEntity_WorkCalendarSegment" xml:space="preserve"><value>Work Calendar Segment</value></data>
+  <data name="AuditEntity_WorkCenter" xml:space="preserve"><value>Work Center</value></data>
+  <data name="AuditEntity_WorkCenterMachine" xml:space="preserve"><value>Work Center Machine</value></data>
+  <data name="AuditEntity_WorkOrder" xml:space="preserve"><value>Work Order</value></data>
+  <data name="AuditEntity_WorkOrderActualCost" xml:space="preserve"><value>Work Order Actual Cost</value></data>
+  <data name="AuditEntity_WorkOrderMaterial" xml:space="preserve"><value>Work Order Material</value></data>
+  <data name="AuditEntity_WorkOrderOperation" xml:space="preserve"><value>Work Order Operation</value></data>
 </root>

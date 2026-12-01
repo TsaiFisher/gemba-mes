@@ -266,7 +266,7 @@
 <script src="~/lib/timelines-chart/timelines-chart.min.js" asp-append-version="true"></script>
 <script nonce="@(Context.Items[SmartFactory.MES.Middleware.CspNonceMiddleware.ItemKey] as string)">
 (function () {
-    const plantId = '@Html.Raw(plantId)';
+    const plantId = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(plantId));
     let chart = null;
     let pollTimer = null;
 

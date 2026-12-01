@@ -48,6 +48,10 @@ namespace SmartFactory.MES.Models
         //   outsource_over_receipt_fee：超過委外採購單數量的部分是否付加工費 Pay／NoPay
         // 預設：廠內 0%＋Block（＝原本的硬擋）；委外 0%＋Supervisor＋Pay（最接近原本「超收只確認、照付」）。
         public const string MfgOverReportTolerancePct        = "mfg_over_report_tolerance_pct";
+        /// <summary>忘記下工自動收斂：推定下工（收班）後再等幾小時仍未下工就收斂。未設定＝2；設 0＝停用（2026-11-20）。</summary>
+        public const string MfgSessionAutoCloseGraceHours    = "mfg_session_auto_close_grace_hours";
+        /// <summary>工作中心沒有班別（或上工不在任何班內）時，推定下工＝上工時刻＋這麼多小時。未設定＝8。</summary>
+        public const string MfgSessionAssumedShiftHours      = "mfg_session_assumed_shift_hours";
         public const string MfgOverReportAction              = "mfg_over_report_action";
         public const string MfgOutsourceOverReceiptTolerancePct = "mfg_outsource_over_receipt_tolerance_pct";
         public const string MfgOutsourceOverReceiptAction    = "mfg_outsource_over_receipt_action";

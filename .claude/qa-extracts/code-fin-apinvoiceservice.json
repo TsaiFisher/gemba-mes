@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/FIN/Services/APInvoiceService.cs",
-  "sourceHash": "62091aebf37dc9ace237b0fac6278516c4b809678c34469bae6e6edf3c709469",
+  "sourceHash": "e5b1e2458612d3ef567190b607502f97718797cc244cfb6ceee407f3e344373d",
   "entries": [
     {
       "slug": "code-fin-apinvoiceservice-0e6043e5",
@@ -91,12 +91,12 @@
       "sourceSectionHash": "960476f98045ccc01e1eac9b81fc6f6608a22b3aef474f5de7859e5d88c31b96"
     },
     {
-      "slug": "code-fin-apinvoiceservice-bff3ecb4",
+      "slug": "code-fin-apinvoiceservice-657f247f",
       "lang": "zh",
       "headingPath": "財務會計 › 建立當下的簽核狀態，**由呼叫端解析**",
-      "text": "簽核狀態由呼叫端決定｜系統在建立單據時，其簽核的狀態是由呼叫該功能的外部程式來判斷和傳入的。如果沒有提供此參數，則代表不需要進行線上簽核，系統會直接將單據視為已核准並立即記帳到總帳。",
+      "text": "簽核狀態由呼叫端決定｜系統在建立單據時，其是否需要線上簽核的狀態判斷是由呼叫該功能的外部程式來決定的。如果傳入空值，則表示沒有進行線上簽核流程，此時會直接將單據視為已核准並立即記帳到總帳。",
       "approved": true,
-      "sourceSectionHash": "59e00fcfbaf6b385691116dd79e01016afcf2d5baca60931fe845b63c59f4034"
+      "sourceSectionHash": "b518e7c20ea91f602be26e8bb49a269dd8d56dd8f5ccec9e633770be9bdbb5a6"
     },
     {
       "slug": "code-fin-apinvoiceservice-6e087594",
@@ -123,12 +123,12 @@
       "sourceSectionHash": "b755bfb651c92e69481928f88b2382ad8fa60368a3169ffa59a0e33ed431e088"
     },
     {
-      "slug": "code-fin-apinvoiceservice-1b60acde",
+      "slug": "code-fin-apinvoiceservice-855839da",
       "lang": "zh",
       "headingPath": "財務會計 › 核准後補開手動發票的認列分錄",
-      "text": "手動發票分錄的處理規則｜此功能只會處理由手動方式建立的發票所產生的應付帳款分錄，不會處理從進貨單產生、在收貨時就已開立的分錄。此外，如果該筆發票已經有相關分錄記錄，系統會直接返回，以避免重複產生相同的應付帳款紀錄。",
+      "text": "手動發票分錄的處理規則｜此功能只會處理由手動方式建立的發票所產生的應付帳款分錄，不會處理從進貨單產生、在收貨時就已經開立的分錄。此外，如果該筆發票的認列分錄已經存在，系統會直接返回，以避免重複記錄導致應付帳款被掛載兩次。",
       "approved": true,
-      "sourceSectionHash": "e8f0fcb9f8c61ae7ddd58ce1264ece9ebd02c5e497fd4eb2caa36de2b68603d1"
+      "sourceSectionHash": "c13e6862b1de11115bcb5305b70c2b708d2d3177491140e0337b33563d848791"
     },
     {
       "slug": "code-fin-apinvoiceservice-334048cf",

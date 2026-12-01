@@ -36,7 +36,7 @@ public class SpecialDayControllerTests : TestBase
             _mockPerm.Object,
             GetMockLocalizerFactory().Object);
 
-        _controller.ControllerContext = GetControllerContext();
+        _controller.ControllerContext = GetControllerContextWithServices();   // 年度預設改讀 DateTimeSvc（R22），需要 RequestServices
     }
 
     private void SetAjax(Controller ctrl) =>

@@ -38,7 +38,10 @@ namespace SmartFactory.MES.Modules.INV.Services
             _journalSvc  = journalSvc;
         }
 
-        public async Task PostLineDetailAsync(PostLineDetailRequest req, CancellationToken ct = default)
+        public Task PostLineDetailAsync(PostLineDetailRequest req, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_context, () => PostLineDetailCoreAsync(req, ct), ct);
+
+        private async Task PostLineDetailCoreAsync(PostLineDetailRequest req, CancellationToken ct)
         {
             // 期間鎖倉檢查（roadmap-fin-cst-sub.md §8：所有過帳路徑皆須前置檢查）
             if (_periodSvc != null)
@@ -216,7 +219,10 @@ namespace SmartFactory.MES.Modules.INV.Services
             }
         }
 
-        public async Task PostDocSimplifiedAsync(PostDocSimplifiedRequest req, CancellationToken ct = default)
+        public Task PostDocSimplifiedAsync(PostDocSimplifiedRequest req, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_context, () => PostDocSimplifiedCoreAsync(req, ct), ct);
+
+        private async Task PostDocSimplifiedCoreAsync(PostDocSimplifiedRequest req, CancellationToken ct)
         {
             // Phase C：期間鎖倉檢查（IAccountingPeriodService 由 ACT 模組提供）
             if (_periodSvc != null)
@@ -371,7 +377,10 @@ namespace SmartFactory.MES.Modules.INV.Services
             req.SetDocPosted();
         }
 
-        public async Task VoidDocAsync(VoidDocRequest req, CancellationToken ct = default)
+        public Task VoidDocAsync(VoidDocRequest req, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_context, () => VoidDocCoreAsync(req, ct), ct);
+
+        private async Task VoidDocCoreAsync(VoidDocRequest req, CancellationToken ct)
         {
             // 期間鎖倉檢查：作廢沖銷以「作廢當下日期」入帳，該期間必須可過帳
             if (_periodSvc != null)
@@ -971,7 +980,10 @@ namespace SmartFactory.MES.Modules.INV.Services
             req.SetDocPosted();
         }
 
-        public async Task PostCrossPlantShipAsync(PostCrossPlantShipRequest req, CancellationToken ct = default)
+        public Task PostCrossPlantShipAsync(PostCrossPlantShipRequest req, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_context, () => PostCrossPlantShipCoreAsync(req, ct), ct);
+
+        private async Task PostCrossPlantShipCoreAsync(PostCrossPlantShipRequest req, CancellationToken ct)
         {
             if (_periodSvc != null)
                 await _periodSvc.AssertCanPostAsync(req.MovementDate, req.PlantId, ct);
@@ -1014,7 +1026,10 @@ namespace SmartFactory.MES.Modules.INV.Services
             req.SetDocInTransit();
         }
 
-        public async Task PostCrossPlantReceiveAsync(PostCrossPlantReceiveRequest req, CancellationToken ct = default)
+        public Task PostCrossPlantReceiveAsync(PostCrossPlantReceiveRequest req, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_context, () => PostCrossPlantReceiveCoreAsync(req, ct), ct);
+
+        private async Task PostCrossPlantReceiveCoreAsync(PostCrossPlantReceiveRequest req, CancellationToken ct)
         {
             if (_periodSvc != null)
                 await _periodSvc.AssertCanPostAsync(req.MovementDate, req.ToPlantId, ct);
@@ -1113,7 +1128,10 @@ namespace SmartFactory.MES.Modules.INV.Services
                 new List<JournalLineRequest> { clearing, inventory }, ct: ct);
         }
 
-        public async Task VoidByMovementsAsync(IReadOnlyList<StockMovement> movements, VoidByMovementsRequest req, CancellationToken ct = default)
+        public Task VoidByMovementsAsync(IReadOnlyList<StockMovement> movements, VoidByMovementsRequest req, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_context, () => VoidByMovementsCoreAsync(movements, req, ct), ct);
+
+        private async Task VoidByMovementsCoreAsync(IReadOnlyList<StockMovement> movements, VoidByMovementsRequest req, CancellationToken ct)
         {
             if (movements.Count == 0)
             {

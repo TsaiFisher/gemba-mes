@@ -212,6 +212,8 @@ namespace SmartFactory.MES.Modules.PUR.Services
                 // 成品入庫價值 = 加工費（本次應付）+ 在外原料（早已在存貨科目裡，只換形態）。
                 // 少了後者，成品單位成本就只剩加工費，庫存明細帳與總帳存貨科目
                 // 永久相差被加工掉的那批料。
+                // 重工工單的收回例外：加工費不進存貨、轉 5250 重工損失（OutsourceReworkCosting）。
+                var reworkLines = await OutsourceReworkCosting.ReworkLineNosAsync(_context, rec);
                 var lines = rec.Lines.Select(l => new SimplifiedPostLine
                 {
                     LineNo        = l.LineNo,
@@ -221,7 +223,7 @@ namespace SmartFactory.MES.Modules.PUR.Services
                     LotNo         = l.LotNo ?? "",
                     Qty           = l.StockQty,
                     UomCode       = l.StockUomCode ?? l.UomCode ?? "",
-                    UnitPrice     = l.UnitCost,
+                    UnitPrice     = reworkLines.Contains(l.LineNo) ? 0m : l.UnitCost,
                     CarriedInCost = settlement.GetValueOrDefault(l.LineNo).CarriedInCost,
                     ExchangeRate  = l.ExchangeRate,
                     SourceDocId   = rec.OutsourceReceiptId,
@@ -241,6 +243,9 @@ namespace SmartFactory.MES.Modules.PUR.Services
                     SetDocPosted = () => rec.Status = DocStatus.Posted,
                 });
                 await PostScrapPenaltyJournalAsync(rec, settlement);
+                await OutsourceReworkCosting.PostFeeAsReworkLossAsync(_context, _journalService, rec,
+                    rec.Lines.Where(l => reworkLines.Contains(l.LineNo))
+                             .Sum(l => OutsourceReworkCosting.FeeLocal(l, l.StockQty)));
                 // 簡化模式確認＝直接過帳進一般倉（與一般進貨的簡化模式一樣不經待驗倉）→ 此刻就是合格入庫，
                 // 回寫委外派工完工量；非簡化模式要等上架到一般倉或品檢合格放行（mfg-domain.md §19.3a）。
                 // 當場驗收不合格、入了待驗倉的行不算。

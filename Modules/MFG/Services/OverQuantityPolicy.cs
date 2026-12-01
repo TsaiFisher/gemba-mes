@@ -20,8 +20,13 @@ namespace SmartFactory.MES.Modules.MFG.Services
     /// </summary>
     public interface IOverQuantityPolicy
     {
+        /// <param name="tolerancePctOverride">工作中心的容許率覆寫（WorkCenter.OverReportTolerancePct）；null＝用廠別參數。</param>
         Task<OverQtyCheck> CheckProductionAsync(string? plantId, string? roleId,
-            decimal planned, decimal done, decimal adding, CancellationToken ct = default);
+            decimal planned, decimal done, decimal adding, CancellationToken ct = default,
+            decimal? tolerancePctOverride = null);
+
+        /// <summary>廠內超量報工容許率（%）：工作中心覆寫優先，否則廠別參數，未設定為 0。領料額度放寬也用這個。</summary>
+        Task<decimal> ProductionTolerancePctAsync(string? plantId, decimal? tolerancePctOverride, CancellationToken ct = default);
 
         Task<OverQtyCheck> CheckOutsourceReceiptAsync(string? plantId, string? roleId,
             decimal ordered, decimal received, decimal adding, CancellationToken ct = default);
@@ -47,11 +52,17 @@ namespace SmartFactory.MES.Modules.MFG.Services
         }
 
         public Task<OverQtyCheck> CheckProductionAsync(string? plantId, string? roleId,
-            decimal planned, decimal done, decimal adding, CancellationToken ct = default)
+            decimal planned, decimal done, decimal adding, CancellationToken ct = default,
+            decimal? tolerancePctOverride = null)
             => CheckAsync(plantId, roleId, planned, done, adding,
                 ProjectZSystemParamKeys.MfgOverReportTolerancePct, ProjectZSystemParamKeys.MfgOverReportAction,
                 defaultAction: "Block", MfgModuleKey, ReportApproveKey,
-                blockFmt: "Mfg_OverReportBlockFmt", supervisorFmt: "Mfg_OverReportNeedSupervisorFmt", ct);
+                blockFmt: "Mfg_OverReportBlockFmt", supervisorFmt: "Mfg_OverReportNeedSupervisorFmt", ct,
+                tolerancePctOverride);
+
+        public async Task<decimal> ProductionTolerancePctAsync(string? plantId, decimal? tolerancePctOverride, CancellationToken ct = default)
+            => tolerancePctOverride is { } o && o >= 0 ? o
+               : await TolerancePctAsync(ProjectZSystemParamKeys.MfgOverReportTolerancePct, plantId, ct);
 
         public Task<OverQtyCheck> CheckOutsourceReceiptAsync(string? plantId, string? roleId,
             decimal ordered, decimal received, decimal adding, CancellationToken ct = default)
@@ -66,12 +77,13 @@ namespace SmartFactory.MES.Modules.MFG.Services
 
         private async Task<OverQtyCheck> CheckAsync(string? plantId, string? roleId,
             decimal planned, decimal done, decimal adding, string tolKey, string actionKey, string defaultAction,
-            string moduleKey, string approveKey, string blockFmt, string supervisorFmt, CancellationToken ct)
+            string moduleKey, string approveKey, string blockFmt, string supervisorFmt, CancellationToken ct,
+            decimal? tolerancePctOverride = null)
         {
             var total = done + adding;
             if (total <= planned) return new(true);
 
-            var tol   = await TolerancePctAsync(tolKey, plantId, ct);
+            var tol   = tolerancePctOverride is { } o && o >= 0 ? o : await TolerancePctAsync(tolKey, plantId, ct);
             var limit = planned * (1m + tol / 100m);
             if (total <= limit) return new(true);
 

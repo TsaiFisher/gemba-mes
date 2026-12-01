@@ -53,7 +53,12 @@ namespace SmartFactory.MES.Modules.MFG.Services
                                    .ToListAsync(ct);
             if (dispatches.Count == 0) return await ReplaceAsync(new List<RoutingQueueTimeSuggestion>(), ct);
 
-            var prevIds = dispatches.Select(d => d.PrevDispatchId!).Distinct().ToList();
+            // 前一道工序含「自動收斂、待確認」上工的不採用：它的最後下工時間是推定的，等候時間會失真（§16.3b）
+            var allPrevIds = dispatches.Select(d => d.PrevDispatchId!).Distinct().ToList();
+            var pendingReview = await _db.ProductionSessions.IgnoreQueryFilters().AsNoTracking()
+                .Where(s => allPrevIds.Contains(s.DispatchId) && s.Status == ProductionSessionStatus.AutoClosed)
+                .Select(s => s.DispatchId).Distinct().ToListAsync(ct);
+            var prevIds = allPrevIds.Except(pendingReview).ToList();
             var prevs = await _db.Dispatches.IgnoreQueryFilters().AsNoTracking()
                 .Where(d => prevIds.Contains(d.DispatchId) && !d.IsOutsource)
                 .Select(d => new { d.DispatchId, d.WorkOrderId, d.OperationSeq })

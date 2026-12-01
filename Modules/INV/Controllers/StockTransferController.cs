@@ -266,11 +266,28 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                     });
                 }
 
+                // 存檔即核准時會一併過帳（不分簡化或完整模式），整批在同一筆交易完成。
+                // 任一步失敗，單據、庫存與分錄全部回滾。
+                // 必須包交易的原因：HandleApprovedAsync 直接過帳，日記帳服務內部的 SaveChanges
+                // 會先提交單據、庫存、分錄，Status=Posted 要到下面這次存檔才寫入；沒有交易時兩次存檔之間
+                // 失敗會留下半套（2026-11-24 補，與 GoodsReceipt／GoodsReturn 同一樣板）。
                 if (targetStatus == DocumentApprovalStatus.Approved)
+                {
+                    await using var tx = await _context.Database.BeginTransactionAsync();
                     await HandleApprovedAsync(doc, plantId, userId);
-
-                await _context.SaveChangesAsync();
+                    await _context.SaveChangesAsync();
+                    await tx.CommitAsync();
+                }
+                else
+                {
+                    await _context.SaveChangesAsync();
+                }
                 return Content("<script>window.toastSuccess && window.toastSuccess(); refreshList && refreshList();</script>", "text/html");
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                ModelState.AddModelError(string.Empty, _localizer["ConcurrencyConflict"].Value);
+                await PrepareFormDropdowns(); return PartialView("_Form", vm);
             }
             catch (Exception ex) when (ex is InvalidOperationException or UomConversionNotFoundException)
             {

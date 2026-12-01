@@ -316,6 +316,7 @@ namespace SmartFactory.MES.IntegrationTests.Mobile
             var sessions = db.ProductionSessions.IgnoreQueryFilters()
                 .Where(s => s.DispatchId == pendingId || s.DispatchId == scheduledId).ToList();
             if (sessions.Count > 0) { db.ProductionSessions.RemoveRange(sessions); db.SaveChanges(); }
+            MobileMfgTestKit.CloseOperatorOpenSessions(db);
 
             var stale = db.Dispatches.IgnoreQueryFilters()
                 .Where(d => d.DispatchId == pendingId || d.DispatchId == scheduledId).ToList();

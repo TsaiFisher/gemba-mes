@@ -138,4 +138,33 @@ public class OverQuantityPolicyTests
         _params[ProjectZSystemParamKeys.MfgOutsourceOverReceiptFee] = value;
         Assert.Equal(pay, await Policy().PayOverReceiptFeeAsync(Plant));
     }
+
+    // ── 工作中心覆寫（WorkCenter.OverReportTolerancePct，2026-11-20）────────────
+
+    [Theory]
+    [InlineData(1006, true)]    // 工作中心 1%：1,000 件可報到 1,010
+    [InlineData(1011, false)]
+    public async Task 工作中心容許率優先於廠別參數(int total, bool allowed)
+    {
+        _params[ProjectZSystemParamKeys.MfgOverReportTolerancePct] = "0";   // 廠別維持嚴格
+        var r = await Policy().CheckProductionAsync(Plant, "R1", 1000, 0, total, default, tolerancePctOverride: 1m);
+        Assert.Equal(allowed, r.Allowed);
+    }
+
+    [Fact]
+    public async Task 工作中心明確設0_比廠別更嚴()
+    {
+        // 廠別放寬 5%，但這條產線要求一件都不能多
+        _params[ProjectZSystemParamKeys.MfgOverReportTolerancePct] = "5";
+        var r = await Policy().CheckProductionAsync(Plant, "R1", 100, 100, 1, default, tolerancePctOverride: 0m);
+        Assert.False(r.Allowed);
+    }
+
+    [Fact]
+    public async Task 工作中心未設定_沿用廠別參數()
+    {
+        _params[ProjectZSystemParamKeys.MfgOverReportTolerancePct] = "3";
+        Assert.Equal(3m, await Policy().ProductionTolerancePctAsync(Plant, null));
+        Assert.Equal(1.5m, await Policy().ProductionTolerancePctAsync(Plant, 1.5m));
+    }
 }

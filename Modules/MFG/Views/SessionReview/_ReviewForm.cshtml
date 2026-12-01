@@ -1,0 +1,46 @@
+@using SmartFactory.MES.Modules.MFG.Controllers
+@inject IViewLocalizer Localizer
+@{
+    var r = (SessionReviewRow)ViewBag.Row;
+    string Local(DateTime? utc) => utc is { } u ? DateTimeSvc.ToLocalTime(u).ToString("yyyy-MM-dd HH:mm") : "—";
+}
+<div class="p-3">
+    <dl class="row mb-3">
+        <dt class="col-sm-4">@Localizer["ColDispatch"]</dt>
+        <dd class="col-sm-8 font-monospace">@r.DispatchId</dd>
+        <dt class="col-sm-4">@Localizer["ColWorkOrder"]</dt>
+        <dd class="col-sm-8">@r.WorkOrderId</dd>
+        <dt class="col-sm-4">@Localizer["ColOperator"]</dt>
+        <dd class="col-sm-8">@(r.OperatorName ?? r.OperatorId ?? "—")</dd>
+        <dt class="col-sm-4">@Localizer["ColMachine"]</dt>
+        <dd class="col-sm-8">@(r.MachineCode ?? "—")</dd>
+        <dt class="col-sm-4">@Localizer["ColStart"]</dt>
+        <dd class="col-sm-8">@Local(r.StartAt)</dd>
+        <dt class="col-sm-4">@Localizer["PresumedEnd"]</dt>
+        <dd class="col-sm-8">@Local(r.EndAt)</dd>
+        <dt class="col-sm-4">@Localizer["ColAutoClosedAt"]</dt>
+        <dd class="col-sm-8">@Local(r.AutoClosedAt)</dd>
+    </dl>
+
+    <div class="alert alert-light border small">@Localizer["ReviewHint"]</div>
+
+    <form id="panelForm" method="post" action="@Url.Action("Review", new { id = r.SessionId })">
+        @Html.AntiForgeryToken()
+        <div class="mb-3">
+            <label class="form-label fw-semibold" for="srActualEnd">@Localizer["ActualEnd"] <span class="text-danger">*</span></label>
+            <input type="datetime-local" name="actualEnd" id="srActualEnd" class="form-control" required
+                   value="@ViewBag.DefaultEndLocal" />
+            <span class="text-danger small" data-valmsg-for="actualEnd" data-valmsg-replace="true"></span>
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold" for="srRemark">@Localizer["Remark"]</label>
+            <input type="text" name="remark" id="srRemark" class="form-control" maxlength="200"
+                   placeholder="@Localizer["RemarkPlaceholder"]" />
+            <span class="text-danger small" data-valmsg-for="remark" data-valmsg-replace="true"></span>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>@Localizer["Confirm"]</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="offcanvas">@Localizer["Cancel"]</button>
+        </div>
+    </form>
+</div>

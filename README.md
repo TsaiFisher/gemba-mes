@@ -38,6 +38,27 @@
 - **品質把關**：建置期一致性框架（R0–R14 + Cx 規則），違規會擋下建置
 - **部署**：Docker Compose
 
+```mermaid
+flowchart LR
+    subgraph 用戶端
+        B["桌機瀏覽器<br/>Razor 頁面"]
+        M["手機 PWA<br/>原生 JS＋Service Worker<br/>IndexedDB 斷線佇列"]
+    end
+    subgraph 伺服器["ASP.NET Core 10（單一主機）"]
+        MVC["MVC＋/api/mobile<br/>Cookie 認證（兩端共用）"]
+        LIC["授權檔＋Security DLL<br/>（啟動時驗證）"]
+    end
+    PG[("PostgreSQL<br/>EF Core migration")]
+    OL["Ollama（選用）<br/>手冊 Q&A 助理<br/>只綁 127.0.0.1"]
+    B --> MVC
+    M --> MVC
+    MVC --> PG
+    MVC -.-> OL
+```
+
+為什麼是這樣（例如為什麼不用 JWT、為什麼手機端沒有前端框架、為什麼樂觀鎖用 `xmin`），
+見 **[DECISIONS.md](DECISIONS.md)**——重構之前請先看。
+
 ---
 
 ## 快速開始
@@ -67,6 +88,9 @@ dotnet run                     # http://localhost:5110，admin / Dev12345（首�
 
 首次啟動會自動套用 migration 並建立系統種子資料。
 
+選用的手冊 Q&A 助理需要 [Ollama](https://ollama.com/download)：`scripts/setup-qa-assistant.sh`
+會下載模型、驗證並印出組態（INSTALL.md §6.1）。不開也不影響任何功能。
+
 ---
 
 ## 文件
@@ -79,6 +103,7 @@ dotnet run                     # http://localhost:5110，admin / Dev12345（首�
 | [SECURITY.md](SECURITY.md) | 資安問題回報（請勿開公開 Issue） |
 | **[INSTALL.md](INSTALL.md)** | 安裝、正式環境設定、升級、**疑難排解對照表** |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | 開發規範、測試、UI 慣例、新增模組 checklist、Docker 部署 |
+| [DECISIONS.md](DECISIONS.md) | 技術決策索引——重構前先看，每條指向寫下完整理由的原文 |
 | [.claude/specifications/](.claude/specifications/) | 業務領域規格——系統「應該」怎麼運作，讀原始碼讀不出來的那部分 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本變更紀錄 |
 

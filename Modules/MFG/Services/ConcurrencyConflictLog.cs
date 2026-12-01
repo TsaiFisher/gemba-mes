@@ -32,6 +32,15 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 Logger(http)?.LogWarning(RetryExhausted, "派工並發衝突：伺服器重試 {Retries} 次仍衝突，回 409 {Path}", retries, path);
         }
 
+        /// <summary>桌機報工／完工的伺服器端重試結果（2026-11-23 起；與手機同一組事件編號）。</summary>
+        public static void DesktopRetry(HttpContext? http, string action, string? dispatchId, bool succeeded, int retries)
+        {
+            if (succeeded)
+                Logger(http)?.LogInformation(RetrySucceeded, "派工並發衝突（桌機 {Action}）：{DispatchId} 伺服器重試 {Retries} 次後成功", action, dispatchId, retries);
+            else
+                Logger(http)?.LogWarning(RetryExhausted, "派工並發衝突（桌機 {Action}）：{DispatchId} 伺服器重試 {Retries} 次仍衝突，回 409", action, dispatchId, retries);
+        }
+
         public static void Desktop(HttpContext? http, string action, string? dispatchId) =>
             Logger(http)?.LogWarning(DesktopConflict, "派工並發衝突（桌機 {Action}）：{DispatchId} 回 409，使用者需重按", action, dispatchId);
     }

@@ -15,10 +15,26 @@ public class DocNumberServiceTests : TestBase
 
     public DocNumberServiceTests()
     {
-        _service = new DocNumberService(_context);
+        _service = new DocNumberService(_context, TodayClock());
     }
 
     // ── Preview：格式輸出 ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// 沒帶業務日期時，年月段取「廠別當地今天」，不是 UTC 日期（R22，2026-11-24）。
+    /// 用跨月的那一刻驗：UTC 還是 4/30、台北已是 5/1——原本取 UTC 會編出上個月的號。
+    /// </summary>
+    [Fact]
+    public void Preview_NoDate_UsesPlantLocalDate_NotUtcDate()
+    {
+        var clock = new Moq.Mock<IDateTimeService>();
+        clock.Setup(d => d.GetLocalDate(Moq.It.IsAny<string?>())).Returns(new DateOnly(2026, 5, 1));
+        var svc = new DocNumberService(_context, clock.Object);
+
+        var config = MakeConfig("IO", "-", DocDateFormat.YYMM, seqLen: 4);
+        Assert.Equal("IO-2605-0001", svc.Preview(config, "P001", date: null, sampleSeq: 1));
+    }
+
 
     [Fact]
     public void Preview_DateFormat_None_ReturnsPrefix_Sep_Seq()

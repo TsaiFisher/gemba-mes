@@ -3,6 +3,7 @@ using Moq;
 using SmartFactory.MES.Models;
 using SmartFactory.MES.Modules.BAS.Controllers;
 using SmartFactory.MES.Modules.BAS.Models;
+using SmartFactory.MES.Modules.INV.Models;
 using SmartFactory.MES.Services;
 
 namespace SmartFactory.MES.Tests.BAS;
@@ -178,6 +179,65 @@ public class ProductCategoryControllerTests : TestBase
 
         var saved = await _context.ProductCategories.FindAsync("U01");
         Assert.Equal("新名稱", saved!.CategoryName);
+    }
+
+    // ── Edit：成本計算方式有庫存不得變更 ──────────────────────────────────────
+
+    private async Task SeedCategoryWithStockAsync(string cat, string plant, decimal qty)
+    {
+        _context.ProductCategories.Add(new ProductCategory
+        {
+            CategoryCode = cat, CategoryName = "類別", CostMethod = CostMethod.MovingAverage,
+            CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
+        });
+        _context.Products.Add(new Product { ProductCode = cat + "-P", ProductName = "品號", CategoryCode = cat });
+        if (qty != 0m)
+            _context.Inventories.Add(new Inventory
+            {
+                PlantId = plant, ProductCode = cat + "-P", LocationCode = "LOC1", LotNo = "", QtyOnHand = qty,
+            });
+        await _context.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Edit_Post_ChangeCostMethod_WithStockInAnyPlant_Rejected()
+    {
+        // 庫存在另一廠：類別是全域主檔，跨廠也要擋（查詢須 IgnoreQueryFilters）
+        await SeedCategoryWithStockAsync("CM1", "P002", 5m);
+
+        var updated = new ProductCategory { CategoryCode = "CM1", CategoryName = "類別", CostMethod = CostMethod.Fifo, IsActive = true };
+        var result = await CreateController(ajax: true).Edit("CM1", updated);
+
+        Assert.IsType<PartialViewResult>(result);
+        _context.ChangeTracker.Clear();
+        var saved = await _context.ProductCategories.FindAsync("CM1");
+        Assert.Equal(CostMethod.MovingAverage, saved!.CostMethod);
+    }
+
+    [Fact]
+    public async Task Edit_Post_ChangeCostMethod_NoStock_Saved()
+    {
+        await SeedCategoryWithStockAsync("CM2", "P001", 0m);
+
+        var updated = new ProductCategory { CategoryCode = "CM2", CategoryName = "類別", CostMethod = CostMethod.Fifo, IsActive = true };
+        var result = await CreateController(ajax: true).Edit("CM2", updated);
+
+        Assert.IsType<JsonResult>(result);
+        var saved = await _context.ProductCategories.FindAsync("CM2");
+        Assert.Equal(CostMethod.Fifo, saved!.CostMethod);
+    }
+
+    [Fact]
+    public async Task Edit_Post_SameCostMethod_WithStock_OtherFieldsSaved()
+    {
+        await SeedCategoryWithStockAsync("CM3", "P001", 5m);
+
+        var updated = new ProductCategory { CategoryCode = "CM3", CategoryName = "改名", CostMethod = CostMethod.MovingAverage, IsActive = true };
+        var result = await CreateController(ajax: true).Edit("CM3", updated);
+
+        Assert.IsType<JsonResult>(result);
+        var saved = await _context.ProductCategories.FindAsync("CM3");
+        Assert.Equal("改名", saved!.CategoryName);
     }
 
     // ── Delete ───────────────────────────────────────────────────────────────

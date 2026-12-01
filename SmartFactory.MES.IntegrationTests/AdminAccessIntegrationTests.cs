@@ -109,6 +109,16 @@ namespace SmartFactory.MES.IntegrationTests
             var home = WebUtility.HtmlDecode(await (await GetPageAsync(client, "/UserSettings")).Content.ReadAsStringAsync());
             Assert.Contains("href=\"/User\"", home);
             Assert.Contains("href=\"/License\"", home);   // 授權狀態入口（2026-11-12 rc4 裝機回報：原本找不到）
+
+            // 權限矩陣：只限 Admin 的項目以灰色唯讀列列出（2026-11-16：整列拿掉時使用者以為管理權限壞了），
+            // 但沒有任何勾選框，送出時也就不會替它們產生權限列
+            var req = new HttpRequestMessage(HttpMethod.Get, $"/Permission/Edit/{ManagerRole}");
+            req.Headers.Add("X-Requested-With", "XMLHttpRequest");
+            var panel = WebUtility.HtmlDecode(await (await client.SendAsync(req)).Content.ReadAsStringAsync());
+            Assert.Contains("admin-only-row", panel);
+            Assert.Contains("value=\"CodeEntry\"", panel);            // 矩陣項目照常可勾
+            Assert.DoesNotContain("value=\"UserManagement\"", panel); // Admin 專屬項目沒有表單欄位
+            Assert.DoesNotContain("value=\"LicenseStatus\"", panel);
         }
 
         private async Task<HttpClient> LoginAsync()

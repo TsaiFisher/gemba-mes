@@ -109,7 +109,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
                 return IsAjax ? Content($"<script>alert({JsonSerializer.Serialize(_localizer["NoCreatePermission"].Value)});</script>", "text/html") : Forbid();
 
             var plantId = UserContext.PlantId;
-            var runId = await _docNumber.NextAsync("MrpRun", plantId, DateOnly.FromDateTime(DateTime.UtcNow));
+            var runId = await _docNumber.NextAsync("MrpRun", plantId, DateTimeSvc.GetLocalDate());
 
             run.MrpRunId = runId;
             run.Status = MrpRunStatus.Draft;

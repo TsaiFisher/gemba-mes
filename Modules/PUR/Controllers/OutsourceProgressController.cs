@@ -113,8 +113,8 @@ public class OutsourceProgressController : ModuleControllerBase
         var plantId = _userContext.PlantId ?? "";
         DateOnly.TryParse(fromDate, out var start);
         DateOnly.TryParse(toDate,   out var end);
-        if (end == default) end = DateOnly.FromDateTime(DateTime.Today);
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = _dateTimeService.GetLocalDate();
+        if (end == default) end = today;
 
         var query =
             from opo in _context.OutsourcePurchaseOrders

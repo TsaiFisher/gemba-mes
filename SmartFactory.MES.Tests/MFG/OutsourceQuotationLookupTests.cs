@@ -215,4 +215,48 @@ public class OutsourceQuotationLookupTests : TestBase
 
         Assert.Equal(0m, (await ConvertAndGetLineAsync()).UnitPrice);
     }
+
+    // ── 報價最小／最大訂購量：超出只警示、照常建單 ──────────────────────────
+
+    private void SeedQuoteWithRange(decimal? minQty, decimal? maxQty)
+    {
+        SeedQuote(10m, productCode: Product, routingId: null, operationSeq: null);
+        var q = _context.OutsourceQuotations.Single();
+        q.MinQty = minQty; q.MaxQty = maxQty;
+        _context.SaveChanges();
+    }
+
+    private async Task<string> ConvertContentAsync()
+    {
+        var result = await BuildController().Convert(new[] { $"|{WoId}|{Op}|0" }, Supplier, expectedDate: null);
+        return Assert.IsType<ContentResult>(result).Content ?? "";
+    }
+
+    [Fact]
+    public async Task Convert_QtyAboveQuotedMax_WarnsButStillCreatesLine()
+    {
+        SeedQuoteWithRange(minQty: null, maxQty: 50m);   // 工單 100 > 50
+
+        var content = await ConvertContentAsync();
+
+        Assert.Contains("OutsourceQtyOutsideQuotationRangeTitle", content);
+        Assert.Contains("toastSuccess", content);
+        Assert.Equal(1, await _context.OutsourcePurchaseOrderLines.IgnoreQueryFilters().CountAsync());
+    }
+
+    [Fact]
+    public async Task Convert_QtyBelowQuotedMin_Warns()
+    {
+        SeedQuoteWithRange(minQty: 500m, maxQty: null);
+
+        Assert.Contains("OutsourceQtyOutsideQuotationRangeTitle", await ConvertContentAsync());
+    }
+
+    [Fact]
+    public async Task Convert_QtyWithinQuotedRange_NoWarning()
+    {
+        SeedQuoteWithRange(minQty: 10m, maxQty: 200m);
+
+        Assert.DoesNotContain("OutsourceQtyOutsideQuotationRange", await ConvertContentAsync());
+    }
 }

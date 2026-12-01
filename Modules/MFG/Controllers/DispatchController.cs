@@ -485,23 +485,19 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
                 && (await _fpiGate.EvaluateAsync(dispatch)).IsBlocked)
                 return JsonFail(_localizer["DispatchPendingFpi"].Value);
 
-            // §21.5 物料備齊閘口：依系統參數 MFG_MATERIAL_GATE 檢查。
-            //   None  → 不檢查；Block → 缺料阻擋開工；Warning（預設）→ 缺料仍可開工但回傳警示。
+            // §21.5 物料備齊閘口（廠別參數 mfg_material_gate，與手機上工共用 MaterialGate）。
+            //   None → 不檢查；Block → 缺料阻擋開工（工單已由主管缺料放行則改警示）；Warning（預設）→ 缺料仍可開工但回傳警示。
             // 僅在首次開工（尚未 InProgress）時檢查，避免續工被重複阻擋。
             string? startWarning = null;
             if (dispatch.Status != DispatchStatus.InProgress)
             {
-                var gate = (await _plantParams.GetAsync(ProjectZSystemParamKeys.MfgMaterialGate, UserContext.PlantId) ?? "Warning").Trim();
-                if (!string.Equals(gate, "None", StringComparison.OrdinalIgnoreCase))
-                {
-                    var readiness = await _readiness.CheckAsync(dispatch.WorkOrderId);
-                    if (readiness.Overall == MaterialReadinessStatus.Shortage)
-                    {
-                        if (string.Equals(gate, "Block", StringComparison.OrdinalIgnoreCase))
-                            return JsonFail(_localizer["DispatchMaterialShortageBlocked"].Value);
-                        startWarning = _localizer["DispatchMaterialShortageWarning"].Value;
-                    }
-                }
+                var materialCheck = await MaterialGate.CheckStartAsync(
+                    Db, _plantParams, _readiness, UserContext.PlantId, dispatch.WorkOrderId);
+                if (materialCheck.Blocked)
+                    return JsonFail(_localizer["DispatchMaterialShortageBlocked"].Value);
+                if (materialCheck.Warned)
+                    startWarning = _localizer[materialCheck.Overridden
+                        ? "DispatchMaterialShortageOverridden" : "DispatchMaterialShortageWarning"].Value;
             }
 
             // 改選的機台會回寫到派工（見 SyncDispatchToActualMachineAsync），進而影響排程佔用，
@@ -536,6 +532,10 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
                     && s.Status == ProductionSessionStatus.Open);
             if (existing)
                 return JsonFail(_localizer["SessionAlreadyOpen"].Value);
+
+            // 一人多機：同一作業員在別張派工還沒下工時，依兩邊工作中心的開關決定放不放行。
+            var concurrency = await OperatorConcurrencyGuard.CheckAsync(Db, UserContext.UserId, dispatch);
+            if (!concurrency.Allowed) return JsonFail(concurrency.Message!);
 
             var now = DateTime.UtcNow;
             var session = new ProductionSession
@@ -580,6 +580,13 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
                 : Json(new { success = true, message = _localizer["SessionStarted"].Value, warning = startWarning });
         }
 
+        /// <summary>
+        /// 這筆上工是否在派工報滿結案時被一併下工（2026-11-23）；此後再送的下工／純完工視為已完成。
+        /// </summary>
+        private async Task<bool> ClockedOutByReportFullAsync(ProductionSession session) =>
+            session.Status == ProductionSessionStatus.Closed
+            && await Db.Dispatches.AnyAsync(d => d.DispatchId == session.DispatchId && d.Status == DispatchStatus.Closed);
+
         /// <summary>下工：關閉 ProductionSession；累計 ActualLaborCost / ActualOverheadCost（§16.3）。</summary>
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> StopSession(string sessionId)
@@ -592,7 +599,11 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             if (session == null) return JsonFail(_localizer["SessionNotFound"].Value);
 
             if (session.Status != ProductionSessionStatus.Open)
+            {
+                if (await ClockedOutByReportFullAsync(session))
+                    return JsonOk(message: _localizer["SessionStopped"].Value);
                 return JsonFail(_localizer["SessionNotOpen"].Value);
+            }
 
             var now = DateTime.UtcNow;
             session.EndAt     = now;
@@ -678,7 +689,15 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
         {
             if (!await Permissions.CanUpdate(MenuKey))
                 return JsonFail(_localizer["NoUpdatePermission"].Value);
+            return await WithConcurrencyRetryAsync("CreateReport", id,
+                () => CreateReportOnceAsync(id, sessionId, qtyOk, qtyNg, containerCode, ngReasonCode, containerUnitId));
+        }
 
+        /// <summary>報工一次嘗試；並發衝突回 <c>null</c>（交給 <see cref="WithConcurrencyRetryAsync"/> 重來）。</summary>
+        private async Task<IActionResult?> CreateReportOnceAsync(
+            string id, string sessionId, decimal qtyOk, decimal qtyNg,
+            string? containerCode, string? ngReasonCode, string? containerUnitId)
+        {
             var dispatch = await Db.Dispatches
                 .FirstOrDefaultAsync(d => d.DispatchId == id);
             if (dispatch == null) return JsonFail(_localizer["RecordNotFound"].Value);
@@ -692,16 +711,19 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             var error = await AddReportCoreAsync(dispatch, sessionId, qtyOk, qtyNg, containerCode, ngReasonCode, containerUnitId, now);
             if (error != null) return JsonFail(error);
 
+            // 報滿自動結案：派工上還開著的上工一併下工（2026-11-23，mfg-domain §5.3）
+            if (dispatch.Status == DispatchStatus.Closed)
+                await _costAccrual.CloseOpenSessionsAsync(dispatch, now);
+
             try
             {
                 await Db.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
-                ConcurrencyConflictLog.Desktop(HttpContext, "CreateReport", dispatch.DispatchId);
-                Response.StatusCode = StatusCodes.Status409Conflict;
-                return JsonFail(_localizer["ConcurrencyConflict"].Value);
+                return null;
             }
+            PublishPendingCompletion();
 
             QueueEtaRecalculate(dispatch, now);
             return JsonOk(message: _localizer["ReportCreated"].Value);
@@ -711,7 +733,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
         /// 完工：結束「本次上工」——可一併回報最後一批數量（未填則純下工）。
         /// 報工與完工刻意分成兩個動作：批次轉移的現場每轉一批就報一次工、但人還在線上繼續生產，
         /// 只有按完工才關閉 session 並結算工時成本。派工是否結案仍由累計數量達標自動判定，
-        /// 因此生產線多人時各自完工、各報各的量，最後一人完工且數量達標才結案。
+        /// 生產線多人時各自報各的量；誰的報工讓累計數量達標，派工就在那一刻結案，線上其他人一併下工（2026-11-23）。
         /// </summary>
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> CompleteSession(
@@ -721,7 +743,15 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
         {
             if (!await Permissions.CanUpdate(MenuKey))
                 return JsonFail(_localizer["NoUpdatePermission"].Value);
+            return await WithConcurrencyRetryAsync("CompleteSession", id,
+                () => CompleteSessionOnceAsync(id, sessionId, qtyOk, qtyNg, containerCode, ngReasonCode, containerUnitId));
+        }
 
+        /// <summary>完工一次嘗試；並發衝突回 <c>null</c>。</summary>
+        private async Task<IActionResult?> CompleteSessionOnceAsync(
+            string id, string sessionId, decimal qtyOk, decimal qtyNg,
+            string? containerCode, string? ngReasonCode, string? containerUnitId)
+        {
             var dispatch = await Db.Dispatches
                 .FirstOrDefaultAsync(d => d.DispatchId == id);
             if (dispatch == null) return JsonFail(_localizer["RecordNotFound"].Value);
@@ -729,11 +759,17 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             var session = await Db.ProductionSessions
                 .FirstOrDefaultAsync(s => s.SessionId == sessionId && s.DispatchId == id);
             if (session == null) return JsonFail(_localizer["SessionNotFound"].Value);
-            if (session.Status != ProductionSessionStatus.Open)
-                return JsonFail(_localizer["SessionNotOpen"].Value);
 
             // 先捨入再判斷：0.4 在整數單位下是 0，應視為純下工而不是被報工守門擋下
             (qtyOk, qtyNg) = await RoundReportQtyAsync(dispatch, qtyOk, qtyNg);
+
+            if (session.Status != ProductionSessionStatus.Open)
+            {
+                // 報滿結案時已一併下工：之後的純完工視為已完成（作業員照習慣再按一次完工）
+                if (qtyOk == 0 && qtyNg == 0 && await ClockedOutByReportFullAsync(session))
+                    return JsonOk(message: _localizer["SessionCompleted"].Value);
+                return JsonFail(_localizer["SessionNotOpen"].Value);
+            }
 
             var now = DateTime.UtcNow;
 
@@ -754,16 +790,19 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             // 實際人工/機台成本（§16.3；生產線多人 overhead 防灌水規則見服務內註解）
             await _costAccrual.AccrueOnSessionStopAsync(session);
 
+            // 報滿自動結案：派工上還開著的上工一併下工（2026-11-23，mfg-domain §5.3）
+            if (dispatch.Status == DispatchStatus.Closed)
+                await _costAccrual.CloseOpenSessionsAsync(dispatch, now);
+
             try
             {
                 await Db.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
-                ConcurrencyConflictLog.Desktop(HttpContext, "CompleteSession", dispatch.DispatchId);
-                Response.StatusCode = StatusCodes.Status409Conflict;
-                return JsonFail(_localizer["ConcurrencyConflict"].Value);
+                return null;
             }
+            PublishPendingCompletion();
 
             QueueEtaRecalculate(dispatch, now);
             return JsonOk(message: _localizer["SessionCompleted"].Value);
@@ -789,7 +828,8 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
                 var policy = HttpContext?.RequestServices?.GetService<IOverQuantityPolicy>();
                 if (policy == null) return _localizer["OverReport"].Value;
                 var over = await policy.CheckProductionAsync(dispatch.PlantId, UserContext.ActiveRoleId,
-                    dispatch.Quantity, dispatch.QtyDone, qtyOk);
+                    dispatch.Quantity, dispatch.QtyDone, qtyOk,
+                    tolerancePctOverride: await WorkCenterTolerance.ForDispatchAsync(Db, dispatch));
                 if (!over.Allowed) return over.Message;
             }
 
@@ -899,7 +939,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
         /// </summary>
         private async Task CheckWorkOrderCompletionAsync(string workOrderId, DateTime now)
         {
-            // 注意：此方法在 CreateReport 的 SaveChangesAsync 之前被呼叫，當前派工的 Closed
+            // 注意：此方法在 CreateReport／CompleteSession 的 SaveChangesAsync 之前被呼叫（完工事件因此延到存檔後才發佈），當前派工的 Closed
             // 狀態尚未存檔。必須走「已追蹤實體」（不可 AsNoTracking，且不可投影 Select(d => d.Status)，
             // 投影會繞過 identity map 直接讀 DB 回舊值），讓 EF identity resolution 對當前派工
             // 回傳記憶體中的 Closed 狀態——否則最後一張派工完工時工單永遠不會自動轉 Completed。
@@ -928,12 +968,54 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
                     standardLaborCost: wo.StandardLaborCost,
                     standardOverheadCost: wo.StandardOverheadCost);
 
-                var eventPublisher = HttpContext.RequestServices.GetService<IDomainEventPublisher>();
-                if (eventPublisher != null)
-                {
-                    eventPublisher.Publish(completedEvent);
-                }
+                // 先記下、存檔成功後才發佈（PublishPendingCompletion）。2026-11-23 UI 測試抓到：
+                // 原本在這裡就發佈，而發佈器是「另開 scope、不等待」，處理者立刻在另一個 DbContext 寫同一張工單
+                // （UpdatedAt）——它若先提交，本請求收尾 UPDATE 工單的 xmin 對不上，使用者拿到「資料已被其他人修改」，
+                // 這次報工沒存進去要重報。存檔失敗時也不該發佈一個沒有發生的完工。
+                _pendingCompletedEvent = completedEvent;
             }
+        }
+
+        private WorkOrderCompletedEvent? _pendingCompletedEvent;
+
+        /// <summary>伺服器端並發衝突重試次數（與手機 MobileMfgController.ServerConflictRetries 相同）。</summary>
+        public const int ServerConflictRetries = 3;
+
+        /// <summary>
+        /// 報工／完工遇樂觀並發衝突時在伺服器端整段重來（2026-11-23，比照手機端）。
+        /// 原本直接回 409 要使用者重按，這次報工就沒存進去；最常見的對象是報工後 2 秒的 ETA 背景重算
+        /// （寫回這張派工的 ScheduledEnd）與生產線多人同時報工。衝突的那次存檔沒有提交任何東西，
+        /// 清掉追蹤後重新讀取、重新判定守門（數量上限、狀態）再存，結果與使用者重按一次相同。
+        /// </summary>
+        private async Task<IActionResult> WithConcurrencyRetryAsync(
+            string action, string dispatchId, Func<Task<IActionResult?>> once)
+        {
+            for (var attempt = 0; ; attempt++)
+            {
+                _pendingCompletedEvent = null;   // 衝突那次記下的完工事件沒有發生
+                var result = await once();
+                if (result != null)
+                {
+                    if (attempt > 0) ConcurrencyConflictLog.DesktopRetry(HttpContext, action, dispatchId, succeeded: true, retries: attempt);
+                    return result;
+                }
+                if (attempt >= ServerConflictRetries)
+                {
+                    ConcurrencyConflictLog.DesktopRetry(HttpContext, action, dispatchId, succeeded: false, retries: attempt);
+                    Response.StatusCode = StatusCodes.Status409Conflict;
+                    return JsonFail(_localizer["ConcurrencyConflict"].Value);
+                }
+                Db.ChangeTracker.Clear();
+                await Task.Delay(Random.Shared.Next(10, 40) * (attempt + 1));   // 錯開，不要大家同一刻再撞一次
+            }
+        }
+
+        /// <summary>報工／完工存檔成功後呼叫：發佈本次請求記下的工單完工事件。</summary>
+        private void PublishPendingCompletion()
+        {
+            if (_pendingCompletedEvent is not { } e) return;
+            _pendingCompletedEvent = null;
+            HttpContext.RequestServices.GetService<IDomainEventPublisher>()?.Publish(e);
         }
 
         // ── 例外調度（Phase C §10-7/§10-8）────────────────────────────────────

@@ -101,7 +101,8 @@ public class MachineDowntimeController : ModuleControllerBase
         var plantId = _userContext.PlantId ?? "";
         DateTime.TryParse(fromDate, out var startParsed);
         DateTime.TryParse(toDate, out var endParsed);
-        var endRaw = endParsed == default ? DateTime.UtcNow.Date.AddDays(1) : endParsed.AddDays(1);
+        // 預設迄日＝廠別當地今天（停機時刻存的是廠別壁鐘，見下方註解）
+        var endRaw = endParsed == default ? _dateTimeService.GetLocalDate().AddDays(1).ToDateTime(TimeOnly.MinValue) : endParsed.AddDays(1);
 
         // PlannedDowntimes.StartTime/EndTime 是 timestamp without time zone（廠別壁鐘，
         // 見 PlannedDowntime model 與 mfg-domain.md §計劃停機），比較值的 Kind 必須是

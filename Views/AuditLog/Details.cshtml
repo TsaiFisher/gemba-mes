@@ -1,5 +1,6 @@
 @using Microsoft.AspNetCore.Mvc.Localization
 @inject IViewLocalizer Localizer
+@inject SmartFactory.MES.Services.IAuditEntityTypeLabels EntityLabels
 @model SmartFactory.MES.Models.AuditLog
 
 @{
@@ -34,7 +35,7 @@
                         </div>
                         <div class="col-md-4">
                             <strong>@Localizer["EntityType"]:</strong>
-                            <p>@Model.EntityType</p>
+                            <p>@EntityLabels.Get(Model.EntityType) <code class="small text-muted">@Model.EntityType</code></p>
                         </div>
                         <div class="col-md-4">
                             <strong>@Localizer["EntityId"]:</strong>

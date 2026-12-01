@@ -243,7 +243,7 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             nameof(Product.NetWeight), nameof(Product.GrossWeight), nameof(Product.BoxQty),
             nameof(Product.IsLotControlled), nameof(Product.InspectionLevelN), nameof(Product.InspectionLevelR),
             nameof(Product.InspectionLevelC), nameof(Product.Remarks), nameof(Product.CategoryCode),
-            nameof(Product.IsActive), nameof(Product.MinLotSize), nameof(Product.LotMultiple))] Product model, string[]? selectedCategories)
+            nameof(Product.IsActive), nameof(Product.MinLotSize), nameof(Product.LotMultiple), nameof(Product.DefaultIssueMethod))] Product model, string[]? selectedCategories)
         {
             if (!await _permissionService.CanCreate(MenuKey)) return Forbid();
             ValidateAndNormalizeCategories(model, ref selectedCategories);
@@ -280,6 +280,10 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             model.OutsourceQtyPerDay = await _uomService.RoundQtyAsync(model.StockUom, model.OutsourceQtyPerDay);
             if (model.BoxQty.HasValue)
                 model.BoxQty = await _uomService.RoundQtyAsync(model.StockUom, model.BoxQty.Value);
+            if (model.MinLotSize.HasValue)
+                model.MinLotSize = await _uomService.RoundQtyAsync(model.StockUom, model.MinLotSize.Value);
+            if (model.LotMultiple.HasValue)
+                model.LotMultiple = await _uomService.RoundQtyAsync(model.StockUom, model.LotMultiple.Value);
 
             if (selectedCategories != null)
             {
@@ -410,6 +414,13 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
                 ? await _uomService.RoundQtyAsync(updated.StockUom, updated.BoxQty.Value)
                 : null;
             rec.IsLotControlled     = updated.IsLotControlled;
+            // 生產設定（2026-11-19 補上畫面）：最小批量／批量倍數原本有綁定、MRP 也讀，卻沒有任何畫面可設——
+            // §23.5 批量政策實際上無法啟用；編輯時也從不寫回。
+            rec.DefaultIssueMethod  = updated.DefaultIssueMethod;
+            rec.MinLotSize          = updated.MinLotSize.HasValue
+                ? await _uomService.RoundQtyAsync(updated.StockUom, updated.MinLotSize.Value) : null;
+            rec.LotMultiple         = updated.LotMultiple.HasValue
+                ? await _uomService.RoundQtyAsync(updated.StockUom, updated.LotMultiple.Value) : null;
             rec.InspectionLevelN    = updated.InspectionLevelN;
             rec.InspectionLevelR    = updated.InspectionLevelR;
             rec.InspectionLevelC    = updated.InspectionLevelC;

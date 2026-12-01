@@ -286,7 +286,9 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 SessionId = "FLOW-MFGX-SESS", DispatchId = Disp, WorkOrderId = Wo,
                 Status = ProductionSessionStatus.Closed,
                 StartAt = start, EndAt = start.AddHours((double)hours),
-                OperatorId = UserId, MachineCode = "FLOW-MFGX-M", PlantId = Plant,
+                // 專屬作業員：一人多機分攤（2026-11-20）會把同一作業員時間重疊的上工平分，
+                // 共用的 admin 在共用庫裡常有別的測試留下的上工，人工會被切成一半（600 → 300）
+                OperatorId = "FLOW-MFGX-OP", MachineCode = "FLOW-MFGX-M", PlantId = Plant,
             };
             db.ProductionSessions.Add(session);
             await Svc<IProductionCostAccrualService>(scope).AccrueOnSessionStopAsync(session);

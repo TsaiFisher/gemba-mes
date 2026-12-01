@@ -84,7 +84,7 @@ namespace SmartFactory.MES.IntegrationTests.MFG
             Assert.Equal(30m, wipC.WipMaterial);
 
             // §3.10 全套（結構性守門＋金額恆等式）端到端：僅 Void 洩漏一筆、恆等式平衡
-            var audit = new DataAuditService(db);
+            var audit = new DataAuditService(db, scope.ServiceProvider.GetRequiredService<SmartFactory.MES.Services.IDateTimeService>());
             var failures = await audit.AuditWipSnapshotConsistencyAsync(P2, Plant);
             var leak = Assert.Single(failures);
             Assert.Equal("WIP_VOID_LEAKAGE", leak.AuditType);

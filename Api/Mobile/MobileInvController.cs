@@ -478,8 +478,10 @@ namespace SmartFactory.MES.Api.Mobile
 
                         if (freeSheet == null)
                         {
+                            // 單號日期＝廠別當地日（R22）：伺服器跑 UTC 時，台北 00:00–08:00 用伺服器日期會拿到昨天
                             var sheetId = await _docNumber.NextAsync(
-                                "InventoryCountSheet", plantId, DateOnly.FromDateTime(DateTime.Today));
+                                "InventoryCountSheet", plantId,
+                                HttpContext.RequestServices.GetRequiredService<IDateTimeService>().GetLocalDate());
                             freeSheet = new InventoryCountSheet
                             {
                                 SheetId     = sheetId,

@@ -16,6 +16,7 @@
     var containers = ViewBag.Containers as List<Container> ?? new();
     var defaultContainer = ViewBag.DefaultContainer as string;
     var defaultBoxQty = ViewBag.DefaultBoxQty as decimal?;
+    var productBoxQty = ViewBag.ProductBoxQty as decimal?;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string QtyFmt(string? uom) => uomDecimals != null && !string.IsNullOrEmpty(uom) && uomDecimals.TryGetValue(uom, out var v)
         ? (v <= 0 ? "N0" : $"N{v}") : "N4";
@@ -82,7 +83,8 @@
                 <label class="form-label">@Localizer["BoxQty"] <span class="text-danger">*</span></label>
                 <input type="number" name="boxQty" id="boxQty" class="form-control"
                        step="@UomStepHelper.GetStep(uomDecimals, productUom)" min="@UomStepHelper.GetMinPositive(uomDecimals, productUom)"
-                       value="@(defaultBoxQty?.ToString("0.######", inv))" />
+                       value="@(defaultBoxQty?.ToString("0.######", inv))"
+                       data-product-box-qty="@(productBoxQty?.ToString("0.######", inv))" />
                 <span class="text-danger small" data-valmsg-for="boxQty" data-valmsg-replace="true"></span>
             </div>
             <div class="small text-muted" id="boxPreview" data-qty-done="@qtyDone.ToString(inv)"
@@ -145,7 +147,8 @@
             renderPreview();
         });
         container.addEventListener('change', function () {
-            const cap = container.selectedOptions[0]?.dataset.capacity;
+            // 容器沒設最大容量時，改用品號主檔的單箱數量
+            const cap = container.selectedOptions[0]?.dataset.capacity || boxQty.dataset.productBoxQty;
             if (cap) boxQty.value = cap;
             renderPreview();
         });

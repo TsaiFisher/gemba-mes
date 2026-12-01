@@ -43,6 +43,7 @@
     </div>
 
     <p><span lang="zh">以指定基準日（asOf）將未結清應付發票餘額分桶（0-30/31-60/61-90/90+），合計與應付總額勾稽，供資金調度與付款排程。</span><span lang="en">Buckets the balances of open AP invoices as at a chosen date (asOf) into 0-30 / 31-60 / 61-90 / 90+, reconciled with total payables, for cash management and payment scheduling.</span></p>
+    <div class="note-box"><i class="bi bi-info-circle me-1"></i><span lang="zh"><strong>帳齡以 ERP 為準</strong>：上線後付款與應付帳齡一律看 ERP。本報表依本系統的應付發票（以進貨單單價認列）計算，供 ERP 尚未介接前使用，或與 ERP 對照；與 ERP 不一致時以 ERP 為準。</span><span lang="en"><strong>The ERP is the book of record for AP aging</strong>: once live, payments and AP aging are taken from the ERP. This report is built from the AP invoices in this system (recognised at the receipt unit price); use it before the ERP link is in place, or to cross-check against the ERP; where the two disagree, the ERP figure is the one that counts.</span></div>
     <img class="screen-shot" src="img/ap-aging.png" data-src-en="img/en/ap-aging.png" alt="應付帳齡分析畫面截圖" data-alt-en="AP aging analysis screenshot" loading="lazy">
     <div class="screen-shot-caption"><span lang="zh">應付帳齡分析畫面截圖（示意，實際欄位/資料依權限與查詢條件而異）</span><span lang="en">AP aging analysis screenshot (illustrative; actual fields and data vary by permission and query criteria)</span></div>
 

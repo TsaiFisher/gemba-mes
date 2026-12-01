@@ -370,13 +370,15 @@ public class PlantFormEnhancementFilterTests : TestBase
         // 2026-10-12 +3：委外簡化（收貨自動扣送外料／收料當場驗收／投產自動建委外採購單），小廠與大廠做法不同
         // 2026-10-14 +2：自動重排規則、凍結時界（各廠排序慣例與備料提前量不同）
         // 2026-10-20 +3：工單強制送審條件（委外／重工／延期，mfg-domain §18.2 其餘三條觸發），各廠稽核政策不同
-        Assert.Equal(28, PlantParamCatalog.All.Count);
+        // 2026-11-19 +1：預設發料方式放回（MRP 建工單用料已讀取，三層 fallback 接上）
+        // 2026-11-20 +2：忘記下工自動收斂（寬限時數／無班別時推定時數），各廠交班習慣與班別完整度不同
+        Assert.Equal(31, PlantParamCatalog.All.Count);
         Assert.Single(PlantParamCatalog.ForModule(PlantParamCatalog.ModuleInv));
-        Assert.Equal(27, PlantParamCatalog.ForModule(PlantParamCatalog.ModuleMfg).Count());
+        Assert.Equal(30, PlantParamCatalog.ForModule(PlantParamCatalog.ModuleMfg).Count());
+        Assert.Contains(PlantParamCatalog.All, d => d.Key == ProjectZSystemParamKeys.MfgDefaultIssueMethod);
 
         foreach (var excluded in new[]
         {
-            ProjectZSystemParamKeys.MfgDefaultIssueMethod,
             ProjectZSystemParamKeys.InvDefaultCostMethod,
             ProjectZSystemParamKeys.BaseCurrency,
             ProjectZSystemParamKeys.AuditQtyTolerance,

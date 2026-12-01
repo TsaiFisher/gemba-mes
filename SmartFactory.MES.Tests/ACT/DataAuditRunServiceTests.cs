@@ -14,7 +14,7 @@ public class DataAuditRunServiceTests : TestBase
 
     public DataAuditRunServiceTests()
     {
-        _svc = new DataAuditRunService(_context, new DataAuditService(_context));
+        _svc = new DataAuditRunService(_context, new DataAuditService(_context, TodayClock()));
     }
 
     [Fact]

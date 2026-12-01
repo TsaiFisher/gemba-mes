@@ -225,8 +225,15 @@
   <data name="SetupDonePendingFpi" xml:space="preserve"><value>備料完成。本工序需首件檢查，派工已轉為「待首件」，請品管人員完成 FPI 後才能開工。</value></data>
   <data name="DispatchCannotStart" xml:space="preserve"><value>派工狀態不允許開工，須為「已排定」、「備料完成」或「生產中」。</value></data>
   <data name="DispatchPendingFpi" xml:space="preserve"><value>本工序需首件檢查（FPI），尚未有通過的首件檢驗單，無法開工。請品管人員先完成首件量測。</value></data>
-  <data name="DispatchMaterialShortageBlocked" xml:space="preserve"><value>物料未備齊，無法開工（系統設定為阻擋）。請補貨或洽主管覆寫後再開工。</value></data>
+  <data name="DispatchMaterialShortageBlocked" xml:space="preserve"><value>物料未備齊，無法開工（系統設定為阻擋）。請補料，或請主管在工單畫面執行「缺料放行」後再開工。</value></data>
   <data name="DispatchMaterialShortageWarning" xml:space="preserve"><value>注意：本工單物料可能不足，已開工但請留意缺料風險。</value></data>
+  <data name="DispatchMaterialShortageOverridden" xml:space="preserve"><value>注意：本工單物料不足，已由主管缺料放行，照常開工。</value></data>
+  <data name="MaterialGateOverrideReasonRequired" xml:space="preserve"><value>請填寫缺料放行原因。</value></data>
+  <data name="MaterialGateOverrideReasonTooLong" xml:space="preserve"><value>缺料放行原因不可超過 200 字。</value></data>
+  <data name="MaterialGateOverrideInvalidStatus" xml:space="preserve"><value>只有已投產或生產中的工單可以設定缺料放行。</value></data>
+  <data name="MaterialGateOverrideSaved" xml:space="preserve"><value>已缺料放行：本工單的派工在物料未備齊時仍可開工。</value></data>
+  <data name="MaterialGateOverrideRevoked" xml:space="preserve"><value>已撤銷缺料放行。</value></data>
+  <data name="MaterialGateOverrideNotSet" xml:space="preserve"><value>本工單沒有缺料放行，無須撤銷。</value></data>
   <data name="DispatchMachineUnavailableBlocked" xml:space="preserve"><value>機台目前為「{0}」，不可開工。請先確認機台狀態或改用其他機台。</value></data>
   <data name="DispatchMachineUnavailableWarning" xml:space="preserve"><value>注意：機台目前為「{0}」，已開工但請確認機台狀態是否需要更新。</value></data>
   <data name="SessionAlreadyOpen" xml:space="preserve"><value>此派工已有進行中的上工記錄，請先下工再重新上工。</value></data>
@@ -697,6 +704,10 @@
   <data name="ReworkReceived" xml:space="preserve"><value>重工品已收回。</value></data>
   <data name="ReworkOnlyDraftCanSend" xml:space="preserve"><value>僅草稿可送件。</value></data>
   <data name="ReworkOnlySentCanReceive" xml:space="preserve"><value>僅已送件可收回。</value></data>
+  <data name="ReworkSendNeedsOpo" xml:space="preserve"><value>請先在委外重工單指定重工用的委外採購單。</value></data>
+  <data name="ReworkOpoNotReworkWo" xml:space="preserve"><value>委外採購單 {0} 的來源工單不是重工工單：收回時加工費會計入存貨。請改用由重工工單產生的委外採購單。</value></data>
+  <data name="ReworkSendNeedsIssue" xml:space="preserve"><value>委外採購單 {0} 還沒有已確認的委外發料單。請先開立委外發料單把不良品發給廠商並確認，再按送出。</value></data>
+  <data name="ReworkReceiveNeedsReceipt" xml:space="preserve"><value>委外採購單 {0} 還沒有已確認的委外收貨單。請先開立委外收貨單收回重工品並確認，再按收回。</value></data>
   <data name="ReworkReceivedCannotVoid" xml:space="preserve"><value>已收回或已作廢的重工單不可作廢。</value></data>
   <data name="ReworkQtyMustBePositive" xml:space="preserve"><value>重工數量必須大於 0。</value></data>
   <data name="VendorLiablePctRange" xml:space="preserve"><value>廠商責任比例須在 0–100 之間。</value></data>
@@ -901,7 +912,7 @@
   <data name="QaConfirmExpired" xml:space="preserve"><value>這一輪確認已失效（可能已執行過或逾時），請重新提問。</value></data>
   <data name="QaTooManyRounds" xml:space="preserve"><value>釐清的次數已達上限，請改用畫面查詢。</value></data>
   <data name="QaEgressBlocked" xml:space="preserve"><value>本系統目前設定的推論服務不在信任範圍內，為避免營運資料離開本機，自然語言資料查詢已停用。手冊問答仍可使用；請洽系統管理員確認推論服務位址設定。</value></data>
-  <data name="QaInferenceUnavailable" xml:space="preserve"><value>助理暫時無法回答，請稍後再試；若持續發生請聯絡系統管理員。</value></data>
+  <data name="QaInferenceUnavailable" xml:space="preserve"><value>助理暫時無法回答，請稍後再試，或先直接查閱使用手冊；若持續發生請聯絡系統管理員。</value></data>
   <data name="QaIndexOutOfDate" xml:space="preserve"><value>手冊索引需要更新，請聯絡系統管理員。</value></data>
   <data name="QaParamsInvalid" xml:space="preserve"><value>無法依這個問題組出有效的查詢條件，請換個說法或直接使用報表畫面。</value></data>
   <data name="QaNotReadyContactAdmin" xml:space="preserve"><value>請聯絡系統管理員。</value></data>
@@ -1271,4 +1282,182 @@
   <data name="ContainerUnitRecoverEmpty" xml:space="preserve"><value>請掃描或輸入要回收的箱號</value></data>
   <data name="Mob_SubscriptionInvalid" xml:space="preserve"><value>推播訂閱或通知內容無效。</value></data>
   <data name="Mob_SubscriptionLimit" xml:space="preserve"><value>已達裝置推播訂閱數量上限。</value></data>
+  <data name="ProductCategory_CostMethodLockedByStock" xml:space="preserve"><value>此類別的產品目前仍有庫存，不能變更成本計算方式。改成先進先出時既有庫存沒有成本層，之後出庫會被擋下；請先洽財會規劃切換時點（例如庫存歸零後）。</value></data>
+  <data name="InstrumentStatus_Active" xml:space="preserve"><value>使用中</value></data>
+  <data name="InstrumentStatus_UnderCalibration" xml:space="preserve"><value>校正中</value></data>
+  <data name="InstrumentStatus_Loaned" xml:space="preserve"><value>借出</value></data>
+  <data name="InstrumentStatus_Retired" xml:space="preserve"><value>報廢</value></data>
+  <data name="OutsourceQtyOutsideQuotationRangeTitle" xml:space="preserve"><value>以下明細的數量不在委外報價約定的訂購量範圍內（已照常建立委外採購單，請確認是否需與廠商協調）：</value></data>
+  <data name="OutsourceQtyOutsideQuotationRange" xml:space="preserve"><value>工單 {0} 工序 {1}：數量 {2}，報價範圍 {3}～{4}</value></data>
+  <data name="SessionReview" xml:space="preserve"><value>上工待確認</value></data>
+  <data name="QaInferenceDown" xml:space="preserve"><value>AI 助理目前無法使用（推論服務沒有回應）。請先直接查閱使用手冊；服務恢復後即可再問。</value></data>
+  <data name="QaHealthTimeout" xml:space="preserve"><value>推論服務在 {0} 秒內沒有回應（可能正在載入模型、記憶體不足或負載過高）。</value></data>
+  <data name="QueuedUserMismatch" xml:space="preserve"><value>這筆資料是另一位使用者在這台裝置上暫存的，與目前登入的帳號不同，系統沒有寫入。請由原操作員登入後再同步，或在待送出清單捨棄。</value></data>
+  <data name="QaAskRateLimited" xml:space="preserve"><value>提問太頻繁了，請稍候一分鐘再問；也可以先直接查閱使用手冊。</value></data>
+  <data name="PushRateLimited" xml:space="preserve"><value>推播設定操作太頻繁了，請稍候一分鐘再試。</value></data>
+  <data name="AuditEntity_APDebitNote" xml:space="preserve"><value>進貨折讓單</value></data>
+  <data name="AuditEntity_APDebitNoteLine" xml:space="preserve"><value>進貨折讓單明細</value></data>
+  <data name="AuditEntity_APInvoice" xml:space="preserve"><value>應付帳款發票</value></data>
+  <data name="AuditEntity_APInvoiceLine" xml:space="preserve"><value>應付帳款發票明細</value></data>
+  <data name="AuditEntity_APPayment" xml:space="preserve"><value>應付帳款付款單</value></data>
+  <data name="AuditEntity_APPaymentAllocation" xml:space="preserve"><value>付款核銷明細</value></data>
+  <data name="AuditEntity_ARCreditNote" xml:space="preserve"><value>銷貨折讓單</value></data>
+  <data name="AuditEntity_ARCreditNoteLine" xml:space="preserve"><value>銷貨折讓單明細</value></data>
+  <data name="AuditEntity_ARInvoice" xml:space="preserve"><value>應收帳款發票</value></data>
+  <data name="AuditEntity_ARInvoiceLine" xml:space="preserve"><value>應收帳款發票明細</value></data>
+  <data name="AuditEntity_ARReceipt" xml:space="preserve"><value>應收帳款收款單</value></data>
+  <data name="AuditEntity_ARReceiptAllocation" xml:space="preserve"><value>收款核銷明細</value></data>
+  <data name="AuditEntity_AccountingPeriod" xml:space="preserve"><value>會計期間</value></data>
+  <data name="AuditEntity_BankAccount" xml:space="preserve"><value>銀行帳戶</value></data>
+  <data name="AuditEntity_ChartOfAccount" xml:space="preserve"><value>會計科目</value></data>
+  <data name="AuditEntity_ChecklistItem" xml:space="preserve"><value>月結檢查項目</value></data>
+  <data name="AuditEntity_ClientTelemetryEvent" xml:space="preserve"><value>裝置遙測事件</value></data>
+  <data name="AuditEntity_Company" xml:space="preserve"><value>廠商／客戶</value></data>
+  <data name="AuditEntity_CompanyContact" xml:space="preserve"><value>廠商／客戶聯絡人</value></data>
+  <data name="AuditEntity_Container" xml:space="preserve"><value>容器</value></data>
+  <data name="AuditEntity_ContainerUnit" xml:space="preserve"><value>容器個體（箱子）</value></data>
+  <data name="AuditEntity_ContainerUnitHistory" xml:space="preserve"><value>箱子歷程</value></data>
+  <data name="AuditEntity_CrossPlantTransfer" xml:space="preserve"><value>跨廠調撥單</value></data>
+  <data name="AuditEntity_CrossPlantTransferLine" xml:space="preserve"><value>跨廠調撥單明細</value></data>
+  <data name="AuditEntity_Currency" xml:space="preserve"><value>幣別</value></data>
+  <data name="AuditEntity_CurrencyRate" xml:space="preserve"><value>匯率</value></data>
+  <data name="AuditEntity_DataAuditFinding" xml:space="preserve"><value>資料稽核異常</value></data>
+  <data name="AuditEntity_DataAuditRun" xml:space="preserve"><value>資料稽核執行紀錄</value></data>
+  <data name="AuditEntity_DefectCode" xml:space="preserve"><value>不良項目代碼</value></data>
+  <data name="AuditEntity_DepartmentActualCost" xml:space="preserve"><value>部門實際費用</value></data>
+  <data name="AuditEntity_Dispatch" xml:space="preserve"><value>派工單</value></data>
+  <data name="AuditEntity_DispatchMaterial" xml:space="preserve"><value>派工發料</value></data>
+  <data name="AuditEntity_DocNumberConfig" xml:space="preserve"><value>單號格式設定</value></data>
+  <data name="AuditEntity_DocNumberSequence" xml:space="preserve"><value>單號流水碼</value></data>
+  <data name="AuditEntity_EclAllowance" xml:space="preserve"><value>預期信用損失提列</value></data>
+  <data name="AuditEntity_EclLossRate" xml:space="preserve"><value>帳齡損失率</value></data>
+  <data name="AuditEntity_FxRevaluationEntry" xml:space="preserve"><value>期末匯率重評</value></data>
+  <data name="AuditEntity_GoodsReceipt" xml:space="preserve"><value>進貨單</value></data>
+  <data name="AuditEntity_GoodsReceiptLine" xml:space="preserve"><value>進貨單明細</value></data>
+  <data name="AuditEntity_GoodsReceiptLocationDetail" xml:space="preserve"><value>進貨單儲位明細</value></data>
+  <data name="AuditEntity_GoodsReturn" xml:space="preserve"><value>進貨退出單</value></data>
+  <data name="AuditEntity_GoodsReturnLine" xml:space="preserve"><value>進貨退出單明細</value></data>
+  <data name="AuditEntity_GoodsReturnLocationDetail" xml:space="preserve"><value>進貨退出單儲位明細</value></data>
+  <data name="AuditEntity_GoodsShipment" xml:space="preserve"><value>出貨單</value></data>
+  <data name="AuditEntity_GoodsShipmentLine" xml:space="preserve"><value>出貨單明細</value></data>
+  <data name="AuditEntity_GoodsShipmentLocationDetail" xml:space="preserve"><value>出貨單儲位明細</value></data>
+  <data name="AuditEntity_InspectionItem" xml:space="preserve"><value>檢驗量測紀錄</value></data>
+  <data name="AuditEntity_InspectionOrder" xml:space="preserve"><value>檢驗單</value></data>
+  <data name="AuditEntity_InspectionSpec" xml:space="preserve"><value>檢驗規格</value></data>
+  <data name="AuditEntity_InspectionSpecItem" xml:space="preserve"><value>檢驗規格項目</value></data>
+  <data name="AuditEntity_InspectionSpecSamplingCounter" xml:space="preserve"><value>抽樣批次計數</value></data>
+  <data name="AuditEntity_Instrument" xml:space="preserve"><value>檢驗儀器</value></data>
+  <data name="AuditEntity_InstrumentSerial" xml:space="preserve"><value>儀器序號</value></data>
+  <data name="AuditEntity_InternalOrder" xml:space="preserve"><value>內部訂單</value></data>
+  <data name="AuditEntity_InternalOrderLine" xml:space="preserve"><value>內部訂單明細</value></data>
+  <data name="AuditEntity_InternalOrderLocationDetail" xml:space="preserve"><value>內部訂單儲位明細</value></data>
+  <data name="AuditEntity_Inventory" xml:space="preserve"><value>庫存餘額</value></data>
+  <data name="AuditEntity_InventoryCostLayer" xml:space="preserve"><value>FIFO 成本層</value></data>
+  <data name="AuditEntity_InventoryCostLayerConsumption" xml:space="preserve"><value>成本層消耗紀錄</value></data>
+  <data name="AuditEntity_InventoryCountItem" xml:space="preserve"><value>盤點明細</value></data>
+  <data name="AuditEntity_InventoryCountSheet" xml:space="preserve"><value>盤點清冊</value></data>
+  <data name="AuditEntity_InventoryNrvAssessment" xml:space="preserve"><value>存貨淨變現價值評估</value></data>
+  <data name="AuditEntity_InventoryReservation" xml:space="preserve"><value>庫存預留</value></data>
+  <data name="AuditEntity_InventoryTransactionType" xml:space="preserve"><value>庫存異動類別</value></data>
+  <data name="AuditEntity_InvoiceAccount" xml:space="preserve"><value>發票科目（已改為會計科目）</value></data>
+  <data name="AuditEntity_JournalEntry" xml:space="preserve"><value>日記帳</value></data>
+  <data name="AuditEntity_JournalLine" xml:space="preserve"><value>日記帳分錄</value></data>
+  <data name="AuditEntity_LandedCostAllocation" xml:space="preserve"><value>採購分攤費用</value></data>
+  <data name="AuditEntity_LandedCostAllocationLine" xml:space="preserve"><value>採購分攤費用明細</value></data>
+  <data name="AuditEntity_LoanDoc" xml:space="preserve"><value>借入借出單</value></data>
+  <data name="AuditEntity_LoanDocLine" xml:space="preserve"><value>借入借出單明細</value></data>
+  <data name="AuditEntity_LoanDocLocationDetail" xml:space="preserve"><value>借入借出單儲位明細</value></data>
+  <data name="AuditEntity_MachineStatusOrder" xml:space="preserve"><value>機台異動單</value></data>
+  <data name="AuditEntity_MachineStatusOrderLine" xml:space="preserve"><value>機台異動單明細</value></data>
+  <data name="AuditEntity_MaterialSlip" xml:space="preserve"><value>發退料單</value></data>
+  <data name="AuditEntity_MaterialSlipLine" xml:space="preserve"><value>發退料單明細</value></data>
+  <data name="AuditEntity_MaterialStagingLine" xml:space="preserve"><value>備料單明細</value></data>
+  <data name="AuditEntity_MaterialStagingOrder" xml:space="preserve"><value>備料單</value></data>
+  <data name="AuditEntity_MobileIqcRecord" xml:space="preserve"><value>手機進料檢驗紀錄</value></data>
+  <data name="AuditEntity_MonthEndChecklist" xml:space="preserve"><value>月結作業清單</value></data>
+  <data name="AuditEntity_MrpPurchaseVarianceRecord" xml:space="preserve"><value>MRP 採購對帳差異</value></data>
+  <data name="AuditEntity_MrpRun" xml:space="preserve"><value>MRP 執行單</value></data>
+  <data name="AuditEntity_MrpRunLine" xml:space="preserve"><value>MRP 執行明細</value></data>
+  <data name="AuditEntity_NonConformanceReport" xml:space="preserve"><value>不合格品單（NCR）</value></data>
+  <data name="AuditEntity_OutsourceDemand" xml:space="preserve"><value>委外建議單</value></data>
+  <data name="AuditEntity_OutsourceMaterialDoc" xml:space="preserve"><value>委外發退料單</value></data>
+  <data name="AuditEntity_OutsourceMaterialDocLine" xml:space="preserve"><value>委外發退料單明細</value></data>
+  <data name="AuditEntity_OutsourceMaterialDocLocationDetail" xml:space="preserve"><value>委外發退料單儲位明細</value></data>
+  <data name="AuditEntity_OutsourcePurchaseOrder" xml:space="preserve"><value>委外採購單</value></data>
+  <data name="AuditEntity_OutsourcePurchaseOrderLine" xml:space="preserve"><value>委外採購單明細</value></data>
+  <data name="AuditEntity_OutsourceQuotation" xml:space="preserve"><value>委外報價</value></data>
+  <data name="AuditEntity_OutsourceReceipt" xml:space="preserve"><value>委外收貨單</value></data>
+  <data name="AuditEntity_OutsourceReceiptLine" xml:space="preserve"><value>委外收貨單明細</value></data>
+  <data name="AuditEntity_OutsourceReceiptLocationDetail" xml:space="preserve"><value>委外收貨單儲位明細</value></data>
+  <data name="AuditEntity_OutsourceRework" xml:space="preserve"><value>委外重工單</value></data>
+  <data name="AuditEntity_PlannedDowntime" xml:space="preserve"><value>計劃停機</value></data>
+  <data name="AuditEntity_PlantParam" xml:space="preserve"><value>廠別參數覆寫</value></data>
+  <data name="AuditEntity_Product" xml:space="preserve"><value>產品</value></data>
+  <data name="AuditEntity_ProductCategory" xml:space="preserve"><value>產品類別</value></data>
+  <data name="AuditEntity_ProductCategoryTag" xml:space="preserve"><value>產品分類標籤</value></data>
+  <data name="AuditEntity_ProductUomConversion" xml:space="preserve"><value>品號單位換算</value></data>
+  <data name="AuditEntity_ProductionBatch" xml:space="preserve"><value>生產批</value></data>
+  <data name="AuditEntity_ProductionReport" xml:space="preserve"><value>報工明細</value></data>
+  <data name="AuditEntity_ProductionReportContainer" xml:space="preserve"><value>報工容器</value></data>
+  <data name="AuditEntity_ProductionSession" xml:space="preserve"><value>上工紀錄</value></data>
+  <data name="AuditEntity_ProductionSetup" xml:space="preserve"><value>機台準備紀錄（換模換線）</value></data>
+  <data name="AuditEntity_PurchaseOrder" xml:space="preserve"><value>採購單</value></data>
+  <data name="AuditEntity_PurchaseOrderLine" xml:space="preserve"><value>採購單明細</value></data>
+  <data name="AuditEntity_PurchaseRequest" xml:space="preserve"><value>請購單</value></data>
+  <data name="AuditEntity_PurchaseRequestLine" xml:space="preserve"><value>請購單明細</value></data>
+  <data name="AuditEntity_PushSubscriptionRecord" xml:space="preserve"><value>推播訂閱</value></data>
+  <data name="AuditEntity_ReportDefinition" xml:space="preserve"><value>常用查詢／報表排程</value></data>
+  <data name="AuditEntity_ReportRecipient" xml:space="preserve"><value>報表收件人</value></data>
+  <data name="AuditEntity_ReportRun" xml:space="preserve"><value>報表執行紀錄</value></data>
+  <data name="AuditEntity_ReworkMaterialDoc" xml:space="preserve"><value>重工發退料單</value></data>
+  <data name="AuditEntity_ReworkMaterialDocLine" xml:space="preserve"><value>重工發退料單明細</value></data>
+  <data name="AuditEntity_ReworkMaterialDocLocationDetail" xml:space="preserve"><value>重工發退料單儲位明細</value></data>
+  <data name="AuditEntity_Routing" xml:space="preserve"><value>途程</value></data>
+  <data name="AuditEntity_RoutingBom" xml:space="preserve"><value>工序用料</value></data>
+  <data name="AuditEntity_RoutingOperation" xml:space="preserve"><value>途程工序</value></data>
+  <data name="AuditEntity_RoutingQueueTimeSuggestion" xml:space="preserve"><value>等候時間建議值</value></data>
+  <data name="AuditEntity_SalesOrder" xml:space="preserve"><value>銷售訂單</value></data>
+  <data name="AuditEntity_SalesOrderLine" xml:space="preserve"><value>銷售訂單明細</value></data>
+  <data name="AuditEntity_SalesReturn" xml:space="preserve"><value>銷退單</value></data>
+  <data name="AuditEntity_SalesReturnLine" xml:space="preserve"><value>銷退單明細</value></data>
+  <data name="AuditEntity_SalesReturnLocationDetail" xml:space="preserve"><value>銷退單儲位明細</value></data>
+  <data name="AuditEntity_SampleDoc" xml:space="preserve"><value>樣品／客供單</value></data>
+  <data name="AuditEntity_SampleDocLine" xml:space="preserve"><value>樣品／客供單明細</value></data>
+  <data name="AuditEntity_SampleDocLocationDetail" xml:space="preserve"><value>樣品／客供單儲位明細</value></data>
+  <data name="AuditEntity_ScheduleRunChange" xml:space="preserve"><value>排程異動</value></data>
+  <data name="AuditEntity_ScheduleRunLog" xml:space="preserve"><value>排程執行紀錄</value></data>
+  <data name="AuditEntity_ScheduleRunState" xml:space="preserve"><value>最近一次排程</value></data>
+  <data name="AuditEntity_ScheduledJobRun" xml:space="preserve"><value>每日排程執行紀錄</value></data>
+  <data name="AuditEntity_ScrapDoc" xml:space="preserve"><value>報廢單</value></data>
+  <data name="AuditEntity_ScrapDocLine" xml:space="preserve"><value>報廢單明細</value></data>
+  <data name="AuditEntity_ScrapDocLocationDetail" xml:space="preserve"><value>報廢單儲位明細</value></data>
+  <data name="AuditEntity_Shift" xml:space="preserve"><value>班別</value></data>
+  <data name="AuditEntity_ShiftGroup" xml:space="preserve"><value>班制</value></data>
+  <data name="AuditEntity_ShiftGroupDay" xml:space="preserve"><value>班制每日排班</value></data>
+  <data name="AuditEntity_SpecialDay" xml:space="preserve"><value>特殊日</value></data>
+  <data name="AuditEntity_StockAdjustment" xml:space="preserve"><value>庫存調整單</value></data>
+  <data name="AuditEntity_StockAdjustmentLine" xml:space="preserve"><value>庫存調整單明細</value></data>
+  <data name="AuditEntity_StockAdjustmentLocationDetail" xml:space="preserve"><value>庫存調整單儲位明細</value></data>
+  <data name="AuditEntity_StockMovement" xml:space="preserve"><value>庫存異動紀錄</value></data>
+  <data name="AuditEntity_StockTransfer" xml:space="preserve"><value>同廠調撥單</value></data>
+  <data name="AuditEntity_StockTransferLine" xml:space="preserve"><value>同廠調撥單明細</value></data>
+  <data name="AuditEntity_StorageLocation" xml:space="preserve"><value>儲位</value></data>
+  <data name="AuditEntity_SyncLog" xml:space="preserve"><value>手機同步去重紀錄</value></data>
+  <data name="AuditEntity_Tax" xml:space="preserve"><value>稅別</value></data>
+  <data name="AuditEntity_Tooling" xml:space="preserve"><value>模具</value></data>
+  <data name="AuditEntity_Uom" xml:space="preserve"><value>單位</value></data>
+  <data name="AuditEntity_UomConversion" xml:space="preserve"><value>單位換算</value></data>
+  <data name="AuditEntity_UserPlant" xml:space="preserve"><value>使用者廠別（已移除）</value></data>
+  <data name="AuditEntity_VendorEvaluation" xml:space="preserve"><value>供應商評分卡</value></data>
+  <data name="AuditEntity_VendorPriceList" xml:space="preserve"><value>廠商單價目錄</value></data>
+  <data name="AuditEntity_Warehouse" xml:space="preserve"><value>倉庫</value></data>
+  <data name="AuditEntity_WipSnapshot" xml:space="preserve"><value>在製品期末快照</value></data>
+  <data name="AuditEntity_WorkCalendar" xml:space="preserve"><value>工作日曆</value></data>
+  <data name="AuditEntity_WorkCalendarSegment" xml:space="preserve"><value>工作日曆時段</value></data>
+  <data name="AuditEntity_WorkCenter" xml:space="preserve"><value>工作中心</value></data>
+  <data name="AuditEntity_WorkCenterMachine" xml:space="preserve"><value>工作中心機台</value></data>
+  <data name="AuditEntity_WorkOrder" xml:space="preserve"><value>工單</value></data>
+  <data name="AuditEntity_WorkOrderActualCost" xml:space="preserve"><value>工單實際成本</value></data>
+  <data name="AuditEntity_WorkOrderMaterial" xml:space="preserve"><value>工單用料</value></data>
+  <data name="AuditEntity_WorkOrderOperation" xml:space="preserve"><value>工單工序</value></data>
 </root>

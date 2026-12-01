@@ -195,11 +195,8 @@ public class WorkOrderMaterialStatusController : ModuleControllerBase
                 // §21.5 逐料備齊判定（與 WorkOrderMaterialReadinessService 同口徑）
                 decimal available = 0m;
                 MaterialLineReadiness state;
-                if (m.IssueMethod == MaterialIssueMethod.Backflush)
-                {
-                    state = MaterialLineReadiness.Ready;          // 完工才沖，開工前不硬性要求
-                }
-                else if (!string.IsNullOrEmpty(m.ChildWorkOrderId))
+                // 後沖料與一般料同口徑判定（2026-11-19）：原本一律視為備齊，缺料要到完工那一刻才知道
+                if (!string.IsNullOrEmpty(m.ChildWorkOrderId))
                 {
                     state = completedChildren.Contains(m.ChildWorkOrderId!)
                         ? MaterialLineReadiness.Ready

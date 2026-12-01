@@ -100,7 +100,7 @@ public class MaterialSlipProgressController : ModuleControllerBase
         var plantId = _userContext.PlantId ?? "";
         DateOnly.TryParse(fromDate, out var start);
         DateOnly.TryParse(toDate,   out var end);
-        if (end == default) end = DateOnly.FromDateTime(DateTime.Today);
+        if (end == default) end = DateTimeSvc.GetLocalDate();
 
         // 生產發料單：廠內發料（MI）＋重工發料（RI）。重工工單投產自動開的 Push 發料單是 RI（2026-10-15 起），
         // 只看 MI 的話重工工單的發料進度整個不見。

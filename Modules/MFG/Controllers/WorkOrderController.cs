@@ -132,6 +132,10 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
                 .Select(p => p.StockUom).FirstOrDefaultAsync();
             ViewBag.UomDecimals = await _uomService.GetAllDecimalPlacesAsync();
             ViewBag.BaseCurrencyDp = await ResolveBaseCurrencyDpAsync();
+            if (wo.MaterialGateOverrideBy != null)
+                ViewBag.MaterialGateOverrideByName = await Db.Users.AsNoTracking()
+                    .Where(u => u.Id == wo.MaterialGateOverrideBy)
+                    .Select(u => u.UserName).FirstOrDefaultAsync() ?? wo.MaterialGateOverrideBy;
 
             ViewBag.IsReadOnly = true;
             await PrepareIndexPermissionsAsync(MenuKey);
@@ -223,6 +227,9 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> CheckReadiness(string id)
         {
+            // 原本沒有任何權限檢查（會寫回 MaterialReadinessStatus）；與明細頁同一道讀取閘門。
+            if (!await Permissions.CanRead(MenuKey))
+                return Json(new { success = false, message = _localizer["NoPermission"].Value });
             var result = await _readiness.CheckAsync(id);
             return Json(new
             {
@@ -236,6 +243,57 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
                     state = l.State.ToString()
                 })
             });
+        }
+
+        /// <summary>
+        /// §21.5 缺料放行：主管（對工單有更新權限者）核可「缺料仍可開工」並寫明原因。
+        /// 廠別閘口為 Block 時，本工單的派工（桌機、手機）改以警示放行；Warning／None 下不影響。
+        /// </summary>
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> OverrideMaterialGate(string id, string? reason)
+        {
+            if (!await Permissions.CanUpdate(MenuKey))
+                return Json(new { success = false, message = _localizer["NoUpdatePermission"].Value });
+
+            reason = reason?.Trim();
+            if (string.IsNullOrEmpty(reason))
+                return Json(new { success = false, message = _localizer["MaterialGateOverrideReasonRequired"].Value });
+            if (reason.Length > 200)
+                return Json(new { success = false, message = _localizer["MaterialGateOverrideReasonTooLong"].Value });
+
+            var wo = await Db.WorkOrders.FirstOrDefaultAsync(w => w.WorkOrderId == id);
+            if (wo == null)
+                return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+            if (!MaterialGate.CanOverride(wo))
+                return Json(new { success = false, message = _localizer["MaterialGateOverrideInvalidStatus"].Value });
+
+            wo.MaterialGateOverrideReason = reason;
+            wo.MaterialGateOverrideBy     = UserContext.UserId;
+            wo.MaterialGateOverrideAt     = DateTime.UtcNow;
+            wo.UpdatedAt                  = wo.MaterialGateOverrideAt.Value;
+            await Db.SaveChangesAsync();
+            return Json(new { success = true, message = _localizer["MaterialGateOverrideSaved"].Value });
+        }
+
+        /// <summary>§21.5 撤銷缺料放行：之後的首次開工重新依廠別閘口判定。</summary>
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> RevokeMaterialGateOverride(string id)
+        {
+            if (!await Permissions.CanUpdate(MenuKey))
+                return Json(new { success = false, message = _localizer["NoUpdatePermission"].Value });
+
+            var wo = await Db.WorkOrders.FirstOrDefaultAsync(w => w.WorkOrderId == id);
+            if (wo == null)
+                return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+            if (wo.MaterialGateOverrideReason == null)
+                return Json(new { success = false, message = _localizer["MaterialGateOverrideNotSet"].Value });
+
+            wo.MaterialGateOverrideReason = null;
+            wo.MaterialGateOverrideBy     = null;
+            wo.MaterialGateOverrideAt     = null;
+            wo.UpdatedAt                  = DateTime.UtcNow;
+            await Db.SaveChangesAsync();
+            return Json(new { success = true, message = _localizer["MaterialGateOverrideRevoked"].Value });
         }
 
         /// <summary>重工工單建立表單（GET）— 預填原工單資訊（mfg-domain.md §14.2）。</summary>

@@ -68,6 +68,7 @@ namespace SmartFactory.MES.Services
                         new MenuItem { Title = _localizer["PreparationBoard"],   Controller = "PreparationBoard",   Action = "Index", Icon = "bi-list-check",         MenuKey = "PreparationBoard"   },
                         new MenuItem { Title = _localizer["Dispatch"],            Controller = "Dispatch",            Action = "Index", Icon = "bi-person-check",         MenuKey = "Dispatch"            },
                         new MenuItem { Title = _localizer["LineStatus"],          Controller = "LineStatus",          Action = "Index", Icon = "bi-broadcast",            MenuKey = "LineStatus"          },
+                        new MenuItem { Title = _localizer["SessionReview"],       Controller = "SessionReview",       Action = "Index", Icon = "bi-clock-history",        MenuKey = "SessionReview"       },
                         new MenuItem { Title = _localizer["ProductionCompletion"],  Controller = "ProductionCompletion",  Action = "Index", Icon = "bi-box-arrow-in-down-right", MenuKey = "ProductionCompletion"  },
                         new MenuItem { Title = _localizer["MachineStatusOrder"],    Controller = "MachineStatusOrder",    Action = "Index", Icon = "bi-tools",                  MenuKey = "MachineStatusOrder"    },
                         new MenuItem { Title = _localizer["MaterialSlip"],        Controller = "MaterialSlip",        Action = "Index", Icon = "bi-boxes",                  MenuKey = "MaterialSlip"          },

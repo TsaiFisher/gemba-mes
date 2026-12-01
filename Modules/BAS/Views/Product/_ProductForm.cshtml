@@ -221,6 +221,29 @@
                     </div>
                 </div>
 
+                <!-- 生產設定（2026-11-19）：發料方式預設層級、批量政策（mfg-domain.md §17／§23.5） -->
+                <div class="col-12"><hr class="my-1" /><span class="text-muted small fw-semibold">@Localizer["ProductionSection"]</span></div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold" title="@Localizer["DefaultIssueMethodHint"]">@Localizer["DefaultIssueMethod"]</label>
+                    <select asp-for="DefaultIssueMethod" class="form-select">
+                        <option value="">@Localizer["IssueMethodNotSet"]</option>
+                        <option value="Push">@Localizer["IssueMethodPush"]</option>
+                        <option value="Pull">@Localizer["IssueMethodPull"]</option>
+                        <option value="Backflush">@Localizer["IssueMethodBackflush"]</option>
+                    </select>
+                    <span asp-validation-for="DefaultIssueMethod" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold" title="@Localizer["LotPolicyHint"]">@Localizer["MinLotSize"]</label>
+                    <input asp-for="MinLotSize" type="number" step="@stockStep" min="0" class="form-control stock-qty-input" />
+                    <span asp-validation-for="MinLotSize" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold" title="@Localizer["LotPolicyHint"]">@Localizer["LotMultiple"]</label>
+                    <input asp-for="LotMultiple" type="number" step="@stockStep" min="0" class="form-control stock-qty-input" />
+                    <span asp-validation-for="LotMultiple" class="text-danger small"></span>
+                </div>
+
                 <!-- 重量 / 包裝 -->
                 <div class="col-12"><hr class="my-1" /><span class="text-muted small fw-semibold">@Localizer["PackagingSection"]</span></div>
                 <div class="col-md-4">
@@ -245,23 +268,11 @@
                     <span asp-validation-for="BoxQty" class="text-danger small"></span>
                 </div>
 
-                <!-- 品質 -->
-                <div class="col-12"><hr class="my-1" /><span class="text-muted small fw-semibold">@Localizer["QualitySection"]</span></div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">@Localizer["InspectionLevelN"]</label>
-                    <input asp-for="InspectionLevelN" class="form-control" />
-                    <span asp-validation-for="InspectionLevelN" class="text-danger small"></span>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">@Localizer["InspectionLevelR"]</label>
-                    <input asp-for="InspectionLevelR" class="form-control" />
-                    <span asp-validation-for="InspectionLevelR" class="text-danger small"></span>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">@Localizer["InspectionLevelC"]</label>
-                    <input asp-for="InspectionLevelC" class="form-control" />
-                    <span asp-validation-for="InspectionLevelC" class="text-danger small"></span>
-                </div>
+                @* 三種 MIL-STD-1916 驗收水準：檢驗實際以「檢驗規範」為準，這裡的值沒有任何流程讀取，
+                   兩處並存容易混淆，2026-11-18 自畫面移除；以隱藏欄位保留既有值，避免存檔時被清空 *@
+                <input type="hidden" asp-for="InspectionLevelN" />
+                <input type="hidden" asp-for="InspectionLevelR" />
+                <input type="hidden" asp-for="InspectionLevelC" />
 
                 <!-- 其他 -->
                 <div class="col-12">

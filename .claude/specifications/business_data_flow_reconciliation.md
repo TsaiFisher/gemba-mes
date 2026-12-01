@@ -274,6 +274,17 @@ public class AuditFailureDetail
 
 ## 5. 資料流等價劃分與邊界值測試設計（QA Test Cases）
 
+> ⚠️ **實作位置對照（2026-11-18 對照程式更正）**：本章「實作位置」所列的部分服務檔不存在，實際位置如下（測試設計本身不受影響）：
+> | 本章原寫 | 實際 |
+> |---|---|
+> | `Modules/PUR/Services/PurchaseRequestService.cs`（`ConvertToPOAsync`） | `Modules/PUR/Services/PurchaseService.cs`（`GetOpenPrLinesAsync`＋`CreatePurchaseOrderAsync`，PO 行帶 `PurchaseRequestId`） |
+> | `Modules/FIN/Services/APPaymentService.cs`（`ConfirmPaymentAsync`） | `Modules/FIN/Services/FinPaymentService.cs`（`ConfirmAPPaymentAsync`） |
+> | `Modules/FIN/Services/ARReceiptService.cs`（`ConfirmReceiptAsync`） | `Modules/FIN/Services/FinPaymentService.cs`（`ConfirmARReceiptAsync`） |
+> | `Modules/FIN/Services/JournalPostingService.cs` | `Modules/ACT/Services/JournalEntryService.cs`（借貸不平即拒絕） |
+> | `CurrencyService.ConvertToBaseAsync`（`Modules/BAS/...`） | `Services/CurrencyService.cs` 的 `ToBaseAsync` |
+> | `APInvoice.BaseAmount`／`ARInvoice.BaseAmount` | `AmountLocal`（單據本幣金額已收斂為 `AmountLocal`） |
+> | `project-currency-direction-convention.md` | 不在版控內；換算方向以 [`currency.md`](currency.md) 為準 |
+
 為了在開發階段主動防範資料邏輯錯誤，針對四大高風險資料流場景設計等價劃分（Equivalence Partitioning, EP）與邊界值分析（Boundary Value Analysis, BVA）測試案例：
 
 ### 5.1 採購進貨與 AP 發票核銷資料流

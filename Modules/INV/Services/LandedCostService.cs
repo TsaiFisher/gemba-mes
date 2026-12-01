@@ -37,7 +37,10 @@ namespace SmartFactory.MES.Modules.INV.Services
             _currency = currency;
         }
 
-        public async Task<LandedCostAllocation> ConfirmAsync(string allocationId, CancellationToken ct = default)
+        public Task<LandedCostAllocation> ConfirmAsync(string allocationId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => ConfirmCoreAsync(allocationId, ct), ct);
+
+        private async Task<LandedCostAllocation> ConfirmCoreAsync(string allocationId, CancellationToken ct)
         {
             var alloc = await _db.LandedCostAllocations
                 .Include(a => a.Lines)
@@ -156,7 +159,10 @@ namespace SmartFactory.MES.Modules.INV.Services
         public const string SourceDocType = "LandedCostAllocation";
         public const string VoidSourceDocType = "LandedCostAllocation-Void";
 
-        public async Task<LandedCostAllocation> VoidAsync(string allocationId, DateOnly voidDate, string? reason, CancellationToken ct = default)
+        public Task<LandedCostAllocation> VoidAsync(string allocationId, DateOnly voidDate, string? reason, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => VoidCoreAsync(allocationId, voidDate, reason, ct), ct);
+
+        private async Task<LandedCostAllocation> VoidCoreAsync(string allocationId, DateOnly voidDate, string? reason, CancellationToken ct)
         {
             var alloc = await _db.LandedCostAllocations
                 .Include(a => a.Lines)

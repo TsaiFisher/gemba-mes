@@ -424,12 +424,7 @@
     function onSupplierChange(e, sel) {
         const code = sel.value;
         if (!code) return;
-        fetch(`/Company/GetAddress?companyCode=${encodeURIComponent(code)}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-            .then(r => r.json())
-            .then(d => {
-                const el = document.getElementById('DeliveryAddress');
-                if (el && !el.value) el.value = d.address || '';
-            });
+        // 送貨地址不再帶入廠商地址：送貨地址是本廠收貨處，新增時已由後端預設為目前廠別地址。
 
         // 供應商基本資料的幣別/稅別帶入既有明細，並記為後續新增列的預設值
         applySupplierDefaults(sel);

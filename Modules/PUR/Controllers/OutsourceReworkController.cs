@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SmartFactory.MES.Data;
 using SmartFactory.MES.Models;
 using SmartFactory.MES.Modules.BAS.Services;
+using SmartFactory.MES.Modules.INV.Models;
 using SmartFactory.MES.Modules.PUR.Models;
 using SmartFactory.MES.Modules.PUR.Services;
 using SmartFactory.MES.Modules._Shared;
@@ -260,6 +261,29 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
             if (rec.Status != OutsourceReworkStatus.Draft)
                 return Json(new { success = false, message = _localizer["ReworkOnlyDraftCanSend"].Value });
 
+            // 實物流程（2026-11-19）：送出＝不良品已以委外發料單實際發給廠商，且收回時能套用重工成本規則。
+            // 委外重工單本身不動庫存——原本按「送出」只改狀態，不良品其實還在待驗倉。
+            if (string.IsNullOrWhiteSpace(rec.OutsourcePurchaseOrderId))
+                return Json(new { success = false, message = _localizer["ReworkSendNeedsOpo"].Value });
+            var opoId = rec.OutsourcePurchaseOrderId;
+            // 收回時加工費轉重工損失的依據是「來源工單為重工工單」（OutsourceReworkCosting）；
+            // 不是的話加工費會進存貨，送出前就擋下。
+            var opoWoIds = await _context.OutsourcePurchaseOrderLines.AsNoTracking()
+                .Where(l => l.OutsourcePurchaseOrderId == opoId)
+                .Select(l => l.SourceWorkOrderId).Distinct().ToListAsync();
+            var woTypes = await _context.WorkOrders.AsNoTracking()
+                .Where(w => opoWoIds.Contains(w.WorkOrderId))
+                .Select(w => w.Type).ToListAsync();
+            var allRework = opoWoIds.Count > 0 && woTypes.Count == opoWoIds.Count
+                && woTypes.All(t => t == Modules.MFG.Models.WorkOrderType.Rework);
+            if (!allRework)
+                return Json(new { success = false, message = string.Format(_localizer["ReworkOpoNotReworkWo"].Value, opoId) });
+            var issued = await _context.OutsourceMaterialDocs.AsNoTracking()
+                .AnyAsync(d => d.OutsourcePurchaseOrderId == opoId && d.TypeCode == "OO"
+                            && d.Status != DocStatus.Draft && d.Status != DocStatus.Void);
+            if (!issued)
+                return Json(new { success = false, message = string.Format(_localizer["ReworkSendNeedsIssue"].Value, opoId) });
+
             rec.Status    = OutsourceReworkStatus.Sent;
             rec.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
@@ -276,6 +300,14 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
             if (rec == null) return NotFound();
             if (rec.Status != OutsourceReworkStatus.Sent)
                 return Json(new { success = false, message = _localizer["ReworkOnlySentCanReceive"].Value });
+
+            // 收回＝重工品已以委外收貨單收回（成本在那張收貨單過帳時處理）
+            var received = !string.IsNullOrWhiteSpace(rec.OutsourcePurchaseOrderId)
+                && await _context.OutsourceReceipts.AsNoTracking()
+                    .AnyAsync(r => r.OutsourcePurchaseOrderId == rec.OutsourcePurchaseOrderId
+                                && r.Status != DocStatus.Draft && r.Status != DocStatus.Void);
+            if (!received)
+                return Json(new { success = false, message = string.Format(_localizer["ReworkReceiveNeedsReceipt"].Value, rec.OutsourcePurchaseOrderId) });
 
             rec.Status    = OutsourceReworkStatus.Received;
             rec.UpdatedAt = DateTime.UtcNow;

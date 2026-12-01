@@ -367,7 +367,7 @@
     // 刪除模板（成功後重整頁面）
     function deleteItem(e, el) {
         const url = el.dataset.url, name = el.dataset.label;
-        if (!confirm('@Html.Raw(Localizer["ConfirmDelete"].Value)「' + name + '」？')) return;
+        if (!confirm(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ConfirmDelete"].Value)) + '「' + name + '」？')) return;
         const token = document.querySelector('#__AjaxAntiForgery input[name="__RequestVerificationToken"]').value;
         fetch(url, {
             method: 'POST',
@@ -390,7 +390,7 @@
 
     // 刪除步驟（成功後只更新面板內容）
     function deleteStep(url, name) {
-        if (!confirm('@Html.Raw(Localizer["ConfirmDelete"].Value)「' + name + '」？')) return;
+        if (!confirm(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ConfirmDelete"].Value)) + '「' + name + '」？')) return;
         const token = document.querySelector('#__AjaxAntiForgery input[name="__RequestVerificationToken"]').value;
         fetch(url, {
             method: 'POST',

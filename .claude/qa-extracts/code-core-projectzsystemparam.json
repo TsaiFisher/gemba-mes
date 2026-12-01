@@ -1,6 +1,6 @@
 {
   "sourcePath": "Models/ProjectZSystemParam.cs",
-  "sourceHash": "7bcfaa40ea8799af3cfa6fb475f00aa065c307cfe21f9bb81ff8607e2677d2f5",
+  "sourceHash": "e73051b7d32739008ae4e4bd77fc40c229e3ceeb23476f3081acbc9e30d4b6c1",
   "entries": [
     {
       "slug": "code-core-projectzsystemparam-6aee3992",
@@ -41,6 +41,22 @@
       "text": "機台狀態決定是否可排程｜當機台處於非可排程的狀態，系統會進行擋下或警示開工。此判斷是根據包含製造待命排程資訊的機台可用性來決定的。",
       "approved": true,
       "sourceSectionHash": "546905ccdc7adbabc9dc16b364be4491fb713790041791d3302cd9287e0c1284"
+    },
+    {
+      "slug": "code-core-projectzsystemparam-fd2b2b10",
+      "lang": "zh",
+      "headingPath": "系統共用 › 忘記下工自動收斂：推定下工後再等幾小時仍未下工就收斂",
+      "text": "忘記下工的自動收斂等待時數｜廠別參數 mfg_session_auto_close_grace_hours：推定下工時間過後再等這麼多小時仍未下工，系統就以推定時間自動關閉該筆上工（預設 2 小時；設 0＝停用）。",
+      "approved": true,
+      "sourceSectionHash": "5942d72de4833e4d87b8faa017a3f26f4c1fb9738b7a4cb22841a75cbed99dad"
+    },
+    {
+      "slug": "code-core-projectzsystemparam-b67b9177",
+      "lang": "zh",
+      "headingPath": "系統共用 › 工作中心沒有班別時，推定下工＝上工時刻＋這麼多小時",
+      "text": "工作中心無班別的下工時間計算規則｜若工作中心沒有設定班別，系統會推定下工的時間是從上工時間加上固定的小時數來計算。如果該欄位未設定任何值，預設加總的小時數為 8 小時。",
+      "approved": true,
+      "sourceSectionHash": "84ad555ab2b29b85b16848cbd54c0fd24dca092029cae2672cad2ef8873fc838"
     },
     {
       "slug": "code-core-projectzsystemparam-5e48c694",

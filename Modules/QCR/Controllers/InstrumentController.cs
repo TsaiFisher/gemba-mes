@@ -270,7 +270,7 @@ namespace SmartFactory.MES.Modules.QCR.Controllers
             if (serial == null)
                 return JsonFail(_localizer["RecordNotFound"].Value);
 
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DateTimeSvc.GetLocalDate();
             var freqDays = serial.CalibrationFrequencyDays ?? serial.Instrument?.CalibrationFrequencyDays ?? 365;
 
             serial.LastCalibrationDate = today;

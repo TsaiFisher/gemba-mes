@@ -115,6 +115,7 @@ builder.Services.AddScoped<SmartFactory.MES.Services.IMobilePermissionService, S
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
 // 簽核畫面的單據類型名稱；部署專案以 IApprovalDocumentTypeLabelContributor 補自家單據類型
 builder.Services.AddScoped<IApprovalDocumentTypeLabels, ApprovalDocumentTypeLabels>();
+builder.Services.AddScoped<IAuditEntityTypeLabels, AuditEntityTypeLabels>();
 builder.Services.AddScoped<SmartFactory.MES.Services.IMenuContributor, SmartFactory.MES.Services.CoreMenuContributor>();
 builder.Services.AddScoped<SmartFactory.MES.Services.IMenuContributor, SmartFactory.MES.Services.UserSettingsMenuContributor>();
 builder.Services.AddScoped<SmartFactory.MES.Services.IMenuService, SmartFactory.MES.Services.MenuService>();

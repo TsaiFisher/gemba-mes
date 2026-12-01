@@ -44,11 +44,8 @@ namespace SmartFactory.MES.Modules.BAS.Models
     /// <para>檢視與 <c>PlantFormEnhancementFilter</c> 都讀本清單，所以「畫面有這一格、後端沒存」
     /// 或反過來的漂移不可能發生——加一個參數只要改這裡一行。</para>
     ///
-    /// <para>⚠️ 不含 <c>mfg_default_issue_method</c>：規格 §7 #8 裁決＝先自目錄移除。
-    /// 該參數**全庫沒有任何讀取點**（`mfg-domain.md` ⑥），放進目錄只會讓它出現在「廠別參數設定」
-    /// 頁籤與「各廠參數覆寫一覽」上——使用者設了不會有任何效果，也不會有任何提示。
-    /// 常數與全域值都保留，既有資料不受影響；等 §25.6 的三層 fallback 真的接上再放回來
-    /// （resx 的欄位名稱已留在原處，屆時只要加回這一行）。</para>
+    /// <para><c>mfg_default_issue_method</c>：規格 §7 #8 曾裁決先自目錄移除（當時全庫沒有讀取點，設了也沒效果）；
+    /// 2026-11-19 三層 fallback 接上（MRP 建工單用料讀取），已放回。</para>
     ///
     /// <para>⚠️ 不含 <c>inv_default_cost_method</c>：規格 §7.1 評估後裁決不納入（同一廠內改法
     /// 不可追溯，且 <c>ProductCategory.CostMethod</c> 已提供更細的覆寫）。也不含 §2 ④ 的 16 個
@@ -72,9 +69,13 @@ namespace SmartFactory.MES.Modules.BAS.Models
             new(ProjectZSystemParamKeys.MfgStandbySchedulable,      PlantParamKind.Bool,   ModuleMfg),
             new(ProjectZSystemParamKeys.MfgMrpAutoCloseObsoletePr,  PlantParamKind.Bool,   ModuleMfg),
             new(ProjectZSystemParamKeys.MfgMaterialGate,            PlantParamKind.Choice, ModuleMfg, ["None", "Warning", "Block"]),
+            // 2026-11-19 放回：MRP 建工單用料已讀取（IssueMethodDefaults：工序用料 → 品號 → 本參數 → Push）
+            new(ProjectZSystemParamKeys.MfgDefaultIssueMethod,      PlantParamKind.Choice, ModuleMfg, ["Push", "Pull", "Backflush"]),
             new(ProjectZSystemParamKeys.MfgMachineStatusGate,       PlantParamKind.Choice, ModuleMfg, ["None", "Warning", "Block"]),
             new(ProjectZSystemParamKeys.MfgOverReportTolerancePct,  PlantParamKind.Number, ModuleMfg),
             new(ProjectZSystemParamKeys.MfgOverReportAction,        PlantParamKind.Choice, ModuleMfg, ["Block", "Supervisor"]),
+            new(ProjectZSystemParamKeys.MfgSessionAutoCloseGraceHours, PlantParamKind.Number, ModuleMfg),
+            new(ProjectZSystemParamKeys.MfgSessionAssumedShiftHours,   PlantParamKind.Number, ModuleMfg),
             new(ProjectZSystemParamKeys.MfgOutsourceOverReceiptTolerancePct, PlantParamKind.Number, ModuleMfg),
             new(ProjectZSystemParamKeys.MfgOutsourceOverReceiptAction, PlantParamKind.Choice, ModuleMfg, ["Supervisor", "Block"]),
             new(ProjectZSystemParamKeys.MfgOutsourceOverReceiptFee,    PlantParamKind.Choice, ModuleMfg, ["Pay", "NoPay"]),

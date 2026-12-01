@@ -1191,7 +1191,7 @@ Mobile 模組種子等客製），所以合併 Core 時 **Core 那一行 `AddSco
 | `POST /api/mobile/auth/refresh` | *(Phase E3 升級為 JWT 時補充)*：有效 Refresh Token 回傳新 AccessToken；過期回 401 |
 | `GET /api/mobile/dispatches` | 無有效 Cookie 回 401；有效 Cookie 依 machineId 篩選正確 |
 | `POST /api/mobile/dispatches/{id}/setup/start` | Setup 開始；重複 clientId 去重 |
-| `POST /api/mobile/dispatches/{id}/setup/done` | Setup 完成，Dispatch.Status = ReadyToStart |
+| `PATCH /api/mobile/dispatches/{id}/setup/done` | Setup 完成，Dispatch.Status = ReadyToStart |
 | `POST /api/mobile/sessions` | 開工成功；Dispatch.Status = InProgress；重複 clientId 去重 |
 | `POST /api/mobile/reports` | 報工累計；QtyDone = QtyTotal 時 Dispatch 自動 Closed；超量回 400 |
 | `POST /api/mobile/machines/{id}/status-event` DI（故障）| Machine.CurrentStatus = BreakDown；Scheduled 派工退回 Pending；InProgress 派工 OnHold |
@@ -1200,7 +1200,7 @@ Mobile 模組種子等客製），所以合併 Core 時 **Core 那一行 `AddSco
 | 手機模組權限 | 無「開工」權限者呼叫 sessions API 回 403；無「機台異動」權限回 403 |
 | 多廠別隔離 | A 廠使用者的派工不出現在 B 廠查詢結果 |
 
-工具：`Microsoft.AspNetCore.Mvc.Testing` + `Testcontainers.PostgreSql`
+工具：`Microsoft.AspNetCore.Mvc.Testing`，連本機／CI 的 PostgreSQL（`SmartFactory.MES.IntegrationTests`；**未採用** Testcontainers（2026-11-18 對照程式更正））
 
 ### 12.2 前端元件測試（Vitest + Vue Test Utils）
 
@@ -1232,7 +1232,7 @@ Mobile 模組種子等客製），所以合併 Core 時 **Core 那一行 `AddSco
 | 機台故障回報 | 掃機台 QR → 選「故障發生」→ 確認 → 機台狀態顯示 BreakDown；畫面出現受影響派工警示 |
 | 機台離線故障排隊 | 離線 → 回報機台恢復 → 切回線上 → 確認後端狀態已更新（同步優先於報工）|
 
-工具：`@playwright/test`（TypeScript）
+工具：原規劃 `@playwright/test`（TypeScript）；**實際**為 .NET 的 Microsoft.Playwright（`SmartFactory.MES.UITests`，C#）。手機前端的 JS 單元測試用 Jest＋jsdom（`package.json`）（2026-11-18 對照程式更正）。上表 JWT Refresh／RefreshToken 兩列屬未採用的 JWT 升級路徑，現況為 Cookie 認證
 
 > ⚠️ PWA E2E 測試需要 HTTPS（Service Worker 限制）。本地可用 `mkcert` 自簽憑證，
 > 或 Chrome `--allow-insecure-localhost` flag 搭配 localhost。

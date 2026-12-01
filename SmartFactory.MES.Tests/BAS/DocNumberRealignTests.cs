@@ -43,7 +43,7 @@ public class DocNumberRealignTests : TestBase
             { DocType = "SalesOrder", PlantId = "", Period = CurrentYearPeriod, LastSeq = 12 });
         await _context.SaveChangesAsync();
 
-        await new DocNumberService(_context).RealignSequencesAsync("SalesOrder", "", DocSeqReset.Monthly);
+        await new DocNumberService(_context, TodayClock()).RealignSequencesAsync("SalesOrder", "", DocSeqReset.Monthly);
 
         var row = await _context.DocNumberSequences.SingleAsync(s =>
             s.DocType == "SalesOrder" && s.PlantId == "" && s.Period == CurrentMonthPeriod);
@@ -58,7 +58,7 @@ public class DocNumberRealignTests : TestBase
             new DocNumberSequence { DocType = "MrpRun", PlantId = "", Period = CurrentMonthPeriod, LastSeq = 2 });
         await _context.SaveChangesAsync();
 
-        await new DocNumberService(_context).RealignSequencesAsync("MrpRun", "", DocSeqReset.Monthly);
+        await new DocNumberService(_context, TodayClock()).RealignSequencesAsync("MrpRun", "", DocSeqReset.Monthly);
 
         var row = await _context.DocNumberSequences.SingleAsync(s =>
             s.DocType == "MrpRun" && s.Period == CurrentMonthPeriod);
@@ -73,7 +73,7 @@ public class DocNumberRealignTests : TestBase
             new DocNumberSequence { DocType = "PurchaseRequest", PlantId = "", Period = CurrentMonthPeriod, LastSeq = 4 });
         await _context.SaveChangesAsync();
 
-        await new DocNumberService(_context).RealignSequencesAsync("PurchaseRequest", "", DocSeqReset.Monthly);
+        await new DocNumberService(_context, TodayClock()).RealignSequencesAsync("PurchaseRequest", "", DocSeqReset.Monthly);
 
         var row = await _context.DocNumberSequences.SingleAsync(s =>
             s.DocType == "PurchaseRequest" && s.Period == CurrentMonthPeriod);
@@ -89,7 +89,7 @@ public class DocNumberRealignTests : TestBase
             new DocNumberSequence { DocType = "ScrapDoc", PlantId = "P002", Period = CurrentYearPeriod, LastSeq = 5 });
         await _context.SaveChangesAsync();
 
-        await new DocNumberService(_context).RealignSequencesAsync("ScrapDoc", "", DocSeqReset.Monthly);
+        await new DocNumberService(_context, TodayClock()).RealignSequencesAsync("ScrapDoc", "", DocSeqReset.Monthly);
 
         Assert.Equal(9, (await _context.DocNumberSequences.SingleAsync(s =>
             s.DocType == "ScrapDoc" && s.PlantId == "" && s.Period == CurrentMonthPeriod)).LastSeq);
@@ -105,7 +105,7 @@ public class DocNumberRealignTests : TestBase
             new DocNumberSequence { DocType = "SampleDoc", PlantId = "", Period = CurrentYearPeriod, LastSeq = 7 });
         await _context.SaveChangesAsync();
 
-        await new DocNumberService(_context).RealignSequencesAsync("LoanDoc", "", DocSeqReset.Monthly);
+        await new DocNumberService(_context, TodayClock()).RealignSequencesAsync("LoanDoc", "", DocSeqReset.Monthly);
 
         Assert.False(await _context.DocNumberSequences.AnyAsync(s =>
             s.DocType == "SampleDoc" && s.Period == CurrentMonthPeriod));
@@ -224,7 +224,7 @@ public class DocNumberRealignTests : TestBase
     public async Task NextAsync_廠別無專屬且無預設規則_擲明確錯誤()
     {
         var ex = await Assert.ThrowsAsync<DocNumberConfigNotFoundException>(() =>
-            new DocNumberService(_context).NextAsync("NoSuchDoc", "P009"));
+            new DocNumberService(_context, TodayClock()).NextAsync("NoSuchDoc", "P009"));
         Assert.Equal("NoSuchDoc", ex.DocType);
         Assert.Equal("P009", ex.PlantId);
     }

@@ -28,7 +28,7 @@ public class OrphanPostingAuditTests : TestBase
 
     public OrphanPostingAuditTests()
     {
-        _svc = new DataAuditService(_context);
+        _svc = new DataAuditService(_context, TodayClock());
     }
 
     // ── ① 庫存異動孤兒 ──────────────────────────────────────────────────

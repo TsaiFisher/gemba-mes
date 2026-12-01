@@ -49,6 +49,10 @@ public class QAModule : IAppModule
         // 留著可以讓「功能關閉但想先建索引看看」這件事不必改組態。
         services.AddSingleton<IManualDocParser, ManualDocParser>();
 
+        // 提問限流規則**必須在功能開關之前註冊**：控制器上的 [EnableRateLimiting] 不看開關，
+        // 規則不存在時中介軟體會直接擲出例外——關燈部署打到這些端點就從 404 變成 500。
+        services.AddRateLimiter(o => o.AddPolicy<string, QaAskRateLimitPolicy>(QaAskRateLimitPolicy.Name));
+
         _registered = IsEnabled(configuration);
         if (!_registered) return;
 
@@ -92,6 +96,8 @@ public class QAModule : IAppModule
         // 推論並發閘門（§11.2 C1／C2／C5）。**singleton 是它的全部意義**——
         // 名額計數散在多個實例上就等於沒有限制，而症狀不是錯誤而是「偶爾特別慢」。
         services.AddSingleton<IInferenceGate, InferenceGate>();
+        // 斷路器：推論服務沒回應時，冷卻期內的提問直接失敗、不再各自等滿逾時（見 InferenceAvailability）。
+        services.AddSingleton<IInferenceAvailability, InferenceAvailability>();
 
         // 一個實作、三個介面。**不要分成三個實例**——那會讓組態在三個地方各讀一次，
         // 而它們對「現在用的是哪顆模型」的答案必須一致（§10.7 的 EmbeddingModel 欄位靠這個）。

@@ -43,6 +43,7 @@
     <a href="dispatch.html" class="nav-link"><span lang="zh">派工作業</span><span lang="en">Dispatch Operations</span></a>
     <a href="production-completion.html" class="nav-link"><span lang="zh">完工入庫</span><span lang="en">Production Putaway</span></a>
     <a href="machine-status-order.html" class="nav-link"><span lang="zh">機台狀態異動</span><span lang="en">Machine Status Events</span></a>
+    <a href="session-review.html" class="nav-link"><span lang="zh">上工待確認</span><span lang="en">Session Review</span></a>
     <a href="material-slip.html" class="nav-link"><span lang="zh">發退料單</span><span lang="en">Material Slips</span></a>
     <a href="work-order-material-status.html" class="nav-link active"><span lang="zh">工單用料狀況</span><span lang="en">WO Material Status</span></a>
     <a href="work-order-variance.html" class="nav-link"><span lang="zh">工單成本差異</span><span lang="en">WO Cost Variance</span></a>
@@ -87,12 +88,12 @@
           The work order's </span><a href="../inv/material-staging.html"><span lang="zh">備料單</span><span lang="en">Material Staging</span></a><span lang="zh">鎖住的量同樣算「自己的」——備料確認時工單預留已轉移過去。</span><span lang="en"> the quantity it has locked also counts as "its own" — the work order's reservation was transferred to it when the staging was confirmed.</span></li>
       <li><b><span lang="zh">備齊狀態</span><span lang="en">Kitting status</span></b>：
         <ul>
-          <li><span class="badge bg-success"><span lang="zh">已備齊</span><span lang="en">Ready</span></span> <span lang="zh">可用量足夠，或後沖料（完工才扣），或下階自製工單已完工。</span><span lang="en">Enough is available, or the line is backflushed (deducted at completion), or the lower-level work order is already finished.</span></li>
+          <li><span class="badge bg-success"><span lang="zh">已備齊</span><span lang="en">Ready</span></span> <span lang="zh">可用量足夠（倒扣料也一樣要有料，完工時才扣），或下階自製工單已完工。</span><span lang="en">Enough is available (backflushed material must be available too, even though it is deducted at completion), or the lower-level work order is already finished.</span></li>
           <li><span class="badge bg-danger"><span lang="zh">缺料</span><span lang="en">Shortage</span></span> <span lang="zh">可用量小於需求量。</span><span lang="en">Available is less than demand.</span></li>
           <li><span class="badge bg-warning text-dark"><span lang="zh">待下階完工</span><span lang="en">Pending Sub-assembly</span></span> <span lang="zh">該料由下階自製工單供給，子工單尚未完工。</span><span lang="en">The material comes from a lower-level work order which has not finished yet.</span></li>
         </ul>
       </li>
-      <li><span lang="zh">後沖料與下階自製料不比對庫存，可用量欄顯示「—」。</span><span lang="en">Backflushed material and lower-level made items are not checked against stock, so the available column shows "—".</span></li>
+      <li><span lang="zh">下階自製料不比對庫存，可用量欄顯示「—」。倒扣料與一般料一樣比對可用量——缺的話完工時整張無法入庫，在這裡就要先看到。</span><span lang="en">Lower-level made items are not checked against stock, so the available column shows "—". Backflushed material is checked like any other material — if it is short the whole completion receipt is blocked, so it should be caught here first.</span></li>
       <li><span lang="zh">本畫面為唯讀查詢，不會改寫工單的料況狀態；要更新工單表頭的料況徽章，請至工單明細按「檢查料況」。</span><span lang="en">This screen is a read-only enquiry and does not change the work order's material status; to refresh the material badge on the work order header, open the work order and click "Check material".</span></li>
     </ul>
 

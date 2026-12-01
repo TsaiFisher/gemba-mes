@@ -24,6 +24,23 @@ namespace SmartFactory.MES.Modules.BAS.Models
         /// <summary>是否為生產線</summary>
         public bool IsProductionLine { get; set; }
 
+        /// <summary>
+        /// 允許一人多機（2026-11-20）：同一位作業員可同時在本工作中心與其他派工開著上工
+        /// （CNC、沖壓、射出常見一人顧 3～5 台）。預設 false——開工時若該作業員另有未下工的上工，
+        /// 只要任一方的工作中心不允許就擋下，也順便在「忘記下工就去別台開工」的當下攔住。
+        /// 允許時人工時數依重疊時間平分（LaborTimeAllocator），不會重複計算。
+        /// </summary>
+        public bool AllowMultiMachineTending { get; set; }
+
+        /// <summary>
+        /// 超量報工容許率（%，2026-11-20）。<c>null</c>＝沿用廠別參數 mfg_over_report_tolerance_pct。
+        /// 讓線材裁切、沖壓、化工分裝這類有自然尾數的產線單獨放寬，其餘產線維持嚴格。
+        /// 領料額度也依同一個容許率放寬（多做的那幾 % 要有料）。
+        /// </summary>
+        [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(9,4)")]
+        [System.ComponentModel.DataAnnotations.Range(0, 100)]
+        public decimal? OverReportTolerancePct { get; set; }
+
         /// <summary>附加費率</summary>
         [Column(TypeName = "decimal(8,4)")]
         public decimal AdditionalRate { get; set; }

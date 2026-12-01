@@ -187,7 +187,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             if (string.IsNullOrEmpty(supplierCode))
                 return Json(new { found = false });
 
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DateTimeSvc.GetLocalDate();
 
             // 4-level 優先查詢。2026-09-23 改走 IOutsourceQuotationResolver：
             // 這裡原本只排序不過濾，於是候選裡沒有任何一筆適用時仍會回傳第一筆

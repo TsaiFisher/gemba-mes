@@ -1,3 +1,4 @@
+using Xunit.Abstractions;
 using SmartFactory.MES.Services;
 
 namespace SmartFactory.MES.Tests.License;
@@ -8,6 +9,9 @@ namespace SmartFactory.MES.Tests.License;
 /// </summary>
 public class HostIdentityTests
 {
+    private readonly ITestOutputHelper _output;
+    public HostIdentityTests(ITestOutputHelper output) => _output = output;
+
     private const string Uuid = "FEC9F576-9B18-C343-A542-8FD7D12A7B7E";   // 桌機實測值的格式
     private static readonly string Hash = HostIdentity.HashUuid(Uuid.ToLowerInvariant());
 
@@ -293,13 +297,33 @@ public class HostIdentityTests
         Assert.Null(HostIdentity.RegValue(RegBiosAsus, "Nope"));
     }
 
-    /// <summary>真機冒煙：這台是 WSL 就實際讀一次（不比對值，只確認讀得到且穩定）。CI 不是 WSL 則略過。</summary>
+    /// <summary>
+    /// 真機冒煙：這台是 WSL 就實際讀一次（不比對值，只確認讀得到且穩定）。CI 不是 WSL 則略過。
+    ///
+    /// <para>WSL 核心但叫不動 Windows 程式（沙箱、interop 被 systemd-binfmt 洗掉、C: 沒掛載）時，
+    /// 產品本來就讀不到——那是環境、不是程式退步，也略過。2026-11-25 實測：以使用者 mount namespace
+    /// 遮掉 /mnt/c、或把 interop socket 綁成 /dev/null，原版這支都紅（HostId 為 null）。
+    /// 只有「reg.exe 執行得動，卻還是讀不到或兩次不同」才算失敗。</para>
+    /// </summary>
     [Fact]
     public void RealMachine_IfWsl_ReadsStableHostId()
     {
         var first = HostIdentity.Detect();
         if (first.Kind != DeploymentKind.Wsl) return;
+        if (first.HostId is null && !CanRunWindowsRegExe())
+        {
+            _output.WriteLine($"略過：這個環境叫不動 Windows 的 reg.exe（{first.Problem}）");
+            return;
+        }
         Assert.NotNull(first.HostId);
         Assert.Equal(first.HostId, HostIdentity.Detect().HostId);
+    }
+
+    /// <summary>環境前提：找得到 reg.exe，且最無害的 <c>reg.exe /?</c> 執行成功（結束碼 0）。</summary>
+    private static bool CanRunWindowsRegExe()
+    {
+        var probe = new SystemHostProbe();
+        var reg = HostIdentity.FindWslRegExe(probe);
+        return reg is not null && probe.Run(reg, "/?") is not null;
     }
 }

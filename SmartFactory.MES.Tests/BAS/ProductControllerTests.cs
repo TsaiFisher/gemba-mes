@@ -199,6 +199,28 @@ public class ProductControllerTests : TestBase
         Assert.Equal("New Name", saved.ProductName);
     }
 
+    [Fact]
+    public async Task Edit_POST_生產設定_發料方式與批量政策寫回()
+    {
+        // 最小批量／批量倍數原本有綁定、MRP 也讀，但編輯從不寫回、畫面也沒有欄位——批量政策無法啟用
+        _context.Products.Add(new Product { ProductCode = "EDT2", ProductName = "P", CategoryCode = "CAT1" });
+        await _context.SaveChangesAsync();
+        SetAjax(_controller);
+        var updated = new Product
+        {
+            ProductCode = "EDT2", ProductName = "P", IsActive = true, CategoryCode = "CAT1",
+            DefaultIssueMethod = SmartFactory.MES.Modules.MFG.Models.MaterialIssueMethod.Backflush,
+            MinLotSize = 50m, LotMultiple = 10m,
+        };
+
+        await _controller.Edit("EDT2", updated, null);
+
+        var saved = _context.Products.First(p => p.ProductCode == "EDT2");
+        Assert.Equal(SmartFactory.MES.Modules.MFG.Models.MaterialIssueMethod.Backflush, saved.DefaultIssueMethod);
+        Assert.Equal(50m, saved.MinLotSize);
+        Assert.Equal(10m, saved.LotMultiple);
+    }
+
     // ── Test 10: Delete_RemovesRecord_ReturnsSuccessJson ──────────────────────
 
     [Fact]

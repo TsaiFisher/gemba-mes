@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/MFG/Services/WorkOrderReleaseService.cs",
-  "sourceHash": "4a9f624605923a37d88a9398de8c243cb065448c47823f2f94dfb61ced316901",
+  "sourceHash": "d4a493b1150345cf399555c98ade63b53dfda4254b6019b778beaaf6ad98c6f3",
   "entries": [
     {
       "slug": "code-mfg-workorderreleaseservice-a513b18d",
@@ -33,6 +33,22 @@
       "text": "批次交易的成功與否規則｜當處理一整批資料時，如果其中任何一筆發生錯誤，則整個批次的提交都會失敗，不會有部分資料成功而部分資料失敗。",
       "approved": true,
       "sourceSectionHash": "22ded2249ee839df56309130ce47d860e56809ff5f8c46430c52f54e2c87fd29"
+    },
+    {
+      "slug": "code-mfg-workorderreleaseservice-8f3b3b02",
+      "lang": "zh",
+      "headingPath": "生產製造 › 門檻本身不能作為送審的觸發條件——沒有範本就無處可送",
+      "text": "未設簽核範本時超過門檻仍直接核准並提示｜工單沒有設定簽核範本時，即使標準成本超過送審門檻或符合強制送審條件，也無處可送，系統照樣直接核准投產；但會提示投產的人「本該送審」，請補設簽核範本。",
+      "approved": true,
+      "sourceSectionHash": "03dda951f26d2a1fbb9ef509970d669d8183e6df8a136f1664ce6146b4baebef"
+    },
+    {
+      "slug": "code-mfg-workorderreleaseservice-d7beeb3c",
+      "lang": "zh",
+      "headingPath": "生產製造 › 的核准分支內，導致簡化模式若只是「跳過簽核判定」，",
+      "text": "直接核准時一併產生推式領料單｜工單直接核准（不送審）時，系統會為發料方式為「推式」的用料產生一張草稿領料單。這是核准本身必然帶來的結果，不屬於簽核流程，因此簡化模式跳過簽核判定時也照樣產生。",
+      "approved": true,
+      "sourceSectionHash": "7942cd27bc4e205b4c89f443e3a3950f4d28a3b465d8cbf1f87b893f9be86cb3"
     }
   ]
 }

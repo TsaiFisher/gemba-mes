@@ -150,7 +150,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
             return note;
         }
 
-        public async Task ConfirmAsync(string creditNoteId, CancellationToken ct = default)
+        public Task ConfirmAsync(string creditNoteId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => ConfirmCoreAsync(creditNoteId, ct), ct);
+
+        private async Task ConfirmCoreAsync(string creditNoteId, CancellationToken ct)
         {
             var note = await _db.APDebitNotes.IgnoreQueryFilters()
                 .Include(n => n.Lines)
@@ -225,7 +228,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
             await PostJournalAsync(note, reverse: false, baseCcy, ct);
         }
 
-        public async Task VoidAsync(string creditNoteId, string? reason = null, CancellationToken ct = default)
+        public Task VoidAsync(string creditNoteId, string? reason = null, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => VoidCoreAsync(creditNoteId, reason, ct), ct);
+
+        private async Task VoidCoreAsync(string creditNoteId, string? reason, CancellationToken ct)
         {
             var note = await _db.APDebitNotes.IgnoreQueryFilters()
                 .Include(n => n.Lines)

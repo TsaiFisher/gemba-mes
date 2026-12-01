@@ -43,6 +43,7 @@
     <a href="dispatch.html" class="nav-link"><span lang="zh">派工作業</span><span lang="en">Dispatch Operations</span></a>
     <a href="production-completion.html" class="nav-link"><span lang="zh">完工入庫</span><span lang="en">Production Putaway</span></a>
     <a href="machine-status-order.html" class="nav-link"><span lang="zh">機台狀態異動</span><span lang="en">Machine Status Events</span></a>
+    <a href="session-review.html" class="nav-link"><span lang="zh">上工待確認</span><span lang="en">Session Review</span></a>
     <a href="material-slip.html" class="nav-link"><span lang="zh">發退料單</span><span lang="en">Material Slips</span></a>
     <a href="work-order-material-status.html" class="nav-link"><span lang="zh">工單用料狀況</span><span lang="en">WO Material Status</span></a>
     <a href="work-order-variance.html" class="nav-link"><span lang="zh">工單成本差異</span><span lang="en">WO Cost Variance</span></a>
@@ -107,6 +108,7 @@
         <tr><td><span lang="zh">單位時間</span><span lang="en">Unit Time</span></td><td><span lang="zh">生產一個良品所需的標準工時，乘上數量即為加工時間</span><span lang="en">Standard time to produce one good piece; multiplied by the quantity it gives the processing time</span></td></tr>
         <tr><td><span lang="zh">良率</span><span lang="en">Yield</span></td><td><span lang="zh">該工序投入→良品的產出良率（%），預設 100。MRP 以各階累積良率回推投產量</span><span lang="en">Yield from input to good output at this operation (%), 100 by default. MRP works the release quantity back from the cumulative yield of every level</span></td></tr>
         <tr><td>SOP</td><td><span lang="zh">作業標準書編號，供現場查閱</span><span lang="en">Work instruction number, for reference on the shop floor</span></td></tr>
+        <tr><td><span lang="zh">需首件檢查</span><span lang="en">Requires first-piece inspection</span></td><td><span lang="zh">勾選後，此工序的派工在備料完成時會進入「待首件檢驗」，品管量測首件判定合格後才能開工；未通過首件檢驗前，桌機與手機都不能開工（即使跳過備料直接開工也會被擋）</span><span lang="en">When ticked, a dispatch for this operation goes to "Pending FPI" once setup is done, and can start only after QC measures the first piece and passes it; until then neither desktop nor mobile can start it (starting without setup is blocked as well)</span></td></tr>
       </tbody>
     </table>
     <h3><span lang="zh">工序用料（料表）</span><span lang="en">Operation material (BOM)</span></h3>
@@ -117,6 +119,7 @@
         <tr><td><span lang="zh">品號</span><span lang="en">Item</span></td><td><span class="badge bg-danger"><span lang="zh">必填</span><span lang="en">Required</span></span> <span lang="zh">該工序要領用的料件</span><span lang="en">Item to be issued for the operation</span></td></tr>
         <tr><td><span lang="zh">數量</span><span lang="en">Count</span></td><td><span class="badge bg-danger"><span lang="zh">必填</span><span lang="en">Required</span></span> <span lang="zh">生產一個（或一個批量）所需的用量</span><span lang="en">Usage needed to produce one piece (or one lot)</span></td></tr>
         <tr><td><span lang="zh">單位</span><span lang="en">UOM</span></td><td><span lang="zh">用料的計量單位</span><span lang="en">Unit of measure of the material</span></td></tr>
+        <tr><td><span lang="zh">發料方式</span><span lang="en">Issue method</span></td><td><span lang="zh">此用料如何從倉庫扣到工單：「發料」＝投產後由倉庫主動發料（預設）；「領料」＝現場用手機申請領料；「後沖」＝工單完工時系統自動扣帳，不需開發料單。未設定時視為「發料」。工單建立時會把此設定記在工單用料上，之後修改途程不影響已建立的工單</span><span lang="en">How this material is deducted from stock to the work order: Push = the warehouse issues it after release (default); Pull = the shop floor requests it on the mobile app; Backflush = deducted automatically when the work order completes, with no issue slip. If not set, Push is used. The setting is copied onto the work order materials when the work order is created, so later routing changes do not affect existing work orders</span></td></tr>
         <tr><td><span lang="zh">損耗率%</span><span lang="en">Scrap %</span></td><td><span lang="zh">製程損耗的加成比例，需求量以此放大</span><span lang="en">Uplift for process loss, by which the demand is increased</span></td></tr>
         <tr><td><span lang="zh">下角率%</span><span lang="en">Offcut %</span></td><td><span lang="zh">裁切剩餘無法再利用的加成比例，與損耗率同為外加法一併放大需求量</span><span lang="en">Uplift for offcuts that cannot be reused; like the scrap rate it is added on top and increases the demand</span></td></tr>
       </tbody>

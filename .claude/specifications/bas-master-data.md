@@ -56,7 +56,7 @@ Modules/BAS/
 
 ## 3. 幣別與匯率（Currency / CurrencyRate）— 全域，對應 CRN
 
-- `Currency`：`CurrencyCode` / `CurrencyName` / `Symbol`（$、€、NT$）/ `DecimalPlaces`（小數位數，驅動金額 step）/ `IsBaseCurrency`。
+- `Currency`：`CurrencyCode` / `CurrencyName` / `Symbol`（$、€、NT$）/ `DecimalPlaces`（小數位數，驅動金額 step）。本位幣**不是** `Currency` 的欄位（原寫 `IsBaseCurrency`（2026-11-18 對照程式更正）），由系統參數 `ProjectZSystemParamKeys.BaseCurrency` 指定，經 `ICurrencyService.GetBaseCurrencyAsync()` 讀取。
 - `CurrencyRate`（CRN_D，複合 PK `CurrencyCode` + `RateDate`）：`BuyRate` / `SellRate`。
 - 匯率方向與換算規格詳見 **`currency.md`**（ExchangeRate = 本幣/外幣，本幣 = 外幣 × Rate）。
 - `ICurrencyService` 提供 `GetBaseCurrencyAsync` / `GetAllDecimalPlacesAsync` / `RoundAsync`；快取於增刪改後 `InvalidateCache()`。
@@ -81,11 +81,11 @@ Modules/BAS/
 
 ### 6.1 `Product`
 
-`ProductCode` / `ProductName` / `RoutingCode`（途程，暫文字）；三組單位 `SalesUom` / `PurchaseUom` / **`StockUom`（庫存基準單位，建檔必填：庫存/成本/換算基準）**；`StockMode` → CodeEntry `stock_mode`；`SafetyStock` 安全存量。
+`ProductCode` / `ProductName` / `RoutingId`（途程；原寫 `RoutingCode`（2026-11-18 對照程式更正））；三組單位 `SalesUom` / `PurchaseUom` / **`StockUom`（庫存基準單位，建檔必填：庫存/成本/換算基準）**；`StockMode` → CodeEntry `stock_mode`；`SafetyStock` 安全存量。
 
 ### 6.2 `ProductCategory`（含庫存預設）
 
-`CategoryCode` / `CategoryName` + 庫存管理預設：`DefaultLotControlled`（預設啟用批號）/ `DefaultWarehouse` / `DefaultLocation` / `DefaultStockUom` / `CostMethod`（成本計算方式）。新增產品時可帶入此類別預設。
+`CategoryCode` / `CategoryName` + 庫存管理預設：`EnableLotTracking`（預設啟用批號）/ `DefaultWarehouseCode` / `DefaultLocationCode` / `DefaultStockUomCode`（欄位名（2026-11-18 對照程式更正）） / `CostMethod`（成本計算方式）。新增產品時可帶入此類別預設。
 
 `ProductCategoryTag`：類別標籤（多對多分類輔助）。
 
@@ -95,7 +95,7 @@ Modules/BAS/
 
 | 主檔 | 歸屬 | 說明 |
 |------|------|------|
-| `Warehouse`（WH） | **廠別** | `WhCode` / `WhName` / `WarehouseType`（決定系統行為）/ `IncludeInMrp`（納入 MRP）。Unique Index 含 PlantId |
+| `Warehouse`（WH） | **廠別** | `WhCode` / `WhName` / `WarehouseType`（決定系統行為）/ `IsMrpWarehouse`（納入 MRP；原寫 `IncludeInMrp`（2026-11-18 對照程式更正））。Unique Index 含 PlantId |
 | `WarehouseType` | 全域 | 倉庫類型系統分類表 |
 | `StorageLocation` | 經 Warehouse FK 隔離 | `WhCode` + `LocationCode`；`LocationType` → CodeEntry `location_type` |
 | `Container`（CONT） | 全域 | `ContainerCode` / 名稱 / `MaxCapacity` 最大容量 |
@@ -128,7 +128,7 @@ Modules/BAS/
 
 ## 11. 庫存異動類別（InventoryTransactionType）— 全域，對應 IY
 
-`TypeCode` / `TypeName` / `SystemCategory`（來自 `MovementCategory` enum，決定單號前綴）/ `Direction`（+1 入庫 / −1 出庫）/ `IsBuiltIn`（系統內建不可刪）/ 強制填批號 / 強制填來源單號 / `SourceTypeCode`（自我參照 FK）。INV 各單據類型以此為配置來源。
+`TypeCode` / `TypeName` / `TypeCategory`（原寫 `SystemCategory`，決定單號前綴）/ `Direction`（+1 入庫 / −1 出庫）/ `IsSystemType`（系統內建不可刪；原寫 `IsBuiltIn`）——實體為 `InventoryTransactionType`（2026-11-18 對照程式更正）/ 強制填批號 / 強制填來源單號 / `SourceTypeCode`（自我參照 FK）。INV 各單據類型以此為配置來源。
 
 ---
 
@@ -136,7 +136,7 @@ Modules/BAS/
 
 ### 12.1 `DocNumberConfig`（全域，全系統共用不套廠別過濾）
 
-每個單據類型一筆：`DocType`（"GoodsReceipt"…）/ `DisplayName` / `Prefix`（"GR"/"II"/"PR"…）/ 日期段格式 / `SeqDigits`（流水碼位數 1–9）/ `Separator`（分隔符，空 = 無）。
+每個單據類型一筆：`DocType`（"GoodsReceipt"…）/ `DocTypeName`（原寫 `DisplayName`）/ `Prefix`（"GR"/"II"/"PR"…）/ `DateFormat` / `SeqLength`（流水碼位數 1–9；原寫 `SeqDigits`（2026-11-18 對照程式更正））/ `Separator`（分隔符，空 = 無）。
 
 ### 12.2 `DocNumberSequence`（每廠 + 每週期原子計數）
 

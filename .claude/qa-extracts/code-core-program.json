@@ -1,6 +1,6 @@
 {
   "sourcePath": "Program.cs",
-  "sourceHash": "ff084c0489bfe989d4502b80fe9cad10e7977635871112d66ed09efa8576cc97",
+  "sourceHash": "2938cb6769ae7cbeef6c3f2f8c9bd98d1b04694bbc10ca70d962b85f26b1b8b9",
   "entries": [
     {
       "slug": "code-core-program-fbc45c29",
@@ -27,20 +27,12 @@
       "sourceSectionHash": "56f8fd70bd335d7646804affbb986a1be6ed71242dd805519bfea2f470f64949"
     },
     {
-      "slug": "code-core-program-5f248f6e",
+      "slug": "code-core-program-c52484e1",
       "lang": "zh",
-      "headingPath": "系統共用 › 且對分散來源的暴破無區隔意義",
-      "text": "登入限制機制說明｜系統會根據使用者的連線來源位址來計算登入次數，以防止單一來源的暴力破解行為。這樣設計的好處是，即使有其他來源在嘗試登入，也不會影響到本個來源的登入權限。",
+      "headingPath": "系統共用 › 權限不足一律直接回 403，不導向",
+      "text": "權限不足時的回應機制說明｜當使用者沒有足夠的權限時，系統會直接回傳一個錯誤代碼 403，而不會導向任何特定的頁面路徑。",
       "approved": true,
-      "sourceSectionHash": "11bd60b2db905c4cd1fb05f7798c2c20e729424efdbda5354d1d6f2a13574ecb"
-    },
-    {
-      "slug": "code-core-program-dc499ef9",
-      "lang": "zh",
-      "headingPath": "系統共用 › M6：速率限制拒絕＝登入暴力破解信號 → 觸發安全告警",
-      "text": "速率限制觸發安全告警機制｜當系統偵測到登入嘗試達到一定次數的失敗紀錄時，會自動觸發一次安全告警。此告警的產生不會影響使用者接收到的拒絕回應。",
-      "approved": true,
-      "sourceSectionHash": "9a09e7b8e535f965a1d87f7e6909d9e56d4e3d9c0367cbbe279089243da9873c"
+      "sourceSectionHash": "8bbd5591869d5875d2909341da793cb753e351ce810da661e666a58c55192a58"
     },
     {
       "slug": "code-core-program-118e38e9",
@@ -73,6 +65,14 @@
       "text": "手機模組的入口點規則說明｜系統在進入特定模組時，會直接引導到該模組的行動裝置列表頁面。",
       "approved": true,
       "sourceSectionHash": "fe1da816cdb69b275ad3c1ac9d8982533f92bf1ec9eae593f6834a41edfae56e"
+    },
+    {
+      "slug": "code-core-program-41a15409",
+      "lang": "zh",
+      "headingPath": "系統共用 › 正式部署請用上面的 - 建立第一位管理員，避免「已知帳密」風險",
+      "text": "系統權限設定與管理｜正式上線時，必須使用特定的流程來建立第一位管理員帳號，以避免使用預設或已知的帳號和密碼組合造成安全風險。",
+      "approved": true,
+      "sourceSectionHash": "0a2306011cf42e1fad6e9930f1d76b147f0ca0b4f7f8b60dce8dd91d55f5b6ad"
     },
     {
       "slug": "code-core-program-04e4d66b",

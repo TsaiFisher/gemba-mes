@@ -309,7 +309,7 @@
 
     function deleteItem(e, el) {
         const url = el.dataset.url, name = el.dataset.name;
-        if (!confirm('@Html.Raw(Localizer["ConfirmDelete"].Value)「' + name + '」？')) return;
+        if (!confirm(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ConfirmDelete"].Value)) + '「' + name + '」？')) return;
         const token = document.querySelector('#__AjaxAntiForgery input[name="__RequestVerificationToken"]').value;
         fetch(url, {
             method: 'POST',

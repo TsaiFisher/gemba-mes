@@ -328,10 +328,8 @@
                                 <input type="checkbox" id="opFpi" class="form-check-input" />
                                 <label class="form-check-label form-label-sm">@Localizer["ChkFpi"]</label>
                             </div>
-                            <div class="form-check form-check-inline">
-                                <input type="checkbox" id="opInspect" class="form-check-input" />
-                                <label class="form-check-label form-label-sm">@Localizer["ChkInspect"]</label>
-                            </div>
+                            @* 「需檢驗」目前沒有任何流程讀取，已自畫面移除（2026-11-18）；以隱藏欄位保留既有值，避免存檔時被清掉 *@
+                            <input type="hidden" id="opInspect" value="false" />
                         </div>
                     </div>
                     <div class="d-flex gap-2 mt-2">
@@ -571,7 +569,7 @@
                 document.getElementById('opYield').value = (op.YieldRate != null ? op.YieldRate : 100);
                 document.getElementById('opOutsource').checked = !!op.IsOutsource;
                 document.getElementById('opFpi').checked = !!op.RequiresFpi;
-                document.getElementById('opInspect').checked = !!op.RequiresInspection;
+                document.getElementById('opInspect').value = op.RequiresInspection ? 'true' : 'false';
             }
         } else {
             // defaults for new op
@@ -599,7 +597,7 @@
             document.getElementById('opYield').value = '100';
             document.getElementById('opOutsource').checked = false;
             document.getElementById('opFpi').checked = false;
-            document.getElementById('opInspect').checked = false;
+            document.getElementById('opInspect').value = 'false';
         }
         card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
@@ -673,7 +671,7 @@
             ToolingCode: document.getElementById('opTooling').value || null,
             IsOutsource: document.getElementById('opOutsource').checked,
             RequiresFpi: document.getElementById('opFpi').checked,
-            RequiresInspection: document.getElementById('opInspect').checked,
+            RequiresInspection: document.getElementById('opInspect').value === 'true',
             YieldRate: parseFloat(document.getElementById('opYield').value) || 100,
             Boms: []
         };

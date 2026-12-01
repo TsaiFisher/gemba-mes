@@ -206,7 +206,8 @@
                                     <td class="text-end">@QtyText(row.NetIssuedQty, row.UomCode)</td>
                                     <td class="text-end @(row.OpenQty > 0 ? "fw-semibold" : "text-muted")">@QtyText(row.OpenQty, row.UomCode)</td>
                                     <td class="text-end">
-                                        @if (row.IssueMethod == MaterialIssueMethod.Backflush || !string.IsNullOrEmpty(row.ChildWorkOrderId))
+                                        @* 倒扣料 2026-11-19 起與一般料同口徑顯示可用量；只有下階自製料不比對庫存 *@
+                                        @if (!string.IsNullOrEmpty(row.ChildWorkOrderId))
                                         {
                                             <span class="text-muted">—</span>
                                         }

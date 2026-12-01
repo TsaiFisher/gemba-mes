@@ -10,7 +10,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
     /// <summary>
     /// §21.5 物料備齊確認閘口實作（v1）。
     /// 規則（逐料）：
-    ///   1. Backflush 料 → Ready（完工才沖，開工前不硬性要求）。
+    ///   1. Backflush 料與一般料同口徑（2026-11-19 起；原本一律 Ready，完工時才發現缺料）。
     ///   2. 有 ChildWorkOrderId（自製半成品）→ 子工單須 Completed，否則 PendingSubassembly。
     ///   3. 其餘 → 本工單可用量（廠級自由量 ＋ 本工單自身 Active 在手預留）≥ RequiredQty，否則 Shortage。
     /// 整體：任一非 Ready → Shortage；全 Ready → Ready。寫回 WorkOrder.MaterialReadinessStatus。
@@ -28,7 +28,17 @@ namespace SmartFactory.MES.Modules.MFG.Services
 
         public async Task<MaterialReadinessResult> CheckAsync(string workOrderId, CancellationToken ct = default)
         {
-            var wo = await _db.WorkOrders
+            var result = await EvaluateAsync(workOrderId, ct);
+            var wo = await _db.WorkOrders.FirstAsync(w => w.WorkOrderId == workOrderId, ct);
+            wo.MaterialReadinessStatus = result.Overall;
+            wo.UpdatedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync(ct);
+            return result;
+        }
+
+        public async Task<MaterialReadinessResult> EvaluateAsync(string workOrderId, CancellationToken ct = default)
+        {
+            var wo = await _db.WorkOrders.AsNoTracking()
                 .Include(w => w.Operations).ThenInclude(o => o.Materials)
                 .FirstOrDefaultAsync(w => w.WorkOrderId == workOrderId, ct)
                 ?? throw new InvalidOperationException(PzText.Get("Mfg_WorkOrderNotFoundFmt", workOrderId));
@@ -39,12 +49,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
             var lines = new List<MaterialReadinessLine>();
             foreach (var mat in materials)
             {
-                // 1. Backflush：完工才沖，開工前視為 Ready
-                if (mat.IssueMethod == MaterialIssueMethod.Backflush)
-                {
-                    lines.Add(new MaterialReadinessLine(mat.ProductCode, mat.RequiredQty, 0m, MaterialLineReadiness.Ready));
-                    continue;
-                }
+                // 1. 後沖料（Backflush）與一般料同口徑判定（2026-11-19）：原本一律視為備齊，
+                //    完工時才發現不夠，整張完工入庫失敗——現在開工前的閘口就看得到。
 
                 // 2. 自製半成品：子工單須完工
                 if (!string.IsNullOrEmpty(mat.ChildWorkOrderId))
@@ -74,10 +80,6 @@ namespace SmartFactory.MES.Modules.MFG.Services
             var overall = lines.All(l => l.State == MaterialLineReadiness.Ready)
                 ? MaterialReadinessStatus.Ready
                 : MaterialReadinessStatus.Shortage;
-
-            wo.MaterialReadinessStatus = overall;
-            wo.UpdatedAt = DateTime.UtcNow;
-            await _db.SaveChangesAsync(ct);
 
             return new MaterialReadinessResult(overall, lines);
         }

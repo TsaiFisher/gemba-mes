@@ -44,7 +44,7 @@ namespace SmartFactory.MES.Api.Mobile
         /// <summary>訂閱 Web Push（註冊或更新裝置訂閱）。</summary>
         [HttpPost("subscribe")]
         [RequestSizeLimit(8 * 1024)]
-        [EnableRateLimiting("pushRateLimit")]
+        [EnableRateLimiting(SmartFactory.MES.Modules._Shared.PushRateLimitPolicy.Name)]
         [PermissionGateExempt("推播訂閱綁在登入者自己身上（UserId＝目前使用者），不涉業務資料；" +
             "跨帳號搶綁另有下方金鑰比對防護")]
         public async Task<IActionResult> Subscribe([FromBody] SubscribeRequest req)
@@ -108,7 +108,7 @@ namespace SmartFactory.MES.Api.Mobile
         /// </summary>
         [HttpPost("test")]
         [RequestSizeLimit(8 * 1024)]
-        [EnableRateLimiting("pushRateLimit")]
+        [EnableRateLimiting(SmartFactory.MES.Modules._Shared.PushRateLimitPolicy.Name)]
         [PermissionGateExempt("只推給自己的裝置（SendToUserAsync(目前使用者)），不會外流任何資料")]
         public async Task<IActionResult> SendTest([FromBody] PushTestRequest req)
         {
@@ -124,7 +124,9 @@ namespace SmartFactory.MES.Api.Mobile
             await _push.SendToUserAsync(
                 userId,
                 title: req.Title ?? PzText.Get("Mob_PushTestTitle"),
-                body:  req.Body  ?? PzText.Get("Mob_PushTestBodyFmt", DateTime.Now),
+                // 顯示給使用者的時刻走使用者時區（R22b），伺服器跑 UTC 時 DateTime.Now 會差 8 小時
+                body:  req.Body  ?? PzText.Get("Mob_PushTestBodyFmt",
+                           HttpContext.RequestServices.GetRequiredService<IDateTimeService>().Now),
                 url:   req.Url   ?? "/mobile/home.html");
 
             return Ok(new MobileOkResult(Message: PzText.Get("Mob_PushTestSentFmt", count)));

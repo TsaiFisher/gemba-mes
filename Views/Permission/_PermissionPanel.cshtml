@@ -43,8 +43,9 @@
                 @foreach (var module in menuTree!)
                 {
                     @* Determine the items to show for this module *@
+                    @* 只限 Admin 的項目（AdminAccess.IsRoleRestricted）不在 indexMap 裡，但仍列出成灰色唯讀列 *@
                     var leafItems = module.SubItems.Count > 0
-                        ? module.SubItems.Where(m => indexMap.ContainsKey(m.MenuKey)).ToList()
+                        ? module.SubItems.Where(m => indexMap.ContainsKey(m.MenuKey) || AdminAccess.IsRoleRestricted(m)).ToList()
                         : (indexMap.ContainsKey(module.MenuKey) ? new List<MenuItem> { module } : new List<MenuItem>());
 
                     if (!leafItems.Any()) { continue; }
@@ -78,6 +79,19 @@
                     @* Item rows for this module *@
                     @foreach (var item in leafItems)
                     {
+                        if (!indexMap.ContainsKey(item.MenuKey))
+                        {
+                            <tr class="@modCss module-item-row admin-only-row text-muted">
+                                <td class="ps-4">
+                                    <i class="bi @item.Icon me-1"></i>
+                                    @item.Title
+                                </td>
+                                <td colspan="5" class="text-center small">
+                                    <i class="bi bi-shield-lock me-1"></i>@Localizer["AdminOnlyRow"]
+                                </td>
+                            </tr>
+                            continue;
+                        }
                         var idx  = indexMap[item.MenuKey];
                         var perm = Model.FirstOrDefault(p => p.MenuKey == item.MenuKey);
                         <tr class="@modCss module-item-row">

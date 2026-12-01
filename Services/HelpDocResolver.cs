@@ -34,7 +34,7 @@ namespace SmartFactory.MES.Services
                 "Routing", "WorkCalendar", "PlannedDowntime", "MrpRun", "WorkOrder",
                 "ProductionBatch", "BatchRelease",
                 "Schedule", "ScheduleQuery", "PreparationBoard", "Dispatch", "ProductionCompletion",
-                "MachineStatusOrder", "MaterialSlip", "WorkOrderVariance", "OrderChangeDecision",
+                "MachineStatusOrder", "SessionReview", "MaterialSlip", "WorkOrderVariance", "OrderChangeDecision",
                 "WorkOrderProgress", "DefectRate", "WipReport", "Utilization",
                 "ProductionEfficiency", "Oee", "MachineDowntime", "MaterialSlipProgress",
                 "MrpAchievement", "LineStatus", "MultiLevelBom", "MultiLevelRouting",

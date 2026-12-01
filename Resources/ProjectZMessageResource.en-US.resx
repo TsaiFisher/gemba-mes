@@ -195,6 +195,9 @@
   <data name="Mfg_WorkOrderNotFoundFmt" xml:space="preserve"><value>Work order {0} not found.</value></data>
   <data name="Mfg_WorkOrderNotCompletedFmt" xml:space="preserve"><value>Work order {0} is {1}, not completed, so it cannot be received into stock.</value></data>
   <data name="Mfg_CompletedQtyZero" xml:space="preserve"><value>The completed quantity is zero, so nothing can be received into stock.</value></data>
+  <data name="Mfg_BackflushShortageFmt" xml:space="preserve"><value>Work order {0} cannot be completed because backflush materials are short. Replenish or transfer them to the default warehouse and try again:
+{1}</value></data>
+  <data name="Mfg_BackflushShortageLineFmt" xml:space="preserve"><value>- {0} (warehouse {1}): needs {2}, available {3} {4}</value></data>
   <data name="Mfg_BoxQtyRequired" xml:space="preserve"><value>The quantity per box must be greater than zero.</value></data>
   <data name="Mfg_BoxCountTooManyFmt" xml:space="preserve"><value>{0} boxes exceeds the limit of {1}. Please check the quantity per box.</value></data>
   <data name="Mfg_BoxLotTooLongFmt" xml:space="preserve"><value>Box lot "{0}" is longer than 50 characters. Please shorten the lot prefix.</value></data>
@@ -298,6 +301,7 @@
   <data name="Mob_ForbiddenModule" xml:space="preserve"><value>Your role is not authorized to access this module. Contact your system administrator.</value></data>
   <data name="Mob_RecountSubmittedFmt" xml:space="preserve"><value>Recount submitted: {0}/{1} lines.</value></data>
   <data name="Mob_MachineUnavailableFmt" xml:space="preserve"><value>The machine is currently "{0}" and cannot start work. Check the machine status or use another machine.</value></data>
+  <data name="Mob_MaterialShortageBlocked" xml:space="preserve"><value>Materials are not ready; cannot start. Replenish stock, or ask a supervisor to set a shortage override on the work order.</value></data>
   <data name="Mob_MachineStatusUpdatedFmt" xml:space="preserve"><value>Machine status updated to {0}.</value></data>
   <data name="Mob_PushTestBodyFmt" xml:space="preserve"><value>Test notification succeeded! Time: {0:HH:mm:ss}</value></data>
   <data name="Mob_PushTestSentFmt" xml:space="preserve"><value>Test notification sent to {0} device(s).</value></data>
@@ -478,4 +482,12 @@
   <data name="Bas_ContainerPackRemarkFmt" xml:space="preserve"><value>Packed into box {0} (new lot; quantity and cost unchanged)</value></data>
   <data name="Bas_ContainerUnitDuplicateFmt" xml:space="preserve"><value>Box {0} was scanned more than once.</value></data>
   <data name="Mfg_BoxUnitCountMismatchFmt" xml:space="preserve"><value>This receipt splits into {0} boxes but {1} box numbers were given; add or remove box numbers before receiving.</value></data>
+  <data name="Mfg_OperatorHasOpenSessionFmt" xml:space="preserve"><value>You are still clocked in on dispatch {0}. Please clock out there before starting here (this work center does not allow one operator on multiple machines).</value></data>
+  <data name="Push_SessionAutoClosedTitleFmt" xml:space="preserve"><value>{0}: sessions left clocked in</value></data>
+  <data name="Push_SessionAutoClosedBodyFmt" xml:space="preserve"><value>{0} session(s) were ended automatically at shift end. Please confirm the actual clock-out times in "Session review".</value></data>
+  <data name="Mfg_SessionNotFound" xml:space="preserve"><value>The work session was not found.</value></data>
+  <data name="Mfg_SessionNotPendingReview" xml:space="preserve"><value>This session is not awaiting review (someone may have confirmed it already). Please refresh.</value></data>
+  <data name="Mfg_SessionEndBeforeStart" xml:space="preserve"><value>The actual clock-out time must be after the clock-in time.</value></data>
+  <data name="Mfg_SessionEndInFuture" xml:space="preserve"><value>The actual clock-out time cannot be in the future.</value></data>
+  <data name="Mfg_SessionEndRequired" xml:space="preserve"><value>Please enter the actual clock-out time.</value></data>
 </root>

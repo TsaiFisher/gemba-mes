@@ -180,6 +180,42 @@ namespace SmartFactory.MES.IntegrationTests.Mobile
             Assert.Single(await LoadSessionsAsync());
         }
 
+        // ── 物料備齊閘口（mfg_material_gate，§21.5）──────────────────────────────
+        // 原本只有桌機檢查，手機上工完全不看——廠別設 Block，作業員改用手機照樣開工。
+
+        [Fact]
+        public async Task 上工_閘口Block且缺料_拒絕且不建上工紀錄()
+        {
+            Seed(MfgM.DispatchStatus.ReadyToStart);
+            SeedShortageMaterial();
+            await SetMaterialGateAsync("Block");
+            try
+            {
+                var err = MobileMfgTestKit.AssertError<BadRequestObjectResult>(
+                    await StartSessionAsync(), "MATERIAL_SHORTAGE");
+                PzAssert.Message("Mob_MaterialShortageBlocked", err.Error!.Message);
+            }
+            finally { await SetMaterialGateAsync(null); }
+
+            Assert.Empty(await LoadSessionsAsync());
+            Assert.Equal(MfgM.DispatchStatus.ReadyToStart, (await LoadDispatchAsync()).Status);
+        }
+
+        [Fact]
+        public async Task 上工_閘口Block且缺料但主管已缺料放行_照常上工()
+        {
+            Seed(MfgM.DispatchStatus.ReadyToStart);
+            SeedShortageMaterial(overrideReason: "急單，主管核可");
+            await SetMaterialGateAsync("Block");
+            try
+            {
+                Assert.IsType<OkObjectResult>(await StartSessionAsync());
+            }
+            finally { await SetMaterialGateAsync(null); }
+
+            Assert.Single(await LoadSessionsAsync());
+        }
+
         [Fact]
         public async Task 上工帶排程以外的模具_拒絕()
         {
@@ -325,6 +361,39 @@ namespace SmartFactory.MES.IntegrationTests.Mobile
             var svc = scope.ServiceProvider.GetRequiredService<SmartFactory.MES.Modules.BAS.Services.IPlantParamService>();
             if (mode == null) await svc.ClearAsync(ProjectZSystemParamKeys.MfgMachineStatusGate, Plant);
             else await svc.SetAsync(ProjectZSystemParamKeys.MfgMachineStatusGate, Plant, mode);
+        }
+
+        /// <summary>本類別專用廠別的物料閘口覆寫；傳 null 清掉覆寫。一律經服務寫，才會清快取。</summary>
+        private async Task SetMaterialGateAsync(string? mode)
+        {
+            using var scope = _factory.Services.CreateScope();
+            var svc = scope.ServiceProvider.GetRequiredService<SmartFactory.MES.Modules.BAS.Services.IPlantParamService>();
+            if (mode == null) await svc.ClearAsync(ProjectZSystemParamKeys.MfgMaterialGate, Plant);
+            else await svc.SetAsync(ProjectZSystemParamKeys.MfgMaterialGate, Plant, mode);
+        }
+
+        /// <summary>
+        /// 讓工單缺料：掛一筆沒有任何庫存的 Push 用料（品號帶實例後綴，跨 worktree 共用庫也不會撞到別人的庫存）。
+        /// 可一併設定主管缺料放行。
+        /// </summary>
+        private void SeedShortageMaterial(string? overrideReason = null)
+        {
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.WorkOrderMaterials.Add(new MfgM.WorkOrderMaterial
+            {
+                WorkOrderId = _ids.WoId, OperationSeq = 10, BomSeq = 10,
+                ProductCode = $"MSU-SHORT-{Guid.NewGuid().ToString("N")[..8]}",
+                RequiredQty = 100m, UomCode = "PCS", IssueMethod = MfgM.MaterialIssueMethod.Push,
+            });
+            if (overrideReason != null)
+            {
+                var wo = db.WorkOrders.IgnoreQueryFilters().Single(w => w.WorkOrderId == _ids.WoId);
+                wo.MaterialGateOverrideReason = overrideReason;
+                wo.MaterialGateOverrideBy     = "supervisor";
+                wo.MaterialGateOverrideAt     = DateTime.UtcNow;
+            }
+            db.SaveChanges();
         }
 
         private (string SameWc, string OtherWc) SeedWorkCenterMachines(

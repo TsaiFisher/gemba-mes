@@ -160,6 +160,20 @@ namespace SmartFactory.MES.Modules.MFG.Models
         /// <summary>物料備齊狀態（開工前確認；由 IWorkOrderMaterialReadinessService.CheckAsync 寫回）</summary>
         public MaterialReadinessStatus MaterialReadinessStatus { get; set; } = MaterialReadinessStatus.NotChecked;
 
+        /// <summary>
+        /// 缺料放行原因（§21.5）。有值＝主管已核可「缺料仍可開工」：廠別閘口為 Block 時，
+        /// 本工單的派工（桌機、手機）改以警示放行。由對工單有更新權限者在工單畫面填寫，可撤銷。
+        /// </summary>
+        [MaxLength(200)]
+        public string? MaterialGateOverrideReason { get; set; }
+
+        /// <summary>缺料放行人（使用者 Id）</summary>
+        [MaxLength(450)]
+        public string? MaterialGateOverrideBy { get; set; }
+
+        /// <summary>缺料放行時間（UTC）</summary>
+        public DateTime? MaterialGateOverrideAt { get; set; }
+
         public string? PlantId { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

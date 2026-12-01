@@ -78,6 +78,8 @@ namespace SmartFactory.MES.Modules.INV.Services
             if (addQty <= 0)
                 return;
 
+            await LockPlantProductAverageAsync(plantId, productCode, ct);
+
             // 取得當前儲位庫存（主要為了觸發 GetOrCreate 並確保該儲位有紀錄）
             var inv = await GetOrCreateInventoryAsync(plantId, productCode, locationCode, lotNo, ct);
 
@@ -132,10 +134,30 @@ namespace SmartFactory.MES.Modules.INV.Services
             }
         }
 
+        /// <summary>
+        /// 同廠同品號的均價重算排隊（交易層級的 advisory lock，交易結束自動釋放）。
+        ///
+        /// <para>均價是「廠別＋品號」層級的一個數，卻寫在每一筆庫存列上：重算時讀全廠在手量與單價、
+        /// 再把同廠同品號所有列一起改掉。兩筆同品號入庫同時進行時兩邊都讀到舊狀態——都是新儲位就沒有任何
+        /// 一列被兩邊同時更新、樂觀鎖不會觸發，同一品號在兩個儲位留下兩種單價（2026-11-24 真 PG 重現：
+        /// 10 @ 10 與 10 @ 20 同時入庫，兩列各留 10、20，應為 15）；已有舊列時則是後到的撞樂觀鎖（假衝突）。
+        /// 取鎖後才讀，第二筆會等第一筆提交、讀到它的結果再算。</para>
+        ///
+        /// <para>鎖跟著交易走：過帳一律在交易裡（Controller 層與服務層兩道守門），呼叫端的交易要包到
+        /// 「過帳後那次存檔」，鎖才涵蓋在手量。沒有交易（非關聯式提供者、單元測試）時不取鎖。</para>
+        /// </summary>
+        private async Task LockPlantProductAverageAsync(string plantId, string productCode, CancellationToken ct)
+        {
+            if (!_context.Database.IsRelational() || _context.Database.CurrentTransaction == null) return;
+            var key = $"inv-avg|{plantId}|{productCode}";
+            await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", ct);
+        }
+
         public async Task ReverseMovingAverageCostAsync(string plantId, string productCode, string locationCode, string lotNo, decimal removeQty, decimal inUnitCost, CancellationToken ct = default)
         {
             if (removeQty <= 0) return;
 
+            await LockPlantProductAverageAsync(plantId, productCode, ct);
             await GetOrCreateInventoryAsync(plantId, productCode, locationCode, lotNo, ct);
 
             // 與 UpdateMovingAverageCostAsync 同一個口徑（含客供倉的排除）：

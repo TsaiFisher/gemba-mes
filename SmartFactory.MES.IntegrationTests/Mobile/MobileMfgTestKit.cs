@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SmartFactory.MES.Api.Mobile;
 using SmartFactory.MES.Data;
@@ -54,10 +55,26 @@ namespace SmartFactory.MES.IntegrationTests.Mobile
             return controller;
         }
 
+        /// <summary>
+        /// 收掉測試作業員（admin）在共用庫裡其他測試留下的未下工上工。
+        /// 一人多機守門（2026-11-20）會因「你在別張派工還沒下工」擋下開工；各測試只看自己的派工，
+        /// 卻共用同一個作業員，前一個測試開著沒下工的上工就會讓下一個測試的開工變 409。
+        /// </summary>
+        public static void CloseOperatorOpenSessions(ApplicationDbContext db, string operatorId = "admin")
+        {
+            var open = db.ProductionSessions.IgnoreQueryFilters()
+                .Where(s => s.OperatorId == operatorId && s.Status == MfgM.ProductionSessionStatus.Open).ToList();
+            if (open.Count == 0) return;
+            var now = DateTime.UtcNow;
+            foreach (var s in open) { s.EndAt = now; s.Status = MfgM.ProductionSessionStatus.Closed; s.UpdatedAt = now; }
+            db.SaveChanges();
+        }
+
         /// <summary>建一張第一道工序的派工（順序守門天生不擋，失敗只會來自受測的判定）。</summary>
         public static void SeedDispatch(ApplicationDbContext db, string plant, Ids ids,
             MfgM.DispatchStatus status, decimal quantity = 100, decimal qtyDone = 0, bool requiresFpi = false)
         {
+            CloseOperatorOpenSessions(db);
             var now = DateTime.UtcNow;
             db.ProductionBatches.Add(new MfgM.ProductionBatch
             {

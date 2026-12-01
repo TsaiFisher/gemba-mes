@@ -468,6 +468,22 @@ namespace SmartFactory.MES.Api.Mobile
                     return BadRequest(new MobileErrorResult(Error: new("WO_NOT_APPROVED", PzText.Get("Mob_WorkOrderNotApproved"))));
             }
 
+            // §21.5 物料備齊閘口：與桌機共用 MaterialGate。原本手機上工完全不檢查，廠別設 Block 也擋不住手機。
+            // 僅在首次開工時檢查（同桌機）；工單已由主管缺料放行則不擋。
+            if (dispatch.Status != DispatchStatus.InProgress)
+            {
+                var materialCheck = await MaterialGate.CheckStartAsync(
+                    _db, HttpContext.RequestServices.GetRequiredService<IPlantParamService>(),
+                    // 用本 controller 的 _db 判定：從 RequestServices 取的服務帶的是另一個 context，
+                    // 該 context 的廠別過濾不一定與這次請求相同（看不到工單就會整個開工失敗）。
+                    new WorkOrderMaterialReadinessService(_db,
+                        HttpContext.RequestServices.GetRequiredService<SmartFactory.MES.Modules.INV.Services.IInventoryReservationService>()),
+                    dispatch.PlantId, dispatch.WorkOrderId);
+                if (materialCheck.Blocked)
+                    return BadRequest(new MobileErrorResult(Error: new("MATERIAL_SHORTAGE",
+                        PzText.Get("Mob_MaterialShortageBlocked"))));
+            }
+
             // 機台狀態閘口（廠別參數 MfgMachineStatusGate，預設 Warning）：與桌機、排程共用 MachineAvailability。
             // 原本上工完全不看機台狀態，「可開工」的派工照樣能在故障停機的機台上開工。
             var machineCheck = await MachineAvailability.CheckStartAsync(
@@ -487,6 +503,11 @@ namespace SmartFactory.MES.Api.Mobile
                     && s.Status == ProductionSessionStatus.Open);
             if (existing)
                 return Conflict(new MobileErrorResult(Error: new("SESSION_ALREADY_OPEN", PzText.Get("Mob_SessionAlreadyOpen"))));
+
+            // 一人多機：同一作業員在別張派工還沒下工時，依兩邊工作中心的開關決定放不放行（與桌機共用）。
+            var concurrency = await OperatorConcurrencyGuard.CheckAsync(_db, operatorId, dispatch);
+            if (!concurrency.Allowed)
+                return Conflict(new MobileErrorResult(Error: new("OPERATOR_SESSION_OPEN", concurrency.Message!)));
 
             var now = DateTime.UtcNow;
             var session = new ProductionSession
@@ -575,6 +596,14 @@ namespace SmartFactory.MES.Api.Mobile
             return await WithConcurrencyRetryAsync(() => StopSessionOnceAsync(sessionId, req));
         }
 
+        /// <summary>
+        /// 這筆上工是否在派工報滿結案時被一併下工（2026-11-23）。此後再送的下工／純完工視為已完成：
+        /// 作業員照習慣再按一次、或離線佇列「報工 → 完工」依序同步時，不可變成錯誤或同步失敗。
+        /// </summary>
+        private async Task<bool> ClockedOutByReportFullAsync(ProductionSession session) =>
+            session.Status == ProductionSessionStatus.Closed
+            && await _db.Dispatches.AnyAsync(d => d.DispatchId == session.DispatchId && d.Status == DispatchStatus.Closed);
+
         private async Task<IActionResult> StopSessionOnceAsync(string sessionId, SetupDoneRequest req)
         {
             var cached = await GetIdempotentResultAsync(req.ClientId);
@@ -585,7 +614,11 @@ namespace SmartFactory.MES.Api.Mobile
                 return NotFound(new MobileErrorResult(Error: new("SESSION_NOT_FOUND", PzText.Get("Mob_SessionNotFound"))));
 
             if (session.Status != ProductionSessionStatus.Open)
+            {
+                if (await ClockedOutByReportFullAsync(session))
+                    return Ok(new MobileOkResult(Message: PzText.Get("Mob_ClockOutOk")));
                 return BadRequest(new MobileErrorResult(Error: new("SESSION_NOT_OPEN", PzText.Get("Mob_SessionAlreadyClosed"))));
+            }
 
             var now = DateTime.UtcNow;
             var (endAt, rejectTime) = await ResolveOccurredAtAsync(req.ClientTimestamp, session.PlantId, session.StartAt, now);
@@ -857,6 +890,10 @@ namespace SmartFactory.MES.Api.Mobile
             var (report, boxWarning) = await AddReportCoreAsync(dispatch, req.SessionId,
                 qtyOk, qtyNg, req.ContainerId, req.NgReasonCode, now, reportedAt);
 
+            // 報滿自動結案：派工上還開著的上工一併下工（2026-11-23，mfg-domain §5.3）
+            if (dispatch.Status == DispatchStatus.Closed)
+                await _costAccrual.CloseOpenSessionsAsync(dispatch, reportedAt);
+
             var result = new MobileOkResult(Data: new { report.ReportId },
                 Message: WithBoxWarning(PzText.Get("Mob_ReportOk"), boxWarning));
             var saved  = await SaveSyncOrConflictAsync(req.ClientId, req.ClientTimestamp, "/api/mobile/reports", result);
@@ -889,15 +926,20 @@ namespace SmartFactory.MES.Api.Mobile
             var session = await _db.ProductionSessions.FirstOrDefaultAsync(s => s.SessionId == sessionId);
             if (session == null)
                 return NotFound(new MobileErrorResult(Error: new("SESSION_NOT_FOUND", PzText.Get("Mob_SessionNotFound"))));
-            if (session.Status != ProductionSessionStatus.Open)
-                return BadRequest(new MobileErrorResult(Error: new("SESSION_NOT_OPEN", PzText.Get("Mob_SessionAlreadyClosed"))));
-
             var dispatch = await _db.Dispatches.FirstOrDefaultAsync(d => d.DispatchId == session.DispatchId);
             if (dispatch == null)
                 return NotFound(new MobileErrorResult(Error: new("DISPATCH_NOT_FOUND", PzText.Get("Mob_DispatchNotFound"))));
 
             // 先捨入再判斷：整數單位下 0.4 是 0，應視為純下工
             var (qtyOk, qtyNg) = await RoundReportQtyAsync(dispatch, req.QtyOk, req.QtyNg);
+
+            if (session.Status != ProductionSessionStatus.Open)
+            {
+                // 報滿結案時已一併下工：之後送來的純下工（含離線佇列排在報工之後的那一筆）視為已完成，不當同步失敗
+                if (qtyOk == 0 && qtyNg == 0 && await ClockedOutByReportFullAsync(session))
+                    return Ok(new MobileOkResult(Message: PzText.Get("Mob_CompleteOk")));
+                return BadRequest(new MobileErrorResult(Error: new("SESSION_NOT_OPEN", PzText.Get("Mob_SessionAlreadyClosed"))));
+            }
 
             // 任一數量為負一律拒絕（同 CreateReport）；要在關閉上工紀錄之前擋
             if (qtyOk < 0 || qtyNg < 0)
@@ -929,6 +971,10 @@ namespace SmartFactory.MES.Api.Mobile
 
             // 累計實際人工/機台成本（§16.3，與桌機共用同一份邏輯）
             await _costAccrual.AccrueOnSessionStopAsync(session);
+
+            // 報滿自動結案：派工上還開著的上工一併下工（2026-11-23，mfg-domain §5.3）
+            if (dispatch.Status == DispatchStatus.Closed)
+                await _costAccrual.CloseOpenSessionsAsync(dispatch, endAt);
 
             var result = new MobileOkResult(Message: WithBoxWarning(PzText.Get("Mob_CompleteOk"), boxWarning));
             var saved  = await SaveSyncOrConflictAsync(req.ClientId, req.ClientTimestamp,
@@ -1170,7 +1216,7 @@ namespace SmartFactory.MES.Api.Mobile
 
             var plantId = _userContext.PlantId;
             var endDate = dateTo != null && DateOnly.TryParse(dateTo, out var d)
-                ? d : DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
+                ? d : HttpContext.RequestServices.GetRequiredService<IDateTimeService>().GetLocalDate().AddDays(30);   // R22
 
             var dispatches = await _db.Dispatches.AsNoTracking()
                 .Where(d => d.PlantId == plantId
@@ -1303,7 +1349,8 @@ namespace SmartFactory.MES.Api.Mobile
             var over = policy == null
                 ? new OverQtyCheck(false, PzText.Get("Mob_ReportOverQty"))
                 : await policy.CheckProductionAsync(dispatch.PlantId, _userContext.ActiveRoleId,
-                      dispatch.Quantity, dispatch.QtyDone, qtyOk);
+                      dispatch.Quantity, dispatch.QtyDone, qtyOk,
+                      tolerancePctOverride: await WorkCenterTolerance.ForDispatchAsync(_db, dispatch));
             return over.Allowed ? null
                 : BadRequest(new MobileErrorResult(Error: new("OVER_REPORT", over.Message ?? PzText.Get("Mob_ReportOverQty"))));
         }

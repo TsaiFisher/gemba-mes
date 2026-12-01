@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/MFG/Controllers/DispatchController.cs",
-  "sourceHash": "1c878845d022e8f98013f13e0ac6ac73b32ab9e1610a2768450a50849999ab9b",
+  "sourceHash": "61938b7c3144c21fe2798604c7cccd81dd16e18833e698b9b4c35d1976bbcd40",
   "entries": [
     {
       "slug": "code-mfg-dispatchcontroller-f10867df",
@@ -85,10 +85,10 @@
     {
       "slug": "code-mfg-dispatchcontroller-ea3b7fbc",
       "lang": "zh",
-      "headingPath": "生產製造 › 僅在首次開工時檢查，避免續工被重複阻擋",
-      "text": "物料備齊的開工限制規則｜系統會根據設定來決定是否需要檢查物料是否備齊才能開始生產作業；如果設定為不檢查則不會有任何限制，若設定為阻擋則缺少物料時無法開工，而預設情況下雖然缺少物料仍可開工但系統會發出警示。此檢查僅在首次開工時執行，以避免重複檢查導致後續作業受阻。",
+      "headingPath": "生產製造 › §21.5 物料備齊閘口",
+      "text": "物料備齊的開工限制規則｜系統會根據設定來決定是否需要檢查物料是否備齊才能開始生產作業；如果設定為完全不檢查則不會有任何限制，若設定為阻擋則缺少物料會阻止開工，但如果工單已經由主管放行了缺料，則只會發出警示而非直接阻擋；預設情況下，即使缺少物料也可以開始開工，但系統會回傳一個警示訊息。此檢查僅在首次啟動生產作業時執行一次，以避免後續的持續作業被重複地阻止。",
       "approved": true,
-      "sourceSectionHash": "db4385e947b73fba6e9eb861b6e5470ecd796a0ffa455d769ee2f159b87f5a3b"
+      "sourceSectionHash": "9aab906c2101da446cf2924d66dd4ebf40b19b80adf401638fb4459bffdb1625"
     },
     {
       "slug": "code-mfg-dispatchcontroller-4cec4d36",
@@ -110,17 +110,41 @@
       "slug": "code-mfg-dispatchcontroller-a8036d75",
       "lang": "zh",
       "headingPath": "生產製造 › 生產線本來就是多人共同作業的連續產線，允許同時多筆",
-      "text": "生產線允許多人同時作業｜生產線是多人共同作業的連續流程，因此同一條生產線允許多位作業員同時上工。",
+      "text": "生產線允許多人同時上工｜工作中心若為生產線，同一張派工可同時有多位作業員開著上工（但同一人不能重複上工）；一般機台同時只能有 1 人在線上，避免同一台機台被兩人各自宣稱操作。",
       "approved": true,
-      "sourceSectionHash": "1464751542db61558eceac84455599e7d73bb0a5ccaba228d624bcbdba474b6a"
+      "sourceSectionHash": "3a2eb5e6bc01522d13df15cbe6404812f9086c3977e626bf42b90f0ace648de6"
+    },
+    {
+      "slug": "code-mfg-dispatchcontroller-2e48a2de",
+      "lang": "zh",
+      "headingPath": "生產製造 › 一人多機：同一作業員在別張派工還沒下工時",
+      "text": "作業員另有未下工的上工時能否開工｜同一作業員在別張派工還沒下工時，本派工與那些派工的工作中心都開啟「允許一人多機」才能開工；任一方不允許就擋下，並指出是哪一張派工還沒下工。",
+      "approved": true,
+      "sourceSectionHash": "ee76ae5bf7725ea0fa12c7bb43a4fe198315512930f5663529ce98c850e1c015"
+    },
+    {
+      "slug": "code-mfg-dispatchcontroller-a6a45cd1",
+      "lang": "zh",
+      "headingPath": "生產製造 › 這筆上工是否在派工報滿結案時被一併下工",
+      "text": "報滿已下工後再按下工或完工｜派工報滿結案時，上工已一併下工；作業員之後再按下工或不帶數量的完工，視為已完成並回報成功，不會重複入帳。派工尚未結案、上工卻已下工的情況，再下工仍會被拒絕。",
+      "approved": true,
+      "sourceSectionHash": "419bf1276df2189e7c4c076be66ff518cbe06a6ca073cf0b3751caa9dd5b334d"
     },
     {
       "slug": "code-mfg-dispatchcontroller-7f6bb200",
       "lang": "zh",
       "headingPath": "生產製造 › 完工：結束「本次上工」——可一併回報最後一批數量",
-      "text": "本次上工與結束流程區分不同功能｜現場每轉移一批產品需要進行一次報工動作，但只有在執行「完工」操作時才會關閉當次作業的紀錄並結算相關成本。派工是否完成仍會根據累計數量是否達到目標自動判斷。",
+      "text": "報工與完工的差別｜批次轉移的現場每轉一批就報一次工，人仍在線上；按「完工」才結束本次上工並結算工時成本。例外是報滿：某次報工讓累計數量達到派工量時，派工自動結案，線上的上工也一併下工。",
       "approved": true,
-      "sourceSectionHash": "f982415ba445cb21e31cb7a15d6fcb5dee00a63350222707ea8aff3ad58466e0"
+      "sourceSectionHash": "f43a6420ba37a37c3b5809da6d1a172bd892c6d569d2fb4bb1c81fe351f5b8a2"
+    },
+    {
+      "slug": "code-mfg-dispatchcontroller-c7735df9",
+      "lang": "zh",
+      "headingPath": "生產製造 › 報滿結案時已一併下工：之後的純完工視為已完成",
+      "text": "報滿結案後，單據狀態會自動更新｜當系統執行了「報滿結案」的流程後，即使作業員再次點擊一次完工按鈕，該單據的狀態仍會被視為已完成。",
+      "approved": false,
+      "sourceSectionHash": "6dbff1445744c996cf5a67d83f3d4f715a6b7ad5f140de80e6a98a3afa1afe38"
     },
     {
       "slug": "code-mfg-dispatchcontroller-0c9d18c7",
@@ -161,6 +185,22 @@
       "text": "暫停的派工不算完成｜判斷工單的派工是否都已結束時，暫停的派工不算完成——剩餘量必須恢復生產，或由生管以「剩餘量結案」處理；已取消的派工則算已結束。桌機、手機與剩餘量結案都用同一套判定。",
       "approved": true,
       "sourceSectionHash": "e23da83b34833f909e4f33503135afffe7371a009a88f9192eed0b36d3e11778"
+    },
+    {
+      "slug": "code-mfg-dispatchcontroller-d7e66277",
+      "lang": "zh",
+      "headingPath": "生產製造 › 先記下、存檔成功後才發佈",
+      "text": "流程控制與發佈時機｜系統在儲存成功後才會進行發佈，確保資料的更新和發佈是依序完成的，避免因過早發佈導致使用者操作失敗或重複報工的情況發生。",
+      "approved": false,
+      "sourceSectionHash": "134c5da0f12da98bbee7acf467bf4464606f7b14c71ced9dfc3ecf305534f888"
+    },
+    {
+      "slug": "code-mfg-dispatchcontroller-b401fe2e",
+      "lang": "zh",
+      "headingPath": "生產製造 › 報工／完工遇樂觀並發衝突時在伺服器端整段重來",
+      "text": "報工與完工遇並發衝突時自動重試｜報工或完工存檔時若遇到「別人剛改過這筆資料」的衝突，伺服器會自動重試最多 3 次：重新讀取資料、重新判定數量上限與狀態後再存，等同使用者重按一次；重試後仍衝突才顯示「資料已被其他人修改」。桌機與手機都是如此。",
+      "approved": true,
+      "sourceSectionHash": "b49b3c87ea3b22ed2b9321a81c713931a4ea4e4548da47113456001c8e24dedf"
     },
     {
       "slug": "code-mfg-dispatchcontroller-15a6bb27",

@@ -295,9 +295,10 @@ Core 擴充點規則見 CLAUDE.md 的「零衝突模組架構」。ProjectZ 新�
 一般模組做完上面四步就好。**只有帶功能開關、可以整個關掉的模組**（例如 `Modules/RPS`、
 `Modules/QAA`）要再過這一張表——這些項目的共通點是「漏了不會有錯誤訊息，只會安靜地不對」：
 
-- [ ] **MenuKey 登錄 `IsModuleLicensed`（缺口 G3）**。
+- [ ] **MenuKey 登錄 `IsModuleLicensed`（G3，2026-11-20 已結案：不分模組販售）**。
       [`Services/PermissionService.cs`](../Services/PermissionService.cs) 的
-      `IsModuleLicensed(menuKey)` 目前是 `=> true` 的樁，所以今天漏登錄沒有任何影響。
+      `IsModuleLicensed(menuKey)` 恆為 true 是定案行為，所以今天漏登錄沒有任何影響；
+      本項只在日後改為按模組定價時才生效。
       但它一旦真的實作模組授權，**沒登錄的 MenuKey 會連 Admin 都被擋**——
       而症狀是「畫面點不進去」，不會有人聯想到授權表。新模組建立當下就補，不要等到那天。
 - [ ] **`RegisterServices` 開頭就 return**：開關關閉時，服務、`AddHostedService`、

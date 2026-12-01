@@ -11,7 +11,7 @@ namespace SmartFactory.MES.Api.Mobile
     /// <summary>手機版認證 API — 登入 / 登出 / 目前使用者資訊</summary>
     /// <remarks>
     /// 目前手機 API 與桌機共用 Cookie 認證；待 PWA 推進時將切換至 JWT
-    /// （參見 .claude/specifications/mobile-pwa.md §4）。在 JWT 上線前，本控制器
+    /// （參見部署專案的 .claude/specifications/mobile-pwa.md §4）。在 JWT 上線前，本控制器
     /// 的 Login 已套用與桌機相同的 rate limit (loginRateLimit)。
     /// </remarks>
     [Route("api/mobile/auth")]

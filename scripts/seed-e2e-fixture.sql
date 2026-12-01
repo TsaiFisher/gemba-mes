@@ -400,6 +400,7 @@ ON CONFLICT ("WorkOrderId") DO UPDATE
   SET "Quantity"=10, "Status"=1, "MaterialReadinessStatus"=0, "QtyScrap"=0,
       "ActualLaborCost"=0, "ActualMaterialCost"=0, "ActualOverheadCost"=0,
       "MaterialVarianceCost"=0,
+      "MaterialGateOverrideReason"=NULL, "MaterialGateOverrideBy"=NULL, "MaterialGateOverrideAt"=NULL,
       "PlannedStartDate"=now(), "PlannedEndDate"=now()+interval '7 day',
       "PlantId"='P1', "CreatedByRoleId"='1', "UpdatedAt"=now();
 
@@ -1647,6 +1648,90 @@ DELETE FROM "JournalEntries" WHERE "SourceDocId" IN (SELECT id FROM _e2e_loan);
 DELETE FROM "LoanDocLocationDetails" WHERE "LoanDocId" IN (SELECT id FROM _e2e_loan);
 DELETE FROM "LoanDocLines"           WHERE "LoanDocId" IN (SELECT id FROM _e2e_loan);
 DELETE FROM "LoanDocs"               WHERE "LoanDocId" IN (SELECT id FROM _e2e_loan);
+
+-- ═══ ㉙ 一人多機／報滿一併下工／上工待確認（MfgLaborUiTests、MobileOperationsE2ETests 的前提）════════
+-- 兩個一般工作中心：E2E-WC03 未開放一人多機（測試會在工作中心畫面把它打開再關回）、E2E-WC04 已開放。
+--   DP0061（WC03，生產中）：測試開頭以 SQL 建 admin 的「未下工」上工，讓 DP0062 開工被一人多機守門擋下
+--   DP0062（WC04，已排定）：被擋 → WC03 也開放後可開工
+--   DP0063（WC03，生產中、派工量 5）：報工一次報滿 → 派工結案、上工一併下工、先問尾數
+--   DP0064（WC03，工單 WO0064）＋上工 E2E-SS0064：昨天 08:00–17:00 被系統自動收斂（AutoClosed＝2），在「上工待確認」確認
+-- ⚠️ 種子**不放任何 Open（0）的上工**：守門看的是「同一作業員有沒有未下工的上工」，
+--    admin 在這裡留一筆未下工，所有以 admin 開工的測試（MobileOperationsE2ETests、StagingToCompletionFlowTests…）都會被擋。
+--    需要未下工上工的測試自己建、自己在 finally 清。
+DELETE FROM "ProductionReports"  WHERE "DispatchId" LIKE 'E2E-DP006_';
+DELETE FROM "ProductionSessions" WHERE "DispatchId" LIKE 'E2E-DP006_';
+
+INSERT INTO "WorkCenters"
+  ("WorkCenterCode","WorkCenterName","DepartmentId","ShiftGroupCode","IsProductionLine","AllowMultiMachineTending",
+   "OverReportTolerancePct","AdditionalRate","StandardLaborCost","MachineHourlyRate","IsActive","Remarks",
+   "StagingWhCode","StagingLocationCode","PlantId","CreatedAt","UpdatedAt")
+VALUES ('E2E-WC03','E2E 工作中心 03（一人多機關）',NULL,NULL,false,false,NULL,0,300,100,true,'E2E 流程測試專用',
+        'E2E-WSTG','E2E-LSTG','P1',now(),now()),
+       ('E2E-WC04','E2E 工作中心 04（一人多機開）',NULL,NULL,false,true,NULL,0,300,100,true,'E2E 流程測試專用',
+        'E2E-WSTG','E2E-LSTG','P1',now(),now())
+ON CONFLICT ("WorkCenterCode") DO UPDATE
+  SET "IsActive"=true, "PlantId"='P1', "IsProductionLine"=false,
+      "AllowMultiMachineTending"=EXCLUDED."AllowMultiMachineTending", "OverReportTolerancePct"=NULL,
+      "StandardLaborCost"=300, "MachineHourlyRate"=100, "UpdatedAt"=now();
+
+INSERT INTO "WorkOrders"
+  ("WorkOrderId","ProductionBatchId","ProductCode","RoutingId","Quantity","Status",
+   "PlannedStartDate","PlannedEndDate","Type","ApprovalStatus","MaterialReadinessStatus",
+   "GrossDemandQty","QtyScrap","IsOutsource",
+   "ActualLaborCost","ActualMaterialCost","ActualOverheadCost","MaterialVarianceCost",
+   "StandardLaborCost","StandardMaterialCost","StandardOverheadCost",
+   "PlantId","CreatedAt","UpdatedAt","CreatedByRoleId","OrganizationUnitPath")
+VALUES
+  -- 已釋出（1）＋已核准（2）：不用生產中（2），理由同 ⑯（月結 WIP_SNAPSHOT_MISSING）
+  ('E2E-WO0061','E2E-BATCH01','E2E-FG01','E2E-RT01',10,1, now(),now()+interval '7 day',0,2,0,10,0,false, 0,0,0,0,0,0,0, 'P1',now(),now(),'1',NULL),
+  ('E2E-WO0062','E2E-BATCH01','E2E-FG01','E2E-RT01',10,1, now(),now()+interval '7 day',0,2,0,10,0,false, 0,0,0,0,0,0,0, 'P1',now(),now(),'1',NULL),
+  ('E2E-WO0063','E2E-BATCH01','E2E-FG01','E2E-RT01',10,1, now(),now()+interval '7 day',0,2,0,10,0,false, 0,0,0,0,0,0,0, 'P1',now(),now(),'1',NULL),
+  -- 上工待確認用：自動收斂時已依推定 9 小時入帳（人工 9×300、機台 9×100），確認後補差額
+  ('E2E-WO0064','E2E-BATCH01','E2E-FG01','E2E-RT01',5,1, now(),now()+interval '7 day',0,2,0,5,0,false, 2700,0,900,0,0,0,0, 'P1',now(),now(),'1',NULL)
+ON CONFLICT ("WorkOrderId") DO UPDATE
+  SET "Quantity"=EXCLUDED."Quantity", "Status"=1, "ApprovalStatus"=2, "ApprovalRequestId"=NULL,
+      "ActualLaborCost"=EXCLUDED."ActualLaborCost", "ActualOverheadCost"=EXCLUDED."ActualOverheadCost", "QtyScrap"=0,
+      "PlantId"='P1', "CreatedByRoleId"='1', "UpdatedAt"=now();
+
+INSERT INTO "WorkOrderOperations"
+  ("WorkOrderId","OperationSeq","OperationName","WorkCenterId","SetupTime","UnitTime",
+   "BatchMode","BatchQty","IsOutsource","RequiresInspection","RequiresFpi",
+   "TimeUnit","SetupTimeUnit","MoveTime","QueueTime")
+VALUES ('E2E-WO0061',10,'E2E 一人多機 A','E2E-WC03',0,1,0,1,false,false,false,2,0,0,0),
+       ('E2E-WO0062',10,'E2E 一人多機 B','E2E-WC04',0,1,0,1,false,false,false,2,0,0,0),
+       ('E2E-WO0063',10,'E2E 報滿一併下工','E2E-WC03',0,1,0,1,false,false,false,2,0,0,0),
+       ('E2E-WO0064',10,'E2E 上工待確認','E2E-WC03',0,1,0,1,false,false,false,2,0,0,0)
+ON CONFLICT ("WorkOrderId","OperationSeq") DO UPDATE
+  SET "WorkCenterId"=EXCLUDED."WorkCenterId", "IsOutsource"=false, "RequiresInspection"=false, "RequiresFpi"=false;
+
+INSERT INTO "Dispatches"
+  ("DispatchId","WorkOrderId","OperationSeq","Quantity","QtyDone","Status",
+   "IsOutsource","MaterialRisk","MachineCode","IsMachineLocked","SplitGroupId",
+   "HoldReason","HoldFromStatus","HoldAt","ScheduledStart","ScheduledEnd",
+   "PlantId","CreatedAt","UpdatedAt","CreatedByRoleId","OrganizationUnitPath")
+VALUES
+  ('E2E-DP0061','E2E-WO0061',10,10,0,4, false,false,NULL,false,NULL, NULL,NULL,NULL,now(),now()+interval '2 hour', 'P1',now(),now(),'1',NULL),
+  ('E2E-DP0062','E2E-WO0062',10,10,0,1, false,false,NULL,false,NULL, NULL,NULL,NULL,now(),now()+interval '2 hour', 'P1',now(),now(),'1',NULL),
+  ('E2E-DP0063','E2E-WO0063',10,5,0,4,  false,false,NULL,false,NULL, NULL,NULL,NULL,now(),now()+interval '2 hour', 'P1',now(),now(),'1',NULL),
+  ('E2E-DP0064','E2E-WO0064',10,5,0,4,  false,false,NULL,false,NULL, NULL,NULL,NULL,now(),now()+interval '2 hour', 'P1',now(),now(),'1',NULL)
+ON CONFLICT ("DispatchId") DO UPDATE
+  SET "Quantity"=EXCLUDED."Quantity", "QtyDone"=0, "Status"=EXCLUDED."Status",
+      "IsOutsource"=false, "MachineCode"=NULL, "IsMachineLocked"=false, "SplitGroupId"=NULL,
+      "HoldReason"=NULL, "HoldFromStatus"=NULL, "HoldAt"=NULL, "OverheadChargedThroughUtc"=NULL,
+      "ScheduledStart"=EXCLUDED."ScheduledStart", "ScheduledEnd"=EXCLUDED."ScheduledEnd",
+      "PlantId"='P1', "CreatedByRoleId"='1', "UpdatedAt"=now();
+
+INSERT INTO "ProductionSessions"
+  ("SessionId","DispatchId","WorkOrderId","Status","StartAt","EndAt","OperatorId","LaborHours",
+   "AutoClosedAt","PlantId","CreatedAt","UpdatedAt")
+SELECT 'E2E-SS0064','E2E-DP0064','E2E-WO0064',2,
+       (((now() AT TIME ZONE 'Asia/Taipei')::date - 1) + time '08:00') AT TIME ZONE 'Asia/Taipei',
+       (((now() AT TIME ZONE 'Asia/Taipei')::date - 1) + time '17:00') AT TIME ZONE 'Asia/Taipei',
+       u."Id", 9,
+       (((now() AT TIME ZONE 'Asia/Taipei')::date - 1) + time '19:01') AT TIME ZONE 'Asia/Taipei',
+       'P1', now(), now()
+FROM "AspNetUsers" u WHERE u."UserName" = 'admin'
+ON CONFLICT ("SessionId") DO NOTHING;   -- 上方已刪，不會撞；寫明讓 SeedFixtureOnConflictTests 的解析不跨到下一句
 
 -- ═══ 孤兒庫存傳票（異動已被清掉、傳票還在）════════════════════════════════════
 -- 種子開頭依 E2E-% 刪掉庫存異動，但各測試過帳時開的傳票留著；幾支測試的收尾也只刪單據與異動（例：

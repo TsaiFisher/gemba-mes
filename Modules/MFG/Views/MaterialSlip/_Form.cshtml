@@ -359,9 +359,10 @@
     var msIsReturn  = @(isReturnCat ? "true" : "false");
     var _msReturnCats = ['InternalReturn', 'OutsourceReturn', 'ReworkReturn'];
 
-    var _msProducts  = [@foreach (dynamic p in products) { <text>{ code: '@Html.Raw(((string)p.ProductCode).Replace("'", "\\'"))' },</text> }];
-    var _msWhs       = [@foreach (dynamic w in warehouses) { <text>{ code: '@Html.Raw(((string)w.WhCode).Replace("'", "\\'"))' },</text> }];
-    var _msLocs      = [@foreach (dynamic l in locations) { <text>{ wh: '@Html.Raw(((string)l.WhCode).Replace("'", "\\'"))', code: '@Html.Raw(((string)l.LocationCode).Replace("'", "\\'"))' },</text> }];
+    @* 主檔代碼由使用者維護、沒有格式限制：一律交給 JSON 序列化跳脫，不可手刻單引號字串 *@
+    var _msProducts  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(products.Select(p => new { code = (string)p.ProductCode })));
+    var _msWhs       = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(warehouses.Select(w => new { code = (string)w.WhCode })));
+    var _msLocs      = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(locations.Select(l => new { wh = (string)l.WhCode, code = (string)l.LocationCode })));
 
     function _msEsc(v) { return String(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 

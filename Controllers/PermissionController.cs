@@ -111,13 +111,17 @@ namespace SmartFactory.MES.Controllers
             if (role == null) return NotFound();
 
             var trustedId = role.Id;
-            // 只限 Admin 的項目（帳號、角色、權限設定…）不列入矩陣：勾了也不會生效，
+            // 只限 Admin 的項目（帳號、角色、權限設定…）沒有勾選框：勾了也不會生效，
             // 原本勾得到，選單就照勾選顯示、點進去卻是 403（見 AdminAccess）。
+            // 但仍以灰色唯讀列顯示在所屬群組裡（menuTree 不過濾）：2026-11-12 起整列拿掉，
+            // 11/16 使用者以 admin 開矩陣找不到使用者、角色等項目，以為管理權限壞了。
+            // 表單只綁 menus（扁平清單），唯讀列不在其中，送出時不會產生這些項目的權限列。
             var menus = _menuService.GetFlattenedAccessibleMenus()
                 .Where(m => m.MenuKey != "Home" && m.MenuKey != "UserSettings" && !AdminAccess.IsRoleRestricted(m))
                 .ToList();
-            var menuTree = WithoutRoleRestricted(_menuService.GetFullMenu()
-                .Where(m => m.MenuKey != "Home" && m.MenuKey != "UserSettings"));
+            var menuTree = _menuService.GetFullMenu()
+                .Where(m => m.MenuKey != "Home" && m.MenuKey != "UserSettings")
+                .ToList();
             var existingPermissions = await _context.MenuPermissions
                 .Where(p => p.RoleId == trustedId)
                 .ToListAsync();
@@ -173,25 +177,6 @@ namespace SmartFactory.MES.Controllers
                 return Json(new { success = true });
 
             return RedirectToAction(nameof(Index));
-        }
-            /// <summary>移除只限特定角色的項目（遞迴，回傳複本；子項全被移除的群組也一併拿掉）。</summary>
-        internal static List<MenuItem> WithoutRoleRestricted(IEnumerable<MenuItem> items)
-        {
-            var result = new List<MenuItem>();
-            foreach (var item in items)
-            {
-                if (AdminAccess.IsRoleRestricted(item)) continue;
-                if (item.SubItems.Count == 0) { result.Add(item); continue; }
-                var subs = WithoutRoleRestricted(item.SubItems);
-                if (subs.Count == 0) continue;
-                result.Add(new MenuItem
-                {
-                    Title = item.Title, Controller = item.Controller, Action = item.Action, Page = item.Page,
-                    Icon = item.Icon, MenuKey = item.MenuKey, Roles = item.Roles,
-                    SupportedActions = item.SupportedActions, SubItems = subs
-                });
-            }
-            return result;
         }
     }
 }

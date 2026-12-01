@@ -92,13 +92,8 @@ public class ProductionCompletionTests
         Assert.Equal(170m,  unitCost);
     }
 
-    [Fact]
-    public void WorkOrderStatus_CompletedToClosedTransition_IsValid()
-    {
-        // 只有 Completed 狀態可入庫 → Closed
-        Assert.True(WorkOrderStatus.Completed == WorkOrderStatus.Completed);
-        Assert.True(WorkOrderStatus.Closed    != WorkOrderStatus.Completed);
-    }
+    // 「只有 Completed 可入庫 → Closed」原本在這裡有一支恆真測試（比較列舉值本身，什麼都沒測到），
+    // 2026-11-24 移除；規則改由 ProductionCompletionJournalTests.Complete_WhenNotCompleted_Throws… 實測服務守門。
 
     // ── RoutingBom / WorkOrderMaterial IssueMethod Fallback 規則 ─────────────
 

@@ -235,6 +235,25 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run --no-launch-profile --urls http://
    授權檔缺少、簽章無效、指紋不符則根本啟動不了，錯誤訊息見 §9。
 2. 以管理員登入，開「授權狀態」頁（選單「管理系統 → 授權狀態」，或網址 `/License`）：授權編號與收到的相同、「主機比對」為符合（虛擬機／容器另依頁面指示按一次「確認授權」）。
 
+
+### 6.1 （選用）手冊 Q&A 助理
+
+預設關閉，不開也不影響任何功能。要開的話需要一台跑 [Ollama](https://ollama.com/download)
+的機器（只用官方來源），然後執行：
+
+```bash
+scripts/setup-qa-assistant.sh                     # 預設：生成 gemma4:latest、嵌入 snowflake-arctic-embed2
+scripts/setup-qa-assistant.sh --chat gemma3:4b    # 沒有獨顯、記憶體較少時改用較小的生成模型
+scripts/setup-qa-assistant.sh --check             # 只檢查、不下載
+```
+
+腳本會下載模型、驗證嵌入模型真的回得出向量，最後印出要貼進 appsettings 或環境變數的
+`Features:QaAssistant` 組態。兩點要注意：
+
+- **換嵌入模型（或嵌入模型被上游更新成新版本）一定要重建索引**。不重建不會報錯，只會讓回答變差；
+  腳本偵測到嵌入模型的版本變了會提醒。
+- Ollama 預設沒有認證，只能綁 `127.0.0.1`，不可設成 `0.0.0.0`。
+
 ---
 
 ## 7. 正式環境

@@ -112,6 +112,13 @@ namespace SmartFactory.MES.Modules.BAS.Models
         [Column(TypeName = "decimal(18,4)")]
         public decimal? LotMultiple { get; set; }
 
+        /// <summary>
+        /// 品號預設發料方式（mfg-domain.md §17 三層 fallback 的中層，2026-11-19 補）。
+        /// 途程工序用料沒指定時用這個；這裡也沒設才看廠別參數 <c>mfg_default_issue_method</c>，再沒有就 Push。
+        /// null＝不指定。
+        /// </summary>
+        public SmartFactory.MES.Modules.MFG.Models.MaterialIssueMethod? DefaultIssueMethod { get; set; }
+
         public DocumentApprovalStatus ApprovalStatus { get; set; } = DocumentApprovalStatus.Approved;
         public string? ApprovalRequestId { get; set; }
 

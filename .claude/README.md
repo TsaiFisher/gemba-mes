@@ -24,7 +24,8 @@ ProjectZ 的 AI 開發指引與業務規格存放在本目錄下：
 | `business_data_flow_reconciliation.md` | 跨模組業務資料流與對帳（P2P / O2C / WIP） |
 | `reconciliation-decisions.md` | P-1/P-2/P-3 前置的會計語意決策（材料成本/傳票工單維度/ERP拋轉範圍） |
 | `roadmap-fin-cst-sub.md` | FIN / CST / SUB 模組路線圖 |
-| `consistency-framework.md` | 一致性框架規則索引（R0–R41 + Cx1–8；新規則必補〈規則索引〉，否則 R0 讓 build 紅） |
+| `consistency-framework.md` | 一致性框架規則索引（R0–R41 + Cx1–9；新規則必補〈規則索引〉，否則 R0 讓 build 紅） |
+| `container-tracking.md` | 容器追蹤（L1＋L1+ 已實作；L3 容器個體追蹤保留） |
 | `plant-scoped-system-params.md` | 系統參數廠別化設計與盤點（逐項裁決、`PlantParam` 覆寫表、三層 fallback、Core 上送邊界） |
 | `llm-qa-and-report-tools.md` | LLM 問答（S1–S3 檢索／擷取物語料）＋報表工具（常用查詢、報表排程）規格 |
 | `test-hardening-plan.md` | 測試強化計畫（Phase 0–8，已全數完成） |

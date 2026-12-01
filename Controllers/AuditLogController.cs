@@ -16,14 +16,16 @@ namespace SmartFactory.MES.Controllers
         private readonly IUserContext _userContext;
         private readonly IExportService _exportService;
         private readonly IDateTimeService _dateTime;
+        private readonly IAuditEntityTypeLabels? _entityLabels;
 
         public AuditLogController(ApplicationDbContext context, IUserContext userContext,
-            IExportService exportService, IDateTimeService dateTime)
+            IExportService exportService, IDateTimeService dateTime, IAuditEntityTypeLabels? entityLabels = null)
         {
             _context = context;
             _userContext = userContext;
             _exportService = exportService;
             _dateTime = dateTime;
+            _entityLabels = entityLabels;
         }
 
         /// <summary>
@@ -179,13 +181,14 @@ namespace SmartFactory.MES.Controllers
             {
                 Title = isZh ? "稽核日誌" : "Audit Log",
                 Headers = isZh
-                    ? ["時間", "使用者", "操作", "物件類型", "物件ID", "IP位址"]
-                    : ["Timestamp", "User", "Action", "Entity Type", "Entity ID", "IP Address"],
+                    ? ["時間", "使用者", "操作", "物件類型", "物件類型代碼", "物件ID", "IP位址"]
+                    : ["Timestamp", "User", "Action", "Entity Type", "Entity Type Code", "Entity ID", "IP Address"],
                 Rows = data.Select(a => new object?[]
                 {
                     _dateTime.ToLocalTime(a.Timestamp).ToString("yyyy-MM-dd HH:mm:ss"),
                     a.UserName ?? "",
                     a.Action ?? "",
+                    _entityLabels?.Get(a.EntityType ?? "") ?? a.EntityType ?? "",
                     a.EntityType ?? "",
                     a.EntityId ?? "",
                     a.IpAddress ?? ""

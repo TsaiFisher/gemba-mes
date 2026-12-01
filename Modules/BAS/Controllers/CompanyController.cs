@@ -478,18 +478,5 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
                 _       => File(_exportService.ToJson(req), "application/json", "Company.json"),
             };
         }
-
-        // GET: /Company/GetAddress?companyCode=XXX
-        [HttpGet]
-        public async Task<IActionResult> GetAddress(string companyCode)
-        {
-            if (!await _permissionService.CanReadAny(MenuKey, "PurchaseOrder")) return Forbid();
-            var address = await _context.Companies
-                .AsNoTracking()
-                .Where(c => c.CompanyCode == companyCode)
-                .Select(c => c.Address)
-                .FirstOrDefaultAsync();
-            return Json(new { address = address ?? "" });
-        }
     }
 }

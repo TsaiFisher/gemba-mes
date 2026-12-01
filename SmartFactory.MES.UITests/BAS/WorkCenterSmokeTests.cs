@@ -14,7 +14,9 @@ namespace SmartFactory.MES.UITests.BAS
         // 費率/金額欄位（step 依本位幣小數位或費率精度，CLAUDE.md 金額精度規範）
         protected override IReadOnlySet<string> AllowedSmallStepNames
             => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-               { "MachineHourlyRate", "StandardLaborCost", "AdditionalRate" };
+               { "MachineHourlyRate", "StandardLaborCost", "AdditionalRate",
+                 // 超量報工容許率（%，2026-11-20）：0.01 是百分比的兩位小數，不是數量精度
+                 "OverReportTolerancePct" };
 
         protected override async Task FillRequiredFieldsAsync(IPage page, string uniqueSuffix)
         {

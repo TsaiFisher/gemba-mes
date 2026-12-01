@@ -89,8 +89,20 @@ public class ScheduleRunLogTests : TestBase
     {
         var b = _context.ProductionBatches.IgnoreQueryFilters().Single(b => b.BatchId == "B-" + woId);
         b.Priority = priority;
-        b.UpdatedAt = DateTime.UtcNow.AddSeconds(1);   // 插單是異動：排程因此過時（派工前自動重排才會跑）
+        b.UpdatedAt = AfterLastRun();   // 插單是異動：排程因此過時（派工前自動重排才會跑）
         _context.SaveChanges();
+    }
+
+    /// <summary>
+    /// 「上次排程之後」的異動時間：以排程記下的 <c>DataAsOf</c> 為基準加秒數，不用牆上時鐘。
+    /// WSL 的系統時鐘會回撥（筆電實測每 5 秒左右一次、每次約 8.6 秒），原本寫
+    /// <c>DateTime.UtcNow.AddSeconds(1)</c> 時，只要「先排程」與「造異動」之間碰上一次回撥，
+    /// 異動時間就早於 DataAsOf、排程被判定「未過時」——全量測試時偶發紅、單跑多半綠。
+    /// </summary>
+    private DateTime AfterLastRun(double seconds = 1)
+    {
+        var state = _context.ScheduleRunStates.AsNoTracking().SingleOrDefault(s => s.PlantId == PlantId);
+        return (state?.DataAsOf ?? DateTime.UtcNow).AddSeconds(seconds);
     }
 
     private Dispatch D(string woId) => _context.Dispatches.Single(d => d.WorkOrderId == woId);

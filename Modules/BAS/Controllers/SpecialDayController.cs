@@ -44,7 +44,7 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
         {
             if (!await _permissionService.CanRead(MenuKey)) return Forbid();
 
-            ViewBag.Year     = year ?? DateTime.Today.Year;
+            ViewBag.Year     = year ?? DateTimeSvc.GetLocalDate().Year;
             ViewBag.DayType  = dayType;
             ViewBag.Searched = searched;
             ViewBag.CurrentPageSize = pageSize ?? 20;
@@ -52,7 +52,7 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             ViewBag.ViewMode = viewMode ?? "list";  // list | calendar
             ViewBag.DateSort = string.IsNullOrEmpty(sortOrder) || sortOrder == "date_asc" ? "date_desc" : "date_asc";
             ViewBag.TypeSort = sortOrder == "type_asc" ? "type_desc" : "type_asc";
-            ViewBag.CurrentYear = year ?? DateTime.Today.Year;
+            ViewBag.CurrentYear = year ?? DateTimeSvc.GetLocalDate().Year;
 
             ViewBag.CanCreate = await _permissionService.CanCreate(MenuKey);
             ViewBag.CanUpdate = await _permissionService.CanUpdate(MenuKey);
@@ -62,7 +62,7 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             if (!searched) return View((PaginatedList<SpecialDay>?)null);
 
             var query = _context.SpecialDays.AsNoTracking()
-                .Where(s => s.Year == (year ?? DateTime.Today.Year));
+                .Where(s => s.Year == (year ?? DateTimeSvc.GetLocalDate().Year));
 
             if (!string.IsNullOrEmpty(dayType))
                 query = query.Where(s => s.DayType == dayType);
@@ -123,7 +123,7 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
         {
             if (!await _permissionService.CanCreate(MenuKey)) return Forbid();
             ViewBag.IsEdit = false;
-            var model = new SpecialDay { Year = DateTime.Today.Year };
+            var model = new SpecialDay { Year = DateTimeSvc.GetLocalDate().Year };
             if (IsAjax) return PartialView("_SpecialDayForm", model);
             return View("_SpecialDayForm", model);
         }

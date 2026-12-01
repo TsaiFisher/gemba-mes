@@ -195,6 +195,9 @@
   <data name="Mfg_WorkOrderNotFoundFmt" xml:space="preserve"><value>找不到工單 {0}</value></data>
   <data name="Mfg_WorkOrderNotCompletedFmt" xml:space="preserve"><value>工單 {0} 狀態為 {1}，非已完工，無法入庫。</value></data>
   <data name="Mfg_CompletedQtyZero" xml:space="preserve"><value>完工量為零，無法入庫。</value></data>
+  <data name="Mfg_BackflushShortageFmt" xml:space="preserve"><value>工單 {0} 的後沖用料不足，無法完工入庫。請補料或調撥到預設倉後再試：
+{1}</value></data>
+  <data name="Mfg_BackflushShortageLineFmt" xml:space="preserve"><value>・{0}（倉庫 {1}）：需扣 {2}，可用 {3} {4}</value></data>
   <data name="Mfg_BoxQtyRequired" xml:space="preserve"><value>分箱入庫的每箱數量必須大於零。</value></data>
   <data name="Mfg_BoxCountTooManyFmt" xml:space="preserve"><value>分箱數 {0} 超過上限 {1} 箱，請確認每箱數量。</value></data>
   <data name="Mfg_BoxLotTooLongFmt" xml:space="preserve"><value>箱批號「{0}」超過 50 字，請縮短批號前綴。</value></data>
@@ -298,6 +301,7 @@
   <data name="Mob_ForbiddenModule" xml:space="preserve"><value>您的角色未被授權存取此模組，請聯繫系統管理員</value></data>
   <data name="Mob_RecountSubmittedFmt" xml:space="preserve"><value>複盤已提交 {0}/{1} 筆</value></data>
   <data name="Mob_MachineUnavailableFmt" xml:space="preserve"><value>機台目前為「{0}」，不可開工。請先確認機台狀態或改用其他機台。</value></data>
+  <data name="Mob_MaterialShortageBlocked" xml:space="preserve"><value>物料未備齊，無法開工。請補料，或請主管在工單畫面執行「缺料放行」。</value></data>
   <data name="Mob_MachineStatusUpdatedFmt" xml:space="preserve"><value>機台狀態已更新為 {0}</value></data>
   <data name="Mob_PushTestBodyFmt" xml:space="preserve"><value>推播測試成功！時間：{0:HH:mm:ss}</value></data>
   <data name="Mob_PushTestSentFmt" xml:space="preserve"><value>已發送測試推播至 {0} 個裝置</value></data>
@@ -478,4 +482,12 @@
   <data name="Bas_ContainerPackRemarkFmt" xml:space="preserve"><value>裝箱：箱號 {0}（換新批號，數量與成本不變）</value></data>
   <data name="Bas_ContainerUnitDuplicateFmt" xml:space="preserve"><value>箱號 {0} 重複掃描。</value></data>
   <data name="Mfg_BoxUnitCountMismatchFmt" xml:space="preserve"><value>這次要分成 {0} 箱，但指定了 {1} 個箱號；請補齊或刪減後再入庫。</value></data>
+  <data name="Mfg_OperatorHasOpenSessionFmt" xml:space="preserve"><value>你在派工 {0} 還沒下工，請先下工再開工（這個工作中心未開放一人多機）。</value></data>
+  <data name="Push_SessionAutoClosedTitleFmt" xml:space="preserve"><value>{0} 有忘記下工的上工</value></data>
+  <data name="Push_SessionAutoClosedBodyFmt" xml:space="preserve"><value>系統已依收班時間自動結束 {0} 筆上工，請到「上工待確認」確認實際下工時間。</value></data>
+  <data name="Mfg_SessionNotFound" xml:space="preserve"><value>找不到這筆上工紀錄。</value></data>
+  <data name="Mfg_SessionNotPendingReview" xml:space="preserve"><value>這筆上工不是待確認狀態（可能已有人確認過），請重新整理。</value></data>
+  <data name="Mfg_SessionEndBeforeStart" xml:space="preserve"><value>實際下工時間必須晚於上工時間。</value></data>
+  <data name="Mfg_SessionEndInFuture" xml:space="preserve"><value>實際下工時間不能晚於現在。</value></data>
+  <data name="Mfg_SessionEndRequired" xml:space="preserve"><value>請填入實際下工時間。</value></data>
 </root>

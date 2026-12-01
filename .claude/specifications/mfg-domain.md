@@ -141,6 +141,11 @@ RoutingBom（工序用料）：
   ```
 
   > **三層 Fallback 優先序**：`RoutingBom.IssueMethod`（工序料件層，明確覆寫）→ `Product.DefaultIssueMethod`（品號預設）→ `PlantSetting.DefaultIssueMethod`（廠別預設，必填，不可空）。`WorkOrderMaterial` 建立時從此 Fallback 鏈快照 `IssueMethod`，後續邏輯讀 WorkOrderMaterial 不再回查主檔。
+  > ✅ **2026-11-19 三層接上**（`IssueMethodDefaults`）：工序用料 `RoutingBom.IssueMethod` → 品號 `Product.DefaultIssueMethod`
+  > （品號表單「生產設定」）→ 廠別參數 `mfg_default_issue_method`（已放回 `PlantParamCatalog`）→ Push。廠別層用既有的廠別參數覆寫機制，
+  > 不另建 `PlantSetting` 實體。⚠️ 委外工單的送外料刻意不套預設（委外工單不走完工入庫，後沖料會永遠不被扣）。
+  > 只影響之後 MRP 展開的工單；既有 `WorkOrderMaterial` 是快照，不回溯。
+  > （2026-11-18 曾更正為「中、下兩層未實作、參數是死參數」，該狀態到此結束。）
 
 **關鍵關聯說明**：
 - **ProductionBatch**：一個生產批對應一筆 MrpRunLine；一個生產批下有多張 WorkOrder（成品 + 各階半成品）
@@ -355,8 +360,13 @@ Inspected（已檢驗，QT_OK / QT_NG 確定）
 - **主管**＝角色在「手機模組權限」被授予「超量核准」：投產報工 `OverReportApprove`、倉儲作業 `OverReceiveApprove`。
   桌機報工（`DispatchController`）與委外收貨確認也看同一格。**不吃新作業鍵自動回補**（否則人人變主管），由管理者明確授予。
 - 廠內：桌機報工／完工、手機報工／完工並報工同一判定。派工 `QtyDone ≥ Quantity` 即結案，所以超量要在最後一次報工一起報；
-  完工量（最後工序 QtyDone）、完工入庫、後沖用料（`CalcBackflushQty` 依完工量比例）自然跟著多。
-  ⚠️ 領料額度（`RequestableQty`）仍以需求量為上限，未依容許率放寬——要放寬另案。
+  完工量（最後工序 QtyDone）、完工入庫、後沖用料（2026-11-19 起依工序實際投入，見 §17「Backflush 分支」）自然跟著多。
+  ~~⚠️ 領料額度（`RequestableQty`）仍以需求量為上限，未依容許率放寬——要放寬另案。~~
+  **2026-11-20 已放寬**：額度＝需求量 ×（1＋該用料工序工作中心的容許率）−淨已發−已申請未過帳。
+- **2026-11-20 工作中心覆寫**：`WorkCenter.OverReportTolerancePct`（null＝沿用廠別參數；明確 0＝比廠別更嚴），
+  報工判定與領料額度共用 `WorkCenterTolerance`。
+- **2026-11-20 結案前確認尾數**：派工報滿即結案、之後不能補報（結案後補報牽動已完成的入庫與成本快照，不開放）。
+  手機報工頁與桌機報工面板在「這次報工會讓派工達量」時先確認一次尾數。
 - 委外：在 `OutsourceReceiptService.ConfirmCoreAsync`（桌機確認、手機收料、簽核後確認的共同入口）判定，已確認／過帳收貨＋本張 vs 訂購量；
   不過即整張不確認。`NoPay` 時把本行加工單價改成「可計費量 × 合約單價 ÷ 實收量」，應付發票（實收量 × 單價）、成品入庫價值、上架一致；
   合約單價與計費量寫進明細備註。
@@ -448,19 +458,29 @@ Input: ID_PROD, QT_WO, ID_PLN, ID_BOR, DT_DLV
   2. 報合格/不良數量 → POST 建立 ProductionReport
      副作用：
        a. Dispatch.QtyDone += QT_OK
-       b. 若 Dispatch.QtyDone >= Dispatch.QtyTotal：Dispatch.Status = Closed
+       b. 若 Dispatch.QtyDone >= Dispatch.QtyTotal：Dispatch.Status = Closed，
+          並把這張派工上仍開著的上工一併下工（下工時間＝報工時刻，工時照實入帳；2026-11-23）
        c. 觸發 ETA 重算（後續所有後置派工）
 
 【下工】
   3. 結束上工 → PATCH ProductionSession（設 DT_DATA）
 ```
 
+報滿結案一併下工的理由：作業員報滿後常不再按下工，派工結案後手機待辦清單也看不到它。上工若一直開著，
+下一道工序開工會被一人多機守門（§16.3a）擋下、找不到可下工的派工，且與下一段上工重疊而切走人工時數，
+直到收班後的自動收斂（§16.3b）才停。桌機與手機的「報工」「完工並報工」四條路徑共用
+`IProductionCostAccrualService.CloseOpenSessionsAsync`。
+
+報工、完工遇並發衝突（2026-11-23）：桌機與手機都在伺服器端自動重試，最多 3 次——清掉這次的變更、重新讀取，
+**重新判定數量上限與狀態**後再存（等同使用者重按一次）；仍衝突才回「資料已被其他人修改」。常見對象是報工後約 2 秒
+的 ETA 背景重算（寫回派工預計完成時間）與生產線多人同時報工。工單完工事件在存檔成功後才發佈。
+
 ### 5.4 完工入庫
 
 當 WorkOrder 的所有 Dispatch 都 Closed：
 - WorkOrder.Status = Completed
 - 觸發 INV 模組：建立 InventoryMovement（直接入庫到指定倉庫）
-  > 入庫數量 = `Σ Dispatch.QtyDone`（`QtyDone` 只累計 `QtyOk`，廢品已在報工時排除，無需再扣）；詳見 §17.2.3 與 `MobileMfgController.ReportCreate`。
+  > 入庫數量 = `Σ Dispatch.QtyDone`（`QtyDone` 只累計 `QtyOk`，廢品已在報工時排除，無需再扣）；詳見 §17.2.3 與 `MobileMfgController.CreateReport`（`POST api/mobile/reports`）。
   > FQC 閘口已實作（Phase G-H）：`InspectionSpec.RequiresFQC = true` 時，`ProductionCompletionController` 會驗證是否存在已通過的 FQC InspectionOrder，否則拒絕入庫。
 - 若 ParentWorkOrderId 有值，則此批料變成上階 WorkOrder 的 input
   > ⚠️ **P3**：子工單完工如何觸發上階工單計算可用量，待 Phase C 確認觸發機制（事件 vs 輪詢）。
@@ -1153,8 +1173,8 @@ public enum OutsourceDemandType { WholeProduct, Operation }
 
 | 項目 | 內容 |
 |------|------|
-| **EF Core 基礎** | `dotnet ef migrations add MFG_Init`；確保所有 MFG Entity 包含 `[Timestamp] byte[] RowVersion` 欄位（§ 6 並發控制） |
-| **測試框架** | `xUnit` + `FluentAssertions` + `Testcontainers.PostgreSql` 建立；`dotnet test` 可獨立執行 |
+| **EF Core 基礎** | `dotnet ef migrations add MFG_Init`；並發控制一律用 PostgreSQL `xmin`（`UseXminAsConcurrencyToken`，§ 6）。⚠️ 本行原寫「`[Timestamp] byte[] RowVersion`」：該欄位在 PostgreSQL 上不會遞增、樂觀鎖無效，見 ord-module.md §13 |
+| **測試框架** | `xUnit` + `Moq` + EF Core InMemory（`SmartFactory.MES.Tests`）；真 PostgreSQL 整合測試用 `Microsoft.AspNetCore.Mvc.Testing`（`SmartFactory.MES.IntegrationTests`，連本機／CI 的 PostgreSQL，**未採用** FluentAssertions／Testcontainers）（2026-11-18 對照程式更正）；`dotnet test` 可獨立執行 |
 | **API 文件** | § 8 API 端點寫成 Swagger/OpenAPI 定義，供 PWA 並行開發 |
 | **CI 整備** | 確保 `dotnet test` 在 CI pipeline 中可執行 |
 
@@ -1165,12 +1185,12 @@ public enum OutsourceDemandType { WholeProduct, Operation }
 **交付物**
 - Entity：`Routing`、`RoutingOperation`（含 `UomCode` 欄位 — **本次新增，用於物料發料單位**）、`WorkCenter`、`WorkCalendar`、`Machine`
 - Controller + View：新增/修改/刪除 CRUD 畫面
-- 服務：`WorkCalendar.GetWorkHours(machineId, date)`（三層查詢邏輯 — § 4.1）
+- 服務：`IWorkCalendarService.GetWorkHoursAsync(machineCode, workCenterId, plantId, date)`（三層查詢邏輯 — § 4.1；原寫 `WorkCalendar.GetWorkHours(machineId, date)`（2026-11-18 對照程式更正））
 
 **驗收標準**
 - Migration 執行成功；DB 新表出現
 - `RoutingOperation.UomCode` 欄位存在，CRUD 畫面可新增/修改/刪除工序並設定發料單位
-- `WorkCalendar.GetWorkHours` 單元測試通過（機台特殊工時 > 工作中心預設 > 全廠預設；查無設定時回傳 0）
+- `IWorkCalendarService.GetWorkHoursAsync` 單元測試通過（機台特殊工時 > 工作中心預設 > 全廠預設；查無設定時回傳 0）
 - 整合測試通過（新增 3 層日曆後查詢結果正確）
 
 ---
@@ -1472,7 +1492,7 @@ PlannedDowntime
 | `PmIntervalShots` | 保養間隔打次（未來擴充用，目前可為 null）|
 
 **MFG 使用規則**：
-- Setup 回報（`ProductionSetup`）時記錄 `ToolingId`（使用哪個模具或夾治具）
+- Setup 回報（`ProductionSetup`）時記錄 `ToolingCode`（使用哪個模具或夾治具；原寫 `ToolingId`（2026-11-18 對照程式更正））
 - 生產報工（`ProductionReport`）時，`QtyOk` + `QtyNg` 為**實際產品數量**（不乘穴數，作業員如實回報看到的數量）
 - 模數（打次）回寫：`ShotCount = (QtyOk + QtyNg) / CavityCount`，寫入 `Tooling.AccumulatedShots`，作為後續保養門檻判斷依據
 - 第一階段：只做回報（記錄累計打次），不做管控
@@ -1805,6 +1825,37 @@ ActualMaterialCost = INV 模組回傳的實際發料成本總計
 （依 InventoryMovement 的出庫紀錄計算，由 INV 模組負責回寫）
 ```
 
+### 16.3a 一人多機的人工時數切分（2026-11-20）
+
+同一作業員同時在多張派工上工（CNC、沖壓、射出常見一人顧 3～5 台）時，人工不可每段各記滿：
+原本一人顧 4 台 4 小時會記成 16 小時的人工成本。
+
+- **規則**：同一作業員同一刻開著 n 段上工，那一刻每段分 1/n（`LaborTimeAllocator`）。下工當下即可算出最終值
+  （還開著的段必然涵蓋到現在）；不論誰先下工，各段加總＝在場時間。
+- 分攤後的時數存 `ProductionSession.LaborHours`（舊紀錄 null＝沿用原始時數）。平時入帳
+  （`ProductionCostAccrualService`）與月底實際費率重估（`ActualRateReestimationService`）共讀這一欄。
+- **製造費用不切**：各台機台確實在運轉，照各自時數計。生產線製費依運轉時間窗（不隨人數疊加），
+  月底重估同樣取同派工上工區間的聯集（原本逐人加總，與平時入帳不一致，同日修正）。
+- 上工起訖事後被修正（§16.3b 的主管確認）時，`ReallocateOperatorLaborAsync` 把該作業員在新舊範圍內的
+  上工全部重算、差額記回各工單。
+- **開關**：`WorkCenter.AllowMultiMachineTending`（預設 false）。作業員另有未下工的上工時，本派工與那些上工的
+  工作中心都允許才能開工，任一方不允許即擋下並說出是哪張派工（`OperatorConcurrencyGuard`，手機與桌機共用；
+  手機 409 `OPERATOR_SESSION_OPEN`）。預設不允許也在「A 台忘記下工就去 B 台開工」的當下攔住。
+
+### 16.3b 忘記下工的上工自動收斂（2026-11-20）
+
+- **推定下工**＝上工所屬班別的收班時間：工作中心的 `ShiftGroupCode`（沒有就用廠別預設群組）當天
+  `ShiftGroupDay.WorkEnd`＋`DailyOvertimeHours`；跨午夜班（WorkEnd < WorkStart）收在隔天；提早最多 4 小時打卡仍算該班；
+  先看前一天的跨午夜班。找不到班（沒設班別、班外上工）＝上工時刻＋廠別參數 `mfg_session_assumed_shift_hours`（預設 8）。
+- **收斂**：背景排程每小時一次（`SessionAutoCloseBackgroundService`）。推定下工＋`mfg_session_auto_close_grace_hours`
+  （預設 2；設 0＝停用）後仍 Open 的上工，以推定時間關閉為 `ProductionSessionStatus.AutoClosed`、記 `AutoClosedAt`、
+  成本照推定時間入帳，並推播給 `MFG_ALERT_ROLE` 角色（與 T-1 準備提醒相同；每筆只會轉換一次，推播不重複）。
+- **確認**：畫面「上工待確認」（`SessionReviewController`，MenuKey `SessionReview`）。填實際下工時間（預設推定時間；
+  須晚於上工、不晚於現在）與說明 → 轉 Closed，記 `ReviewedAt/By/Remark`。時間改了則補差額：一般機台製費＝時數差額 ×
+  機台費率、生產線＝同派工上工區間聯集的差額 × 費率；人工依 §16.3a 重新分攤。
+- 待確認期間：成本已計入（推定值）；**生產效率報表與等候時間建議值整張派工不採用**（推定時間不精確，只拿掉那一段又會讓
+  派工時間變短）；OEE 原本只算 Closed，自然排除。
+
 ### 16.4 成本查詢與差異分析（不需額外 Entity，查詢即可）
 
 完工後可直接從 `WorkOrder` 計算：
@@ -1835,17 +1886,27 @@ ActualMaterialCost = INV 模組回傳的實際發料成本總計
 重工（`WorkOrder.IsRework = true`）產生的成本需獨立追蹤，作為**品質異常成本**納入報表：
 
 ```
-重工成本（廠內）= ActualMaterialCost + ActualLaborCost + ActualOverheadCost
-重工成本（委外）= ActualMaterialCost（不良品帳面值）+ OutsourcingCost（委外加工費，來自 OPO.LineAmount）
+重工工單實際總成本（廠內）= ActualMaterialCost + ActualLaborCost + ActualOverheadCost
+重工工單實際總成本（委外）= ActualMaterialCost（不良品帳面值）+ OutsourcingCost（委外加工費，來自 OPO.LineAmount）
+重工損失（廠內，入 5250）  = 實際總成本 − 回存值（發進來的不良品原值，不超過實際總成本）
 ```
+
+> ⚠️ **總成本不等於損失**（2026-11-19 對照程式更正）：本節原本把「重工成本＝全部 Actual*」直接當成重工損失，
+> 與下方 2026-10-16 的入帳裁決（原值回庫、只有增量轉 5250）矛盾——照舊寫法做報表，會把回存的不良品原值也算成損失。
+> 現行以 `WorkOrderActualCost.ReworkLoss` 為準。
+> 範圍說明：重工工單中**有工序委外**時，加工費累計到 `ActualOutsourceCost`，完工時一併計入總成本、照上式算損失——**已涵蓋**。
+> ✅ **委外重工（整品委外的重工工單）2026-11-19 補齊**：委外收貨明細的來源工單為重工工單時，過帳單價用 0
+> （存貨只認結算併回的在外原料＝送出去的不良品原值），加工費另借 5250／貸 2152（`OutsourceReworkCosting`，
+> 簡化模式確認與完整模式上架兩個過帳點）。PUR Phase F 委外重工單的扣款與加工費金額**不入帳**——應付以 ERP 為準，
+> 只作 ERP 參考；委外重工單送出／收回改為須有實物單據（見 `pur-domain.md` §4.2）。
 
 **成本分類**（用於報表異常分析維度）：
 
 | 分類 | 識別條件 | 成本欄位 | 報表標籤 |
 |------|---------|---------|---------|
 | 正常生產成本 | `IsRework = false` | Standard* / Actual* | 生產成本 |
-| 廠內重工損失 | `IsRework = true, IsOutsource = false` | Actual* | 重工損失（廠內）|
-| 委外重工損失 | `IsRework = true, IsOutsource = true` | ActualMaterial + OutsourcingCost | 重工損失（委外）|
+| 廠內重工損失 | `IsRework = true, IsOutsource = false` | `WorkOrderActualCost.ReworkLoss`（＝Actual* 合計 − 回存值） | 重工損失（廠內）|
+| 委外重工成本 | `IsRework = true, IsOutsource = true` | ActualMaterial + OutsourcingCost（**總成本，非損失**；工序委外已含在廠內損失計算，Phase F 委外重工單見上方 🔲） | 重工成本（委外）|
 
 **成本分析報表需求（Phase J）**：
 
@@ -1874,7 +1935,12 @@ ActualMaterialCost = INV 模組回傳的實際發料成本總計
 
 ### 16.5 與財務模組的銜接預留
 
-**MFG 模組**目前不自行產生財務傳票，但預留以下資料供未來對接：
+> ⚠️ **2026-11-19 對照程式更正**：本節原文寫「MFG 不自行產生財務傳票」，已不成立——
+> 工單完工（`ProductionCompletionService`）會入帳：人工／製費吸收貸 5110／5120、重工損失借 5250（§16.4b），
+> 期末實際費率重估差額入 5130。仍成立的是下方引言：**生產領料與繳庫**（`typeCategory` 為 Production／Outsource 的庫存異動）不入帳。
+> 下表保留作為成本資料來源對照。
+
+**MFG 模組**的成本資料來源（原標題「預留以下資料供未來對接」）：
 
 > ⚠️ **「不產生傳票」只限 MFG，不是整個系統。** 系統確實有 GL 過帳
 > （`Modules/INV/Services/InventoryPostingService.BuildJournalLines` 是全站帳務語意的單點，
@@ -1893,7 +1959,7 @@ ActualMaterialCost = INV 模組回傳的實際發料成本總計
 | 委外加工費 | OPO.LineAmount（委外採購單金額）| OutsourcePurchaseOrderLine |
 | 標準成本差異（月結）| Σ (Actual* - Standard*) 依工作中心彙總 | WorkOrder group by WorkCenter |
 
-> **財務傳票**（借：在製品 / 貸：原料庫存 等）屬財務模組範疇，MFG 只負責提供上表資料，不產生傳票。
+> ~~**財務傳票**（借：在製品 / 貸：原料庫存 等）屬財務模組範疇，MFG 只負責提供上表資料，不產生傳票。~~（已不成立，見本節開頭更正）
 
 ### 16.6 成本模組切片建議
 
@@ -2043,11 +2109,30 @@ Pull 分支（Category: InternalRequisition）
   可設系統參數跳過核准（Pending 直接進 Picking）
 
 Backflush 分支（不建 MaterialSlip，WO 完工時系統直接建 InventoryMovement）
-  WO 完工（或每次報工，依 BackflushTiming）：
-    ActualIssued = WorkOrderMaterial.Qty × (QtyDone / WO.Quantity)
-    直接建 InventoryMovement(MATERL_ISSUE，ActualIssued)
+  WO 完工（每次報工分次沖尚未實作，見下方第二期）：
+    ActualIssued = RequiredQty ÷ 該工序計畫投入（派工量合計）× 該工序實際投入（派工合格量＋報工不良量）
+                   （該工序無投入紀錄時退回 RequiredQty × QtyDone ÷ WO.Quantity）
+    在預設倉內分配：預設儲位優先 → 批號先到期先出 → 入庫先後；任一料不足 → 擋下完工、一次列出全部缺料
+    直接建 InventoryMovement（IO，DocNo＝工單號-BF，逐儲位／批號一行）
     差異 = ActualIssued − Qty → WorkOrder.MaterialVarianceCost
 ```
+
+**後沖第一期（2026-11-19 實作，使用者裁決：缺料擋完工並列清單、報廢用料一併扣）**——`BackflushPlanner`：
+- **扣料量含不良品**：原本依最後一道工序合格量，前段報廢與不良品用掉的料一直留在帳上（庫存高估）。
+  需求量已含計畫損耗、計畫投入已除累積良率，照計畫生產時結果與原本相同，不重複算損耗。
+- **分配到儲位／批號**：原本只從一個預設儲位、以空白批號扣——有批號管理的料**必然**完工失敗；
+  該儲位不夠也失敗且只報第一筆。實際扣了哪些批號記在 StockMovement，可追溯。
+- **缺料提早看到**：開工備齊判定、投產硬料閘、料況報表都納入後沖料（原本一律視為備齊）。
+- **稽核同一算式**：`AuditBackflushConsumptionAsync` 改呼叫 `BackflushPlanner.ConsumptionAsync`
+  （兩份公式會互相把對方判成異常、擋關帳），並換算成庫存單位比對。
+
+**第二期（每次報工時扣，`BackflushTiming.PerReport`）——2026-11-19 裁決不做**：使用者確認工單大多當週或當月完工，
+跨月在製品很少，報工即扣的效益（期末在製品與即時庫存）不足以抵銷改動範圍（報工兩入口、完工扣差額、期末 WIP 快照）。
+`PerReport` 維持現狀：列舉保留、實際同完工時一次扣（總量相同，帳一定對）。
+**重新評估的時機**：跨月完工的工單變多、或月底在製品金額開始重要時。
+**第三期（2026-11-19 已實作）發料方式預設層級**：`Product.DefaultIssueMethod`（migration `BAS_ProductDefaultIssueMethod`）＋
+廠別參數 `mfg_default_issue_method` 放回目錄，`IssueMethodDefaults` 接上 MRP fallback（見 §3「核心 Entity 與關聯」的三層 Fallback 說明）。
+順帶補上品號表單的「最小批量／批量倍數」欄位（§23.5 批量政策原本畫面無處可設、編輯也不寫回）。
 
 > ⚠️ Backflush 適用條件：BOM 精度高（ScrapRate 穩定）、物料單價低、生產週期短。若 BOM 有臨時調整，須手動補建退料單校正差異。
 
@@ -2356,8 +2441,8 @@ public int QtyRejected { get; set; }         // 不良量（GoodsReceipt 過帳�
 |------|-----|------|
 | `MachineId` | null | 委外無具體機台 |
 | `IsOutsource` | true | 複製自 WorkOrder.IsOutsource |
-| `OutsourcePlannedStartAt` | DateTime? | 委外預計開始日 |
-| `OutsourcePlannedEndAt` | DateTime? | 委外預計完成日 |
+| `PlannedStartDate` | DateTime? | 委外預計開始日（與一般派工共用欄位，未另設 `OutsourcePlannedStartAt`（2026-11-18 對照程式更正）） |
+| `PlannedEndDate` | DateTime? | 委外預計完成日（同上；工單層另有 `WorkOrder.OutsourceExpectedDeliveryDate`） |
 
 ### 19.3 委外流程：從 MRP 展開到完工入庫
 
@@ -2790,7 +2875,8 @@ Fstock(productCode, D) =
    - **為何要加回**：MRP 展開時已用 `ReservationSourceType.WorkOrderMaterial` 為該工單鎖住在手庫存，這筆預留同時被廠級自由量扣掉；不加回會使「MRP 鎖料越成功、工單越被自己的預留判為缺料」，重跑 MRP 後全數工單顯示缺料。與 §24.2 net-at-release 的「可用＝本單預留＋自由量」同一原則（§24.3 硬料閘同步套用）。
    - **儲位級可用量延後**（現無儲位級查詢 API，與 §21.4 同源）。
 2. **下階半成品**：若 `WorkOrderMaterial.ChildWorkOrderId` 有值（自製半成品）→ 確認該子工單 `Status == Completed`（用既有欄位，較原案「CD_MRP=M」精確）。
-3. Backflush 料（`IssueMethod == Backflush`）：不在開工前硬性要求（完工才沖），列為 Ready 不擋。
+3. ~~Backflush 料：不在開工前硬性要求（完工才沖），列為 Ready 不擋。~~ **2026-11-19 起與一般料同口徑**（廠內可用＋本工單預留）：
+   原本缺料要到完工入庫失敗才知道。§24.3 投產硬料閘、工單料況報表同步納入。
 
 回傳 per-material 狀態清單 + 整體 `MaterialReadinessStatus`（任一缺即 `Shortage`），並寫回 `WorkOrder.MaterialReadinessStatus`。
 
@@ -2807,9 +2893,24 @@ Fstock(productCode, D) =
 |---|---|
 | `None` | 不檢查 |
 | `Warning`（**預設**）| `Shortage` 時回傳 warning，前端確認後仍可繼續 |
-| `Block` | `Shortage` 時阻擋（HTTP 400），需主管填 `ByPassReason` 覆寫 |
+| `Block` | `Shortage` 時阻擋（桌機回 `JsonFail`、手機回 `MATERIAL_SHORTAGE`）。工單已由主管**缺料放行**者改為警示放行（見下方） |
 
 > 預設 `Warning` 確保導入不破壞現有開工流程；要 `Block` 由各廠自行調參。
+
+**判定共用 `MaterialGate.CheckStartAsync`（2026-11-19）**：桌機 `DispatchController.StartSession` 與手機 `MobileMfgController.StartSession`
+同一份判定，只在首次開工（派工尚未 `InProgress`）檢查。⚠️ 在此之前**手機上工完全不檢查物料**——廠別設 `Block`，作業員改用手機照樣開工。
+
+**缺料放行（2026-11-19 實作，取代原規劃的開工當下 `ByPassReason`）**：
+- 欄位：`WorkOrder.MaterialGateOverrideReason`（200）／`MaterialGateOverrideBy`（使用者 Id）／`MaterialGateOverrideAt`（UTC），migration `MFG_WorkOrderMaterialGateOverride`。
+- 入口：工單明細「缺料放行」（`WorkOrderController.OverrideMaterialGate`，原因必填）／「撤銷缺料放行」（`RevokeMaterialGateOverride`）。
+  需對工單有 `CanUpdate`——作業員只有派工更新權、工單唯讀，故「主管」不需另立權限；工單須為 `Released`／`InProgress`。
+- **為什麼記在工單、不在開工當下**：現場多半是作業員用自己的手機上工，開工當下覆寫等於要主管在作業員的手機上登入。
+  記在工單只有一個授權點、有放行人與時間可查，手機不需新權限。
+- 效果只在 `Block` 下有意義（`Warning`／`None` 本來就放行）；放行時開工警示改為 `DispatchMaterialShortageOverridden`。
+- 同批補：`WorkOrderController.CheckReadiness` 原本沒有任何權限檢查（會寫回 `MaterialReadinessStatus`），改要求 `CanRead`。
+- **開工判定唯讀**：閘口改用 `IWorkOrderMaterialReadinessService.EvaluateAsync`（不寫回、不存檔）；寫回 `MaterialReadinessStatus` 只剩工單畫面「確認物料備齊」（`CheckAsync`）。
+  原本桌機開工會順便寫回並 `SaveChanges`——在手機的併發重試迴圈裡會多存一次，也會把同一個 context 裡尚未完成的變更提早送出。
+  手機端以 controller 自己的 `_db` 建備齊服務判定（從 `RequestServices` 取的服務帶另一個 context，廠別過濾不一定相同）。
 
 ---
 
@@ -2918,7 +3019,7 @@ public class OutsourceQuotation  // DocType: OQ；全域主檔（不實作 IPlan
    - 否則 → 不排，列入未排清單（§7.4）並提示催料。
 
    「實際生產比 MRP 預估提早」情境自動涵蓋：開工日提前 → 到貨日比對不過 → 擋下或示警。
-3. **發料時**實際扣帳（現行 posting）並沖銷預留（`ReleaseLineAsync`，§21.1）。
+3. **發料時**實際扣帳（現行 posting）並沖銷預留（`IInventoryReservationService.ConsumeForWorkOrderAsync`，由 `MaterialSlipService` 呼叫，§21.1；原寫 `ReleaseLineAsync`（2026-11-18 對照程式更正））。
 
 **兩層閘口分工**：本節為計畫層（排程）、§21.5 `MFG_MATERIAL_GATE` 為執行層（開工），互不取代。
 
@@ -2972,7 +3073,9 @@ public class OutsourceQuotation  // DocType: OQ；全域主檔（不實作 IPlan
 - **餘量歸屬**：（批量 − 淨需求）完工入庫後為自由庫存，下次 MRP 展開經 Fstock（§21.3）自然抵扣。
 - **切換語意**：參數變更只影響之後的展開；已 Executed 的 MrpRun 不受影響；ReRun 依當下參數。
 - **UI**：Product 維護表單加兩欄位（數量欄位依 UOM 小數規範）；系統參數維護加 key（雙語 resx）。
-- **實作時機**：與 §21 待補項（IO/PO dirty flag、Index badge）同批，列入 MRP 可靠性補強。
+- **實作狀態**：✅ 已實作（`MrpEngine` 讀 `mfg_lot_policy`，`MinMultiple` 依 `Product.MinLotSize`／`LotMultiple` round-up）。
+  ⚠️ 但 `MinLotSize`／`LotMultiple` 到 2026-11-19 才有畫面可設（品號表單「生產設定」）；之前控制器有綁定卻沒有欄位、編輯也不寫回，政策實際上無法啟用。
+  原文「與 §21 待補項（IO/PO dirty flag、Index badge）同批」已過時——§21.6 三個觸發點與 Index badge 均已實作（2026-11-19 對照程式更正）。
 
 ### 23.6 替代料（定案：本階段不做）
 
@@ -3191,6 +3294,8 @@ BOM 缺料一律依 23.1（排程層）與 §21.5（開工層）閘口處理；�
   ——因為簡化模式仍保留開工動作（見 25.7）。§25.3-② 跳掉的硬料閘正是由它接手。
 
 **FPI 閘口（定：仍然尊重）**
+> ✅ **已解除（2026-11-18 註記）**：下列缺口與待實作已於 2026-07-27 由 §26.2 收口（`FpiGateService`，Web／Mobile 共用；`DispatchController` 備料完成與開工皆經閘口判定）。以下為當時敘述。
+
 【現況缺口】FPI 閘口目前是**手機端專屬**：`MobileMfgController.SetupDone` 依工序 `RequiresFpi`
 把派工設為 `PendingFPI`、`StartSession` 擋 `PendingFPI`、FPI 量測 Pass 後放行為 `ReadyToStart`；
 而 Web 版 `DispatchController.SetupDone` 直接設 `ReadyToStart`、**不看 `RequiresFpi`**，
@@ -3263,16 +3368,16 @@ MRP 的合併採購／合併生產效益消失，請購單會變得零碎，`mfg
 2. Push 料**並非沒有發料流程**：投產核准時 `CreatePushMaterialSlips` 會彙整
    `IssueMethod=Push` 的用料自動產生一張 **MaterialSlip(Draft，Category=InternalIssue)**，
    由現場確認過帳後扣庫存。
-3. 系統參數 `mfg_default_issue_method`（廠別預設發料方式）**已宣告但全庫沒有任何程式讀取**（死參數）。
+3. ~~系統參數 `mfg_default_issue_method`（廠別預設發料方式）**已宣告但全庫沒有任何程式讀取**（死參數）。~~ 2026-11-19 已接上（見 §3「核心 Entity 與關聯」的三層 Fallback 說明）。
 
 【定案：預設維持 Push，不強制改 Backflush】理由是「不影響原本的作業流程」優先於「少一張單」：
 只要 `AutoReleaseAsync` 保留 25.3-⑥ 的 `CreatePushMaterialSlips`，
 簡化模式的料帳路徑與完整流程**完全相同**，領料單照樣自動產生、照樣人工確認過帳。
 這是資料正確性最穩妥的選擇。
 
-【可選加強，須另行決策】若導入者連領料單都不想做，才切到 Backflush：
-- 把 `mfg_default_issue_method` 死參數接上（BOM 未指定 → 讀廠別預設 → 再 fallback Push），
-  導入時設為 `Backflush`。
+【可選：導入者連領料單都不想做，才切到 Backflush】
+- 把廠別參數 `mfg_default_issue_method` 設為 `Backflush`（2026-11-19 已接上：工序用料未指定 → 品號預設 → 廠別預設 → Push），
+  或在個別品號設預設發料方式。
 - 後沖時機沿用 `BackflushTiming.AtCompletion`，完工彙總時由 `ProductionCompletionService` 以
   `PostDocSimplifiedAsync`（TypeCode `IO` 生產領料）過帳。
 - **代價**：材料成本認列時點由「發料時」延到「完工時」，在製品（WIP）期間帳上看不到材料已投入；
@@ -3470,8 +3575,7 @@ MRP 的合併採購／合併生產效益消失，請購單會變得零碎，`mfg
    實際內容移到 ProjectZ 自有 partial → 漂移永久收斂為一行。
    與 `_DocDetailsUrls.cshtml` 的既有模式一致。
 
-⑥ **`mfg_default_issue_method` 為死參數**（建議清理或接上）
-   已宣告但全庫無任何讀取點。要嘛接上（25.6 可選項），要嘛移除常數避免誤導。
+⑥ ~~**`mfg_default_issue_method` 為死參數**（建議清理或接上）~~ ✅ 2026-11-19 接上：MRP 建工單用料依「工序用料 → 品號 → 本參數 → Push」。
 
 ⑦ **`MrpRunController.Edit` 內含業務 orchestration**（Phase 3 前置）
    交易包覆 + `RunAsync` + `CreatePurchaseRequestFromDemandsAsync` 寫在 controller，

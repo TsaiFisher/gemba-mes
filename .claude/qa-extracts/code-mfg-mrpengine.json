@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/MFG/Services/MrpEngine.cs",
-  "sourceHash": "64ab9213b6cf7c10b6f0adbcd8786d4af3baebf7851ee41fa43564fd695f9851",
+  "sourceHash": "8abf3fbe1b6527aad8e1b7ecccbfffb69b577384422e36c40e50fd5b64b7f46c",
   "entries": [
     {
       "slug": "code-mfg-mrpengine-012191ac",
@@ -70,17 +70,17 @@
       "slug": "code-mfg-mrpengine-97ac8c7c",
       "lang": "zh",
       "headingPath": "生產製造 › 請購單殘留：重跑會重建工單，但既有請購單不會被自動收斂",
-      "text": "請購單殘留的工單重建與收斂規則｜系統在重新執行時，會重建工單，但已存在的請購單不會自動被納入計算。",
+      "text": "請購單殘留的工單重建與收斂規則｜系統在執行重跑時，會重新建立工單，但已存在的請購單不會被自動收斂。",
       "approved": true,
-      "sourceSectionHash": "7f4516e21fc6fc799e747107e90d4b69fa2074e9efbad23d0bbc883f461d4a36"
+      "sourceSectionHash": "1628fd4273f80c342ba8a0b7b2209b8dce9ad234acedb090cccee274c2fc03ee"
     },
     {
       "slug": "code-mfg-mrpengine-6f29379f",
       "lang": "zh",
       "headingPath": "生產製造 › 為廠別本地時間",
-      "text": "時間判斷依據為廠別本地時間｜系統記錄的日期會以該工廠所在地的時間為準，但為了資料一致性考量，所有儲存到系統中的時間都會轉換成協調世界時（UTC）格式。",
+      "text": "時間判斷使用廠別本地時間｜系統在處理日期和時間的比較時，會以該工廠所在地的本地時間作為參考點。",
       "approved": true,
-      "sourceSectionHash": "6d19e97db553f6d22c5b253492b17a85e0fb06ef5bc8348f471153052ff198d3"
+      "sourceSectionHash": "4e1fe80228236293b4a1eff0253c522b68e9730037cdac16f67b1f5a30971309"
     },
     {
       "slug": "code-mfg-mrpengine-e0734303",
@@ -121,6 +121,14 @@
       "text": "排程計算依據與預設值｜系統在倒推工序計畫的開工和完工日時，會優先使用工作日曆來計算。如果廠別沒有設定日曆或無法取得服務，則會退回以 24 小時/天的粗估方式進行計算，此時所有工序都會共用單一的日期作為參考。",
       "approved": true,
       "sourceSectionHash": "4fd9bb289a5d248128cda52e4a7e9ef955e28f77af211ffe90aacacc35477f6c"
+    },
+    {
+      "slug": "code-mfg-mrpengine-0d976bcd",
+      "lang": "zh",
+      "headingPath": "生產製造 › 委外工單送外料刻意不套預設層級：委外工單不走完工入庫",
+      "text": "委外工單的送外料不套用預設發料方式｜委外工單的送外料不套用品號或廠別的預設發料方式，一律以委外發料單送出；委外工單不走完工入庫，後沖料不會被扣。",
+      "approved": true,
+      "sourceSectionHash": "915aefaa5f124a72192067fb5c55a44c25f9842227934747843fcf74aaca9f99"
     },
     {
       "slug": "code-mfg-mrpengine-47842ae4",
@@ -206,9 +214,9 @@
       "slug": "code-mfg-mrpengine-101b9300",
       "lang": "zh",
       "headingPath": "生產製造 › 依淨需求原量生產",
-      "text": "批量政策決定生產數量規則｜系統會根據設定的批次政策來調整需要生產的總量，預設情況下是依照計算出來的淨需求原量進行生產。此外，實際產出的最小數量必須達到一個最低標準，並且這個數量必須是特定倍數的整數倍。",
+      "text": "批量政策決定生產數量｜預設（逐批）依淨需求原量生產；參數批量政策設為「最小量＋倍數」時，數量至少為品號的最小批量，並向上取到批量倍數的整數倍。",
       "approved": true,
-      "sourceSectionHash": "9b326af3c76d7db5ec90a4f8f7de5a720d70817b5dc3cf5a583f1e99ddbb80eb"
+      "sourceSectionHash": "51f79dc1d5726b0e7d9738f408a91810623e823e2e247ee24e910feaf8a3a83e"
     },
     {
       "slug": "code-mfg-mrpengine-aaca68d9",

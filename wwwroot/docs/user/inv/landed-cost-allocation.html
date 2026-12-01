@@ -99,6 +99,17 @@
         <tr><td><span lang="zh">簽核狀態</span><span lang="en">Approval</span></td><td><span lang="zh">線上簽核的進度</span><span lang="en">Online approval progress</span></td></tr>
       </tbody>
     </table>
+    <h3><span lang="zh">分攤明細欄位</span><span lang="en">Allocation line fields</span></h3>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">欄位</span><span lang="en">Field</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">進貨單號 / 品號 / 儲位</span><span lang="en">Goods receipt / Item / Location</span></td><td><span lang="zh">按「選入進貨明細」挑出要分攤的進貨行；一張分攤單可涵蓋多張進貨單</span><span lang="en">Picked with "Select receipt lines"; one allocation can cover several goods receipts</span></td></tr>
+        <tr><td><span lang="zh">收貨量 / 採購金額 / 重量</span><span lang="en">Receipt qty / Purchase amount / Weight</span></td><td><span lang="zh">三種分攤基準各自使用的數值，依表頭選定的基準取其一計算比例</span><span lang="en">The values used by the three allocation bases; the basis chosen on the header decides which one sets the proportions</span></td></tr>
+        <tr><td><span lang="zh">分攤前單價 / 分攤後新單價</span><span lang="en">Unit cost before / after</span></td><td><span lang="zh">確認前後的存貨單位成本，可用來核對這次分攤對單價的影響</span><span lang="en">Unit inventory cost before and after confirmation, for checking the effect of the allocation</span></td></tr>
+        <tr><td><span lang="zh">分攤費用</span><span lang="en">Allocated cost</span></td><td><span lang="zh">依基準攤到這一行的費用</span><span lang="en">Cost allocated to this line under the chosen basis</span></td></tr>
+        <tr><td><span lang="zh">資本化金額 / 費用化金額</span><span lang="en">Capitalized / Expensed cost</span></td><td><span lang="zh">確認時依「目前在庫量 ÷ 當初收貨量」拆分：還在庫的部分資本化，滾入存貨均價；已經出庫（領用、出貨）對應的部分無法再進存貨，改列費用（科目 5151 進料費用差異）。所以費用到得越晚、已出庫越多，費用化金額就越高</span><span lang="en">Split at confirmation by "quantity still on hand ÷ quantity received": the part still in stock is capitalized into the average inventory cost; the part matching quantities already issued or shipped can no longer go into inventory and is expensed (account 5151, landed cost variance). The later the cost arrives and the more has been issued, the larger the expensed amount</span></td></tr>
+      </tbody>
+    </table>
 
 <h2 id="related-screens"><i class="bi bi-link-45deg me-2 text-primary"></i><span lang="zh">相關畫面</span><span lang="en">Related screens</span></h2>
     <p><a href="../pur/goods-receipt.html"><span lang="zh">進貨單</span><span lang="en">Goods Receipt</span></a></p>

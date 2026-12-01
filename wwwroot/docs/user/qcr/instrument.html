@@ -47,7 +47,9 @@
     <h2 id="process"><i class="bi bi-list-check me-2 text-primary"></i><span lang="zh">作業流程</span><span lang="en">Process</span></h2>
     <h3><span lang="zh">校正管理</span><span lang="en">Calibration management</span></h3>
     <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">點「新增」建立儀器：編號、名稱、校正週期。</span><span lang="en">Click "Add" to create an instrument: number, name and calibration interval.</span></div></div>
-    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">每次校正完成後回寫校正日期，系統自動計算下次到期日。</span><span lang="en">Enter the calibration date each time one is done and the system works out the next due date.</span></div></div>
+    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">開啟儀器明細，在「序號列表」為每一台實體儀器新增序號，填入品牌、型號、保管人與部門等資料。校正以序號為單位管理。</span><span lang="en">Open the instrument and add a serial for each physical unit under "Serials", with brand, model, custodian, department and so on. Calibration is tracked per serial.</span></div></div>
+    <div class="step-row"><span class="step-badge">3</span><div><span lang="zh">某一台校正完成後，在該序號按「執行校正」（可附說明）：系統把上次校正日設為今天、下次校正日設為今天加上校正週期，狀態改回「使用中」，說明會附上日期記在備註。序號沒有自己的週期時沿用儀器的週期。</span><span lang="en">When a unit has been calibrated, click "Calibrate" on its serial (a note is optional): the system sets the last calibration date to today and the next one to today plus the cycle, sets the status back to In use, and adds the note with the date to the remarks. A serial without its own cycle uses the instrument's.</span></div></div>
+    <div class="alert alert-warning small"><span lang="zh">儀器明細的序號列表會標示校正期限：已逾期的整列標紅並加警示圖示，30 天內到期的日期標黃。但系統目前<strong>不會</strong>主動通知校正到期，也不會在檢驗時擋下逾期的儀器，請定期查看。</span><span lang="en">The serial list in the instrument details marks calibration due dates: overdue rows are shown in red with a warning icon, and dates due within 30 days are highlighted in yellow. The system does <strong>not</strong> currently send notifications when calibration is due, nor block overdue instruments during inspection, so check regularly.</span></div>
         <h2 id="field-reference"><i class="bi bi-table me-2 text-primary"></i><span lang="zh">欄位說明</span><span lang="en">Field reference</span></h2>
     <h3><span lang="zh">查詢條件</span><span lang="en">Query criteria</span></h3>
     <table class="table table-sm field-table border">
@@ -67,6 +69,20 @@
         <tr><td><span lang="zh">啟用</span><span lang="en">Active</span></td><td><span lang="zh">停用後不可在檢驗規範與檢驗作業中選用</span><span lang="en">Once inactive, it cannot be chosen in inspection specs or during inspection</span></td></tr>
         <tr><td><span lang="zh">序號數</span><span lang="en">Serial Count</span></td><td><span lang="zh">此儀器型號下已登錄的實體序號數量；校正紀錄以個別序號管理</span><span lang="en">Number of physical serial numbers registered under this instrument model; calibration records are kept per serial number</span></td></tr>
         <tr><td><span lang="zh">備註</span><span lang="en">Notes</span></td><td><span lang="zh">補充說明</span><span lang="en">Notes</span></td></tr>
+      </tbody>
+    </table>
+    <h3><span lang="zh">序號欄位</span><span lang="en">Serial fields</span></h3>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">欄位</span><span lang="en">Field</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">序號</span><span lang="en">Serial No.</span></td><td><span class="badge bg-danger"><span lang="zh">必填</span><span lang="en">Required</span></span> <span lang="zh">實體儀器的序號，屬於目前廠別</span><span lang="en">Serial number of the physical unit; belongs to the current plant</span></td></tr>
+        <tr><td><span lang="zh">狀態</span><span lang="en">Status</span></td><td><span lang="zh">使用中、校正中、借出、報廢。執行校正後自動改回「使用中」</span><span lang="en">In use, Under calibration, Loaned or Retired. Calibrating sets it back to In use</span></td></tr>
+        <tr><td><span lang="zh">部門 / 保管人</span><span lang="en">Department / Custodian</span></td><td><span lang="zh">負責保管這台儀器的部門與人員</span><span lang="en">Department and person responsible for the unit</span></td></tr>
+        <tr><td><span lang="zh">啟用日 / 停用日</span><span lang="en">Activation / Deactivation date</span></td><td><span lang="zh">開始使用與停止使用的日期，供紀錄</span><span lang="en">Dates the unit went into and out of service, for the record</span></td></tr>
+        <tr><td><span lang="zh">品牌 / 型號 / 規格</span><span lang="en">Brand / Model / Specification</span></td><td><span lang="zh">儀器本身的規格資料</span><span lang="en">Specification details of the unit</span></td></tr>
+        <tr><td><span lang="zh">精度 / 公差</span><span lang="en">Precision / Tolerance</span></td><td><span lang="zh">儀器的量測精度與允許公差，供判斷是否適用於某項檢驗</span><span lang="en">Measurement precision and allowed tolerance, for judging whether the unit suits a given inspection</span></td></tr>
+        <tr><td><span lang="zh">校正週期 / 校正方式</span><span lang="en">Calibration cycle / method</span></td><td><span lang="zh">這台專用的週期與方式；留空時沿用儀器設定</span><span lang="en">Cycle and method for this unit; when blank the instrument's settings apply</span></td></tr>
+        <tr><td><span lang="zh">上次校正日 / 下次校正日</span><span lang="en">Last / Next calibration date</span></td><td><span lang="zh">按「執行校正」時自動填入；也可手動修改</span><span lang="en">Filled in automatically by "Calibrate"; can also be edited by hand</span></td></tr>
       </tbody>
     </table>
 

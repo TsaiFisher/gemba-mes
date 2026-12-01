@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -41,7 +42,9 @@ public class ProductionLineMultiOperatorTests : TestBase
                 .Returns<string, object[]>((k, _) => new LocalizedString(k, k));
     }
 
-    private DispatchController NewController(string userId)
+    private DispatchController NewController(string userId) => NewController(userId, publisher: null);
+
+    private DispatchController NewController(string userId, IDomainEventPublisher? publisher)
     {
         var ctrl = new DispatchController(
             _mockLoc.Object,
@@ -62,6 +65,7 @@ public class ProductionLineMultiOperatorTests : TestBase
             {
                 s.AddSingleton(new Mock<IReportEtaNotifier>().Object);
                 s.AddSingleton(new Mock<IToolingShotService>().Object);
+                if (publisher != null) s.AddSingleton(publisher);
             });
         return ctrl;
     }
@@ -336,5 +340,253 @@ public class ProductionLineMultiOperatorTests : TestBase
         var expectedMax = (decimal)(after  - start1).TotalHours * 50m;
         Assert.InRange(wo!.ActualOverheadCost, expectedMin, expectedMax);
         Assert.True(wo.ActualOverheadCost < 150m);
+    }
+
+    // ── 報滿結案一併下工（2026-11-23）──────────────────────────────────────────
+
+    [Fact]
+    public async Task CloseOpenSessions_ProductionLine_BatchClose_OverheadChargedOnceForWindow()
+    {
+        // 同一批次關閉兩筆、中間不存檔：舊版製費判斷直接查資料庫，兩筆都以為對方還開著，製費永遠不結算
+        await SeedAsync(isProductionLine: true, laborRate: 100m, overheadRate: 50m);
+        _context.ProductionSessions.AddRange(
+            new ProductionSession
+            {
+                SessionId = "S1", DispatchId = "D001", WorkOrderId = "WO001", PlantId = PlantId,
+                Status = ProductionSessionStatus.Open, OperatorId = "U1",
+                StartAt = new DateTime(2026, 7, 15, 8, 0, 0, DateTimeKind.Utc),
+            },
+            new ProductionSession
+            {
+                SessionId = "S2", DispatchId = "D001", WorkOrderId = "WO001", PlantId = PlantId,
+                Status = ProductionSessionStatus.Open, OperatorId = "U2",
+                StartAt = new DateTime(2026, 7, 15, 9, 0, 0, DateTimeKind.Utc),
+            });
+        await _context.SaveChangesAsync();
+
+        var dispatch = (await _context.Dispatches.FindAsync("D001"))!;
+        var closed = await new ProductionCostAccrualService(_context)
+            .CloseOpenSessionsAsync(dispatch, new DateTime(2026, 7, 15, 11, 0, 0, DateTimeKind.Utc));
+        await _context.SaveChangesAsync();
+
+        Assert.Equal(2, closed);
+        Assert.All(_context.ProductionSessions.Where(s => s.DispatchId == "D001"),
+            s => Assert.Equal(ProductionSessionStatus.Closed, s.Status));
+        var wo = (await _context.WorkOrders.FindAsync("WO001"))!;
+        Assert.Equal(500m, wo.ActualLaborCost);     // U1 3hr＋U2 2hr，各 × 100
+        Assert.Equal(150m, wo.ActualOverheadCost);  // 08:00–11:00 時間窗 × 50，只算一次
+    }
+
+    [Fact]
+    public async Task CloseOpenSessions_SkipsSessionAlreadyClosedInMemory()
+    {
+        // 「完工並報工」路徑：呼叫端已先關掉自己那筆並入帳（尚未存檔），不可再關一次、重複入帳
+        await SeedAsync(isProductionLine: false, laborRate: 100m, overheadRate: 50m);
+        var own = new ProductionSession
+        {
+            SessionId = "S1", DispatchId = "D001", WorkOrderId = "WO001", PlantId = PlantId,
+            Status = ProductionSessionStatus.Open, OperatorId = "U1",
+            StartAt = new DateTime(2026, 7, 15, 8, 0, 0, DateTimeKind.Utc),
+        };
+        _context.ProductionSessions.Add(own);
+        await _context.SaveChangesAsync();
+
+        var svc = new ProductionCostAccrualService(_context);
+        own.EndAt  = new DateTime(2026, 7, 15, 10, 0, 0, DateTimeKind.Utc);
+        own.Status = ProductionSessionStatus.Closed;
+        await svc.AccrueOnSessionStopAsync(own);
+        var closed = await svc.CloseOpenSessionsAsync((await _context.Dispatches.FindAsync("D001"))!,
+            new DateTime(2026, 7, 15, 12, 0, 0, DateTimeKind.Utc));
+        await _context.SaveChangesAsync();
+
+        Assert.Equal(0, closed);
+        Assert.Equal(new DateTime(2026, 7, 15, 10, 0, 0, DateTimeKind.Utc), own.EndAt);
+        Assert.Equal(200m, (await _context.WorkOrders.FindAsync("WO001"))!.ActualLaborCost);
+    }
+
+    [Fact]
+    public async Task CreateReport_ReportsFull_DispatchClosed_OpenSessionClockedOut()
+    {
+        await SeedAsync(isProductionLine: false, laborRate: 100m, overheadRate: 50m);
+        var session = new ProductionSession
+        {
+            SessionId = "S1", DispatchId = "D001", WorkOrderId = "WO001", PlantId = PlantId,
+            Status = ProductionSessionStatus.Open, OperatorId = "U1",
+            StartAt = DateTime.UtcNow.AddHours(-2),
+        };
+        _context.ProductionSessions.Add(session);
+        await _context.SaveChangesAsync();
+
+        var r = await NewController("U1").CreateReport("D001", "S1", qtyOk: 10m, qtyNg: 0m, containerCode: null);
+        Assert.True(IsSuccess(Assert.IsType<JsonResult>(r)));
+
+        Assert.Equal(DispatchStatus.Closed, (await _context.Dispatches.FindAsync("D001"))!.Status);
+        var after = await _context.ProductionSessions.FindAsync("S1");
+        Assert.Equal(ProductionSessionStatus.Closed, after!.Status);
+        Assert.NotNull(after.EndAt);
+        Assert.True((await _context.WorkOrders.FindAsync("WO001"))!.ActualLaborCost > 0m);
+    }
+
+    [Fact]
+    public async Task CreateReport_PartialQty_SessionStaysOpen()
+    {
+        // 批次轉移：沒報滿時人還在線上，不可被下工
+        await SeedAsync(isProductionLine: false);
+        _context.ProductionSessions.Add(new ProductionSession
+        {
+            SessionId = "S1", DispatchId = "D001", WorkOrderId = "WO001", PlantId = PlantId,
+            Status = ProductionSessionStatus.Open, OperatorId = "U1", StartAt = DateTime.UtcNow.AddHours(-1),
+        });
+        await _context.SaveChangesAsync();
+
+        await NewController("U1").CreateReport("D001", "S1", qtyOk: 4m, qtyNg: 0m, containerCode: null);
+
+        Assert.Equal(ProductionSessionStatus.Open, (await _context.ProductionSessions.FindAsync("S1"))!.Status);
+    }
+
+    [Fact]
+    public async Task AfterReportFull_StopAndPlainComplete_AreTreatedAsDone()
+    {
+        // 報滿已一併下工；作業員照習慣再按下工／完工，不可變成「此上工已下工」錯誤
+        await SeedAsync(isProductionLine: false);
+        _context.ProductionSessions.Add(new ProductionSession
+        {
+            SessionId = "S1", DispatchId = "D001", WorkOrderId = "WO001", PlantId = PlantId,
+            Status = ProductionSessionStatus.Open, OperatorId = "U1", StartAt = DateTime.UtcNow.AddHours(-1),
+        });
+        await _context.SaveChangesAsync();
+        var ctrl = NewController("U1");
+        await ctrl.CreateReport("D001", "S1", qtyOk: 10m, qtyNg: 0m, containerCode: null);
+        var laborAfterReport = (await _context.WorkOrders.FindAsync("WO001"))!.ActualLaborCost;
+
+        Assert.True(IsSuccess(Assert.IsType<JsonResult>(await NewController("U1").StopSession("S1"))));
+        Assert.True(IsSuccess(Assert.IsType<JsonResult>(
+            await NewController("U1").CompleteSession("D001", "S1", qtyOk: 0m, qtyNg: 0m))));
+        Assert.Equal(laborAfterReport, (await _context.WorkOrders.FindAsync("WO001"))!.ActualLaborCost);   // 不重複入帳
+    }
+
+    [Fact]
+    public async Task ClosedSession_OnUnfinishedDispatch_StopStillRejected()
+    {
+        await SeedAsync(isProductionLine: false);
+        _context.ProductionSessions.Add(new ProductionSession
+        {
+            SessionId = "S1", DispatchId = "D001", WorkOrderId = "WO001", PlantId = PlantId,
+            Status = ProductionSessionStatus.Closed, OperatorId = "U1",
+            StartAt = DateTime.UtcNow.AddHours(-2), EndAt = DateTime.UtcNow.AddHours(-1),
+        });
+        await _context.SaveChangesAsync();
+
+        Assert.False(IsSuccess(Assert.IsType<JsonResult>(await NewController("U1").StopSession("S1"))));
+    }
+
+    [Fact]
+    public async Task CompleteSession_ReportsFull_AccruesOnlyOnce()
+    {
+        // 完工並報工：呼叫端先關自己那筆再一併下工其他人，自己那筆不可被關兩次
+        await SeedAsync(isProductionLine: false, laborRate: 100m, overheadRate: 50m);
+        _context.ProductionSessions.Add(new ProductionSession
+        {
+            SessionId = "S1", DispatchId = "D001", WorkOrderId = "WO001", PlantId = PlantId,
+            Status = ProductionSessionStatus.Open, OperatorId = "U1", StartAt = DateTime.UtcNow.AddHours(-2),
+        });
+        await _context.SaveChangesAsync();
+
+        var r = await NewController("U1").CompleteSession("D001", "S1", qtyOk: 10m, qtyNg: 0m);
+        Assert.True(IsSuccess(Assert.IsType<JsonResult>(r)));
+
+        Assert.Equal(DispatchStatus.Closed, (await _context.Dispatches.FindAsync("D001"))!.Status);
+        var wo = (await _context.WorkOrders.FindAsync("WO001"))!;
+        Assert.InRange(wo.ActualLaborCost, 199m, 201m);     // 2hr × 100，不是 4hr
+        Assert.InRange(wo.ActualOverheadCost, 99m, 101m);   // 2hr × 50
+    }
+
+    [Fact]
+    public async Task CreateReport_ProductionLine_OneReportsFull_OthersClockedOut_OverheadOnce()
+    {
+        await SeedAsync(isProductionLine: true, laborRate: 100m, overheadRate: 50m);
+        var now = DateTime.UtcNow;
+        _context.ProductionSessions.AddRange(
+            new ProductionSession
+            {
+                SessionId = "S1", DispatchId = "D001", WorkOrderId = "WO001", PlantId = PlantId,
+                Status = ProductionSessionStatus.Open, OperatorId = "U1", StartAt = now.AddHours(-2),
+            },
+            new ProductionSession
+            {
+                SessionId = "S2", DispatchId = "D001", WorkOrderId = "WO001", PlantId = PlantId,
+                Status = ProductionSessionStatus.Open, OperatorId = "U2", StartAt = now.AddHours(-1),
+            });
+        await _context.SaveChangesAsync();
+
+        await NewController("U2").CreateReport("D001", "S2", qtyOk: 10m, qtyNg: 0m, containerCode: null);
+
+        Assert.All(_context.ProductionSessions, s => Assert.Equal(ProductionSessionStatus.Closed, s.Status));
+        var wo = (await _context.WorkOrders.FindAsync("WO001"))!;
+        Assert.InRange(wo.ActualLaborCost, 299m, 301m);     // 2hr＋1hr，各 × 100
+        Assert.InRange(wo.ActualOverheadCost, 99m, 101m);   // 時間窗 2hr × 50，不隨人數疊加
+    }
+
+    // ── 工單完工事件：存檔成功後才發佈（2026-11-23）──────────────────────────
+
+    /// <summary>
+    /// 記下每次發佈時「資料庫裡」的工單狀態：發佈器另開 scope、不等待，處理者會立刻寫同一張工單；
+    /// 在存檔前發佈，處理者先提交就讓本請求的工單 xmin 對不上（使用者拿到「資料已被其他人修改」）。
+    /// </summary>
+    private (Mock<IDomainEventPublisher> Mock, List<WorkOrderStatus> StoredAtPublish) CapturingPublisher()
+    {
+        var seen = new List<WorkOrderStatus>();
+        var mock = new Mock<IDomainEventPublisher>();
+        mock.Setup(p => p.Publish(It.IsAny<WorkOrderCompletedEvent>()))
+            .Callback(() => seen.Add(_context.WorkOrders.AsNoTracking().Single(w => w.WorkOrderId == "WO001").Status));
+        return (mock, seen);
+    }
+
+    private async Task AddOpenSessionAsync()
+    {
+        _context.ProductionSessions.Add(new ProductionSession
+        {
+            SessionId = "S1", DispatchId = "D001", WorkOrderId = "WO001", PlantId = PlantId,
+            Status = ProductionSessionStatus.Open, OperatorId = "U1", StartAt = DateTime.UtcNow.AddHours(-1),
+        });
+        await _context.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task CreateReport_CompletesWorkOrder_EventPublishedOnlyAfterSave()
+    {
+        await SeedAsync(isProductionLine: false);
+        await AddOpenSessionAsync();
+        var (pub, seen) = CapturingPublisher();
+
+        await NewController("U1", pub.Object).CreateReport("D001", "S1", qtyOk: 10m, qtyNg: 0m, containerCode: null);
+
+        pub.Verify(p => p.Publish(It.IsAny<WorkOrderCompletedEvent>()), Times.Once);
+        Assert.Equal(new[] { WorkOrderStatus.Completed }, seen);   // 發佈當下資料庫已是完工＝已存檔
+    }
+
+    [Fact]
+    public async Task CompleteSession_CompletesWorkOrder_EventPublishedOnlyAfterSave()
+    {
+        await SeedAsync(isProductionLine: false);
+        await AddOpenSessionAsync();
+        var (pub, seen) = CapturingPublisher();
+
+        await NewController("U1", pub.Object).CompleteSession("D001", "S1", qtyOk: 10m, qtyNg: 0m);
+
+        pub.Verify(p => p.Publish(It.IsAny<WorkOrderCompletedEvent>()), Times.Once);
+        Assert.Equal(new[] { WorkOrderStatus.Completed }, seen);
+    }
+
+    [Fact]
+    public async Task CreateReport_PartialQty_NoCompletionEvent()
+    {
+        await SeedAsync(isProductionLine: false);
+        await AddOpenSessionAsync();
+        var (pub, _) = CapturingPublisher();
+
+        await NewController("U1", pub.Object).CreateReport("D001", "S1", qtyOk: 4m, qtyNg: 0m, containerCode: null);
+
+        pub.Verify(p => p.Publish(It.IsAny<WorkOrderCompletedEvent>()), Times.Never);
     }
 }

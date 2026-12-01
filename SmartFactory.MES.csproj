@@ -10,26 +10,19 @@
     <PackageReference Include="AngleSharp" Version="1.5.0" />
     <PackageReference Include="AspNetCore.HealthChecks.NpgSql" Version="8.0.2" />
     <PackageReference Include="ClosedXML" Version="0.104.2" />
-    <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.14" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.14" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="10.0.14" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.14" />
+    <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
     <PackageReference Include="Serilog.Sinks.File" Version="5.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
-    <PackageReference Include="WebPush" Version="1.0.11" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
   </ItemGroup>
 
-  <!-- 安全修正 H3：頂層釘定，蓋掉 WebPush 1.0.11 依賴鏈帶入的高風險 transitive 版本
-       （Newtonsoft.Json 10.0.3 GHSA-5crp-9r3c-p9vr / System.Net.Http 4.3.3 GHSA-7jgj-8wvc-jh57
-        / System.Text.RegularExpressions 4.3.0 GHSA-cmhx-cq75-c4mj）。
-       中期解為改用維護中的推播套件（見 security-assessment-and-plan.md H3）。 -->
-  <ItemGroup>
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-  </ItemGroup>
 
   <!-- 授權相關的內部型別（LicenseCrl / CrlDocument / LicenseCrlService 的測試用建構式）
        開放給測試組件。刻意不把它們改成 public：撤銷清單的驗簽與信任根不該是

@@ -61,6 +61,12 @@ namespace SmartFactory.MES.IntegrationTests
             // 只有環境變數來源已經就位（同上方 ConnectionStrings__ 的理由）。
             Environment.SetEnvironmentVariable("Features__QaAssistant__Enabled", "true");
 
+            // 提問限流（每人每分鐘 Features:QaAssistant:AskPerMinute 題，預設 10）在整合測試放寬：
+            // 所有測試都以同一個測試使用者提問，同一分鐘內 QA 各類別合計遠超過 10 題，
+            // 超過的請求回 429，斷言就變成在測限流而不是受測行為（2026-11-30 全量 4 支紅）。
+            // 限流本身的行為由單元測試 QaAskRateLimitPolicyTests 守。
+            Environment.SetEnvironmentVariable("Features__QaAssistant__AskPerMinute", "100000");
+
             // 擷取物 manifest 目錄指到一個不存在的路徑，讓背景服務走「目錄不存在→什麼都不做」。
             //
             // **不設的話，受測應用程式會去匯入開發者工作樹裡真的那幾份 manifest**，
@@ -90,6 +96,7 @@ namespace SmartFactory.MES.IntegrationTests
         // 隱私權頁的「資料查詢助理」段落整段消失（2026-11-12 PR #257 CI，AdminAccessFactory 觸發）。
         private readonly string? _previousQaEnabled = Environment.GetEnvironmentVariable("Features__QaAssistant__Enabled");
         private readonly string? _previousQaManifestDir = Environment.GetEnvironmentVariable("Features__QaAssistant__ExtractManifestDir");
+        private readonly string? _previousQaAskPerMinute = Environment.GetEnvironmentVariable("Features__QaAssistant__AskPerMinute");
         private readonly string? _previousEncrypted = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultEncrypted");
 
         protected override void Dispose(bool disposing)
@@ -100,6 +107,7 @@ namespace SmartFactory.MES.IntegrationTests
             Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", ExternalConnection);
             Environment.SetEnvironmentVariable("Features__QaAssistant__Enabled", _previousQaEnabled);
             Environment.SetEnvironmentVariable("Features__QaAssistant__ExtractManifestDir", _previousQaManifestDir);
+            Environment.SetEnvironmentVariable("Features__QaAssistant__AskPerMinute", _previousQaAskPerMinute);
             base.Dispose(disposing);
         }
 

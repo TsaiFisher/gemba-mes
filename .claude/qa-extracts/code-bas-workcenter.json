@@ -1,13 +1,30 @@
 {
   "sourcePath": "Modules/BAS/Models/WorkCenter.cs",
-  "sourceHash": "b0125551bf86711c68f15383ff35301805fe769bcf21343158818cbf7b617151",
+  "sourceHash": "a023634704921cb004deb9d37a57d294e5ae8b598b0146f743c8a1b012745071",
   "entries": [
+    {
+      "slug": "code-bas-workcenter-242b4ab7",
+      "lang": "zh",
+      "headingPath": "基本資料 › 允許一人多機：同一位作業員可同時在本工作中心與其他派工開著上工",
+      "text": "允許一人多機｜工作中心開啟「允許一人多機」後，同一作業員可在本工作中心與其他派工同時開著上工；本派工與對方派工的工作中心都允許才能開工（預設不允許）。人工時數依重疊時間切分：同一刻開著 n 段上工，每段各分 1/n。",
+      "approved": true,
+      "sourceSectionHash": "1450ca62e50718417d3f25a3bf0fa93eddf80652d55f9a024216ecbfb6a69133"
+    },
+    {
+      "slug": "code-bas-workcenter-747396bf",
+      "lang": "zh",
+      "headingPath": "基本資料 › 超量報工容許率",
+      "text": "超量報工容許率可依工作中心設定｜工作中心可自訂超量報工容許率（%）；留空則沿用廠別參數 mfg_over_report_tolerance_pct。適合線材裁切、沖壓、化工分裝這類有自然尾數的產線單獨放寬，其餘產線維持嚴格。領料額度也依同一個容許率放寬。",
+      "approved": true,
+      "sourceSectionHash": "e5983f2abd2c4723274f8dc5d72792a9b1de46e89e396961badfded286a67b27"
+    },
     {
       "slug": "code-bas-workcenter-163e0e02",
       "lang": "zh",
       "headingPath": "基本資料 › 預設備料倉：本工作中心的派工開備料單時，備料目標倉的預設值",
       "text": "預設備料倉的決定順序與規則｜當開立派工備料單時，系統會依據「當下指定」的設定為優先，若未指定則以本欄位的值為準，最後若兩者皆無，才會使用系統參數中定義的預設值。",
-      "approved": true
+      "approved": true,
+      "sourceSectionHash": "93c6c25e5ba07d9d90847c69b237260092d3e6a7d7ad9a5dc2f618bef4bdf732"
     }
   ]
 }

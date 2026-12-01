@@ -71,6 +71,18 @@ public class QaAssistantController : ModuleControllerBase
             ViewBag.Ready = health.Reachable && health.ChatModelPresent;
             ViewBag.HealthDetail = await DiagnosticDetailAsync(health.Detail);
         }
+        catch (OperationCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            // 健康檢查自己的時限到了＝服務連得上卻不回應（記憶體不足、模型載入中）。
+            // 原本這裡落到下面的通用 catch，畫面只顯示例外原文「The operation was canceled.」。
+            // 這也是最常見的「卡住」形狀，所以順手通報斷路器：接下來的提問不必再各自等滿逾時。
+            var seconds = (int)HealthTimeout.TotalSeconds;
+            HttpContext.RequestServices.GetService<IInferenceAvailability>()
+                ?.ReportTransportFailure($"健康檢查 /api/version 在 {seconds} 秒內沒有回應。");
+            Logger.LogWarning("推論服務健康檢查逾時（{Seconds} 秒）。", seconds);
+            ViewBag.Ready = false;
+            ViewBag.HealthDetail = await DiagnosticDetailAsync(string.Format(Msg("QaHealthTimeout"), seconds));
+        }
         catch (Exception ex) when (ex is not OperationCanceledException
                                    || !HttpContext.RequestAborted.IsCancellationRequested)
         {
@@ -90,6 +102,7 @@ public class QaAssistantController : ModuleControllerBase
     /// <para><b>整條路徑一個位元組都不落地。</b>見類別註解。</para>
     /// </summary>
     [HttpPost]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(QaAskRateLimitPolicy.Name)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Ask(string? question)
     {
@@ -198,6 +211,7 @@ public class QaAssistantController : ModuleControllerBase
     /// <para><b>整條路徑一個位元組都不落地</b>，與 <see cref="Ask"/> 同一個理由（§12.6-1）。</para>
     /// </summary>
     [HttpPost]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(QaAskRateLimitPolicy.Name)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AskStream(string? question)
     {
@@ -336,6 +350,7 @@ public class QaAssistantController : ModuleControllerBase
     /// 沒提到的參數（§11.1），而它填的值看起來完全合理。回顯是使用者唯一能發現這件事的地方（§9.2-3）。</para>
     /// </summary>
     [HttpPost]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(QaAskRateLimitPolicy.Name)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AskData(string? question)
     {
@@ -398,6 +413,7 @@ public class QaAssistantController : ModuleControllerBase
     /// （<c>QaToolSchemaBuilder.Excluded</c>）。服務層還會再依 schema 過濾一次，這裡只是不先收。</para>
     /// </summary>
     [HttpPost]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(QaAskRateLimitPolicy.Name)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ConfirmData(long turnId, string? toolKey)
     {
@@ -645,6 +661,7 @@ public class QaAssistantController : ModuleControllerBase
     internal static string PublicErrorOf(Exception ex, Func<string, string> msg) => ex switch
     {
         InferenceBusyException => ex.Message,
+        InferenceUnavailableException => msg("QaInferenceDown"),
         DocIndexOutOfDateException => msg("QaIndexOutOfDate"),
         ReportParamsInvalidException => msg("QaParamsInvalid"),
         _ => msg("QaInferenceUnavailable"),

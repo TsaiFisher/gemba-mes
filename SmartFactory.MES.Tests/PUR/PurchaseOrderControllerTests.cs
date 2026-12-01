@@ -101,6 +101,39 @@ public class PurchaseOrderControllerTests : TestBase
     }
 
     [Fact]
+    public async Task Create_GET_DefaultsDeliveryAddressToCurrentPlant()
+    {
+        // 送貨地址是本廠收貨處：預設帶目前廠別地址，不是廠商地址
+        _context.Plants.Add(new Plant { Id = PlantId, Name = "一廠", AddressZh = "桃園市一廠路 1 號", AddressEn = "1 Plant Rd" });
+        await _context.SaveChangesAsync();
+        SetAjax();
+
+        var prev = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("zh-TW");
+            var zh = Assert.IsType<PurchaseOrderFormVm>(Assert.IsType<PartialViewResult>(await _controller.Create()).Model);
+            Assert.Equal("桃園市一廠路 1 號", zh.DeliveryAddress);
+
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("en-US");
+            var en = Assert.IsType<PurchaseOrderFormVm>(Assert.IsType<PartialViewResult>(await _controller.Create()).Model);
+            Assert.Equal("1 Plant Rd", en.DeliveryAddress);
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = prev; }
+    }
+
+    [Fact]
+    public async Task Create_GET_PlantWithoutAddress_LeavesDeliveryAddressEmpty()
+    {
+        _context.Plants.Add(new Plant { Id = PlantId, Name = "一廠" });
+        await _context.SaveChangesAsync();
+        SetAjax();
+
+        var vm = Assert.IsType<PurchaseOrderFormVm>(Assert.IsType<PartialViewResult>(await _controller.Create()).Model);
+        Assert.Null(vm.DeliveryAddress);
+    }
+
+    [Fact]
     public async Task Create_GET_SetsCurrencyDecimalsViewBag()
     {
         SetAjax();

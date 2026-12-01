@@ -257,6 +257,40 @@ public class DispatchLifecycleServiceTests : TestBase
     }
 
     [Fact]
+    public async Task ShortClose_ProductionLine_TwoOpenSessions_OverheadChargedOnceForWindow()
+    {
+        // 取消／結案時一次收掉多筆上工、中間不存檔：製費判斷原本直接查資料庫，
+        // 每筆都以為還有人在線上，製費永遠不結算（2026-11-23 修正）
+        _context.Set<WorkCenter>().Add(new WorkCenter
+        {
+            WorkCenterCode = "WC1", WorkCenterName = "WC1", PlantId = PlantId, IsProductionLine = true,
+            StandardLaborCost = 100m, MachineHourlyRate = 50m,
+        });
+        var d = AddDispatch("D-1", DispatchStatus.InProgress, qty: 100, done: 40);
+        DispatchHold.Hold(d, DispatchHoldReason.MachineDown, Now);   // 剩餘量結案只適用暫停中的派工
+        _context.ProductionSessions.AddRange(
+            new ProductionSession
+            {
+                SessionId = "SS-1", DispatchId = "D-1", WorkOrderId = "WO1", PlantId = PlantId, OperatorId = "U1",
+                Status = ProductionSessionStatus.Open, StartAt = Now.AddHours(-3),
+            },
+            new ProductionSession
+            {
+                SessionId = "SS-2", DispatchId = "D-1", WorkOrderId = "WO1", PlantId = PlantId, OperatorId = "U2",
+                Status = ProductionSessionStatus.Open, StartAt = Now.AddHours(-2),
+            });
+        await _context.SaveChangesAsync();
+
+        await MakeService().ShortCloseAsync(d, Now);
+        await _context.SaveChangesAsync();
+
+        Assert.All(_context.ProductionSessions, s => Assert.Equal(ProductionSessionStatus.Closed, s.Status));
+        var wo = _context.WorkOrders.Single();
+        Assert.Equal(500m, wo.ActualLaborCost);     // 3h＋2h，各 × 100
+        Assert.Equal(150m, wo.ActualOverheadCost);  // 時間窗 3h × 50，只算一次
+    }
+
+    [Fact]
     public async Task SwitchMachine_NotOnHold_Throws()
     {
         var d = AddDispatch("D-1", DispatchStatus.InProgress);

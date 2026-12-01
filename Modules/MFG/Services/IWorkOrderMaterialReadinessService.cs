@@ -27,6 +27,13 @@ namespace SmartFactory.MES.Modules.MFG.Services
     /// </summary>
     public interface IWorkOrderMaterialReadinessService
     {
+        /// <summary>判定並寫回 <c>WorkOrder.MaterialReadinessStatus</c>（工單畫面「確認物料備齊」）。</summary>
         Task<MaterialReadinessResult> CheckAsync(string workOrderId, CancellationToken ct = default);
+
+        /// <summary>
+        /// 只判定、不寫回、不存檔（開工閘口 <see cref="MaterialGate"/> 用）。
+        /// 開工途中存檔會在重試迴圈裡多出一次 SaveChanges，也可能把同一個 context 裡尚未完成的變更提早送出。
+        /// </summary>
+        Task<MaterialReadinessResult> EvaluateAsync(string workOrderId, CancellationToken ct = default);
     }
 }

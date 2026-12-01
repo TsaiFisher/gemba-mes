@@ -23,7 +23,7 @@ public class DataAuditServiceTests : TestBase
 
     public DataAuditServiceTests()
     {
-        _svc = new DataAuditService(_context);
+        _svc = new DataAuditService(_context, TodayClock());
     }
 
     // ── §3.1 採購超收 ────────────────────────────────────────────────────
@@ -824,7 +824,7 @@ public class DataAuditServiceTests : TestBase
         SeedJournal("JE001", "APPayment", "PAY001", debit: 100.05m, credit: 100m);
         var mockParams = new Moq.Mock<SmartFactory.MES.Services.ISystemParamService>();
         mockParams.Setup(p => p.GetAsync(ProjectZSystemParamKeys.AuditAmountTolerance)).ReturnsAsync("0.1");
-        var svc = new DataAuditService(_context, mockParams.Object);
+        var svc = new DataAuditService(_context, TodayClock(), mockParams.Object);
 
         Assert.Empty(await svc.AuditJournalBalanceAsync(Plant));
         Assert.Single(await _svc.AuditJournalBalanceAsync(Plant));   // 預設仍報（行為不變）
@@ -838,7 +838,7 @@ public class DataAuditServiceTests : TestBase
         SeedGrLine("GR001", DocStatus.Posted, "PO001", 1, receiptQty: 100.001m);
         var mockParams = new Moq.Mock<SmartFactory.MES.Services.ISystemParamService>();
         mockParams.Setup(p => p.GetAsync(ProjectZSystemParamKeys.AuditQtyTolerance)).ReturnsAsync("0.01");
-        var svc = new DataAuditService(_context, mockParams.Object);
+        var svc = new DataAuditService(_context, TodayClock(), mockParams.Object);
 
         Assert.Empty(await svc.AuditPoOverReceiptAsync(Plant));
         Assert.Single(await _svc.AuditPoOverReceiptAsync(Plant));
@@ -851,7 +851,7 @@ public class DataAuditServiceTests : TestBase
         SeedJournal("JE001", "APPayment", "PAY001", debit: 100.05m, credit: 100m);
         var mockParams = new Moq.Mock<SmartFactory.MES.Services.ISystemParamService>();
         mockParams.Setup(p => p.GetAsync(ProjectZSystemParamKeys.AuditAmountTolerance)).ReturnsAsync("abc");
-        var svc = new DataAuditService(_context, mockParams.Object);
+        var svc = new DataAuditService(_context, TodayClock(), mockParams.Object);
 
         Assert.Single(await svc.AuditJournalBalanceAsync(Plant));
     }

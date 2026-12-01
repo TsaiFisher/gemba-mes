@@ -210,6 +210,22 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             var rec = await _context.ProductCategories.FindAsync(code);
             if (rec == null) return NotFound();
 
+            // 有庫存後不得改成本計算方式：改成 FIFO 時既有庫存沒有成本層，之後出庫必撞
+            // 「FIFO 成本層不足」且每日稽核報錯；改回移動平均則留下用不到的成本層。
+            // 跨廠檢查（IgnoreQueryFilters）：類別是全域主檔，任一廠有在手量都算。
+            if (rec.CostMethod != updated.CostMethod
+                && await (from i in _context.Inventories.IgnoreQueryFilters()
+                          join p in _context.Products.IgnoreQueryFilters() on i.ProductCode equals p.ProductCode
+                          where p.CategoryCode == code && i.QtyOnHand != 0m
+                          select i.Id).AnyAsync())
+            {
+                ModelState.AddModelError(nameof(ProductCategory.CostMethod), _localizer["ProductCategory_CostMethodLockedByStock"].Value);
+                await PrepareFormDropdowns();
+                ViewBag.IsEdit = true;
+                if (IsAjax) return PartialView("_ProductCategoryForm", updated);
+                return View("_ProductCategoryForm", updated);
+            }
+
             rec.CategoryName         = updated.CategoryName;
             rec.EnableLotTracking    = updated.EnableLotTracking;
             rec.DefaultWarehouseCode = updated.DefaultWarehouseCode;

@@ -61,9 +61,14 @@ namespace SmartFactory.MES.Services
     {
         private readonly Data.ApplicationDbContext _context;
 
-        public DocNumberService(Data.ApplicationDbContext context)
+        private readonly IDateTimeService _dateTime;
+
+        /// <param name="dateTime">沒帶業務日期時的預設日＝廠別當地今天。原本是 UTC 日期——
+        /// 台北 00:00–08:00 取號會拿到昨天的年月段，不分伺服器時區（R22，2026-11-24 清 baseline）。</param>
+        public DocNumberService(Data.ApplicationDbContext context, IDateTimeService dateTime)
         {
             _context = context;
+            _dateTime = dateTime;
         }
 
         public async Task<string> NextAsync(string docType, string plantId,
@@ -71,7 +76,7 @@ namespace SmartFactory.MES.Services
         {
             var config = await ResolveConfigAsync(docType, plantId, ct);
 
-            var date = businessDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var date = businessDate ?? _dateTime.GetLocalDate();
             var period = BuildPeriod(config.ResetCycle, date);
 
             // 使用 PostgreSQL UPSERT + RETURNING 確保原子遞增（並發安全）
@@ -124,11 +129,11 @@ namespace SmartFactory.MES.Services
 
         public string Preview(DocNumberConfig config, string plantId,
             DateOnly? date = null, int sampleSeq = 1)
-            => Build(config, date ?? DateOnly.FromDateTime(DateTime.UtcNow), sampleSeq);
+            => Build(config, date ?? _dateTime.GetLocalDate(), sampleSeq);
 
         public async Task RealignSequencesAsync(string docType, string plantScope, DocSeqReset newCycle, CancellationToken ct = default)
         {
-            var period = BuildPeriod(newCycle, DateOnly.FromDateTime(DateTime.UtcNow));
+            var period = BuildPeriod(newCycle, _dateTime.GetLocalDate());
             var seqs = await _context.DocNumberSequences
                 .Where(s => s.DocType == docType && s.PlantId == plantScope)
                 .ToListAsync(ct);

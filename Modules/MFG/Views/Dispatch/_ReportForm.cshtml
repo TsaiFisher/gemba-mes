@@ -50,7 +50,9 @@
     {
         <p class="small text-muted">@Localizer["Operator"]: @(ViewBag.OperatorName as string ?? "—")</p>
 
-        <form id="panelForm" method="post" action="@Url.Action("CreateReport", new { id = Model.DispatchId })">
+        <form id="panelForm" method="post" action="@Url.Action("CreateReport", new { id = Model.DispatchId })"
+              data-remaining="@remaining.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+              data-close-tail-msg="@Localizer["ConfirmCloseTail", Model.Quantity.ToString(QtyFmt(productUom))]">
             @Html.AntiForgeryToken()
             <input type="hidden" name="sessionId" value="@openSession.SessionId" />
 
@@ -130,6 +132,13 @@
             // 所以要自己把按下那顆的 formaction 寫回 form.action，否則「完工」會被送去報工。
             var target = submitter && submitter.getAttribute('formaction');
             if (target) this.action = target;
+
+            // 這次報工會讓派工達量結案：結案後不能再補報，先問一次尾數（與手機報工頁同一規則，2026-11-20）
+            var qtyOkInput = this.querySelector('[name=qtyOk]');
+            var qtyOk = parseFloat(qtyOkInput && qtyOkInput.value) || 0;
+            var remaining = parseFloat(this.dataset.remaining);
+            if (qtyOk > 0 && remaining > 0 && qtyOk >= remaining && !confirm(this.dataset.closeTailMsg)) return;
+
             submitPanel(this, submitter);
         });
     }

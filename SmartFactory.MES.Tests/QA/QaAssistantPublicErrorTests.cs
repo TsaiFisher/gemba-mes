@@ -21,6 +21,8 @@ public class QaAssistantPublicErrorTests
         { new OllamaException(Internal, new HttpRequestException("refused")), "[QaInferenceUnavailable]" },
         { new DocIndexOutOfDateException(Internal), "[QaIndexOutOfDate]" },
         { new ReportParamsInvalidException("TrialBalance", Internal), "[QaParamsInvalid]" },
+        // 斷路器開著：專用訊息（引導改用手冊搜尋），內部原因同樣不外流
+        { new InferenceUnavailableException(Internal), "[QaInferenceDown]" },
     };
 
     [Theory]

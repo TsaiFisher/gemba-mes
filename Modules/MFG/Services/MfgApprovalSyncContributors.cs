@@ -15,9 +15,12 @@ namespace SmartFactory.MES.Modules.MFG.Services
     {
         private readonly IDocNumberService _docNumber;
 
-        public WorkOrderApprovalSync(IDocNumberService docNumber)
+        private readonly IDateTimeService _dateTime;
+
+        public WorkOrderApprovalSync(IDocNumberService docNumber, IDateTimeService dateTime)
         {
             _docNumber = docNumber;
+            _dateTime = dateTime;
         }
 
         public string DocumentType => "WorkOrder";
@@ -64,7 +67,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
             if (pushLines.Count == 0) return;
 
             var plantId = wo.PlantId ?? string.Empty;
-            var today   = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today   = _dateTime.GetLocalDate();
             var (category, docType) = MaterialSlipFlow.PushIssueFor(wo.Type);
             var slipId  = await _docNumber.NextAsync(docType, plantId, today, ct);
             var now     = DateTime.UtcNow;

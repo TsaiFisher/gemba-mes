@@ -33,7 +33,7 @@ public class CustomerSuppliedLocationAuditTests : TestBase
 
     public CustomerSuppliedLocationAuditTests()
     {
-        _svc = new DataAuditService(_context);
+        _svc = new DataAuditService(_context, TodayClock());
 
         _context.Warehouses.Add(new Warehouse
             { WhCode = "WH01", WhName = "原料倉", PlantId = Plant, WarehouseType = WarehouseType.Raw });

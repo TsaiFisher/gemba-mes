@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +35,9 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
         // 這樣既有測試與流程驅動（MaterialSlipDriver）的建構式完全不必改，行為等同 DI 那一份。
         private MaterialSlipService? _slips;
         private MaterialSlipService Slips => _slips ??= new MaterialSlipService(
-            Db, _postingService, _reservations, _docNumber, _dt, UserContext, _localizer);
+            Db, _postingService, _reservations, _docNumber, _dt, UserContext, _localizer,
+            // 超量容許率：領料額度依它放寬（與手機走 DI 的那一份一致）。單元測試沒有 RequestServices 時為 null＝不放寬。
+            overQty: HttpContext?.RequestServices?.GetService<IOverQuantityPolicy>());
 
         public MaterialSlipController(
             IStringLocalizer<ProjectZSharedResource> localizer,

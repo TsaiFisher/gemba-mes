@@ -44,10 +44,14 @@ namespace SmartFactory.MES.Modules.ACT.Services
         // 未注入時退回自建，語意與注入版本相同。
         private readonly Modules.PUR.Services.IOutsourceMaterialFlowReader _materialFlow;
 
-        public DataAuditService(ApplicationDbContext db, ISystemParamService? sysParams = null,
+        private readonly IDateTimeService _clock;
+
+        /// <param name="clock">帳齡／檢查截止日＝廠別當地今天（原本取 UTC 日期，台北凌晨會差一天；R22）。</param>
+        public DataAuditService(ApplicationDbContext db, IDateTimeService clock, ISystemParamService? sysParams = null,
             Modules.PUR.Services.IOutsourceMaterialFlowReader? materialFlow = null)
         {
             _db = db;
+            _clock = clock;
             _sysParams = sysParams;
             _materialFlow = materialFlow ?? new Modules.PUR.Services.OutsourceMaterialFlowReader(db);
         }
@@ -296,7 +300,7 @@ namespace SmartFactory.MES.Modules.ACT.Services
                 .GroupBy(i => i.SourceDocId!)
                 .ToDictionary(g => g.Key, g => (Qty: g.Sum(x => x.Qty), Amount: g.Sum(x => x.Amount)));
 
-            var agingCutoff = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-GrIrAgingDays);
+            var agingCutoff = _clock.GetLocalDate().AddDays(-GrIrAgingDays);
             var failures = new List<AuditFailureDetail>();
             foreach (var gr in grDocs)
             {
@@ -613,7 +617,7 @@ namespace SmartFactory.MES.Modules.ACT.Services
 
         public async Task<List<AuditFailureDetail>> AuditShipmentInvoiceGapAsync(string? plantId = null, CancellationToken ct = default)
         {
-            var cutoff = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+            var cutoff = _clock.GetLocalDate().AddDays(-1);
             // 期間治理的下界：該廠最早會計期間的起日。早於它的單據仍然列出來（真的沒開發票），
             // 但只當提示，不擋關帳——理由見 BuildGovernanceStartAsync。
             var govStart = await BuildGovernanceStartAsync(plantId, ct);
@@ -692,7 +696,7 @@ namespace SmartFactory.MES.Modules.ACT.Services
             await ResolveTolerancesAsync();
             // 範圍：已入庫（Closed）工單的 Backflush 用料，**不分後沖時機**。
             // 完工入庫（ProductionCompletionService）以 DocNo = 工單號 + "-BF" 過帳 IO 生產領料，
-            // 後沖量 = RequiredQty × (完工量 / 工單量)（CalcBackflushQty）；本檢核以同公式回算比對。
+            // 後沖量由 BackflushPlanner.ConsumptionAsync 決定（依工序實際投入、含不良品）；本檢核呼叫同一函式回算比對。
             //
             // 不篩 BackflushTiming 的理由：工單結案時的**累計**應沖量與時機無關——
             // AtCompletion 一次沖、PerReport 分次沖，總量都是同一個公式。原本只查 AtCompletion，
@@ -729,16 +733,35 @@ namespace SmartFactory.MES.Modules.ACT.Services
                 .GroupBy(x => (Wo: x.DocNo.Substring(0, x.DocNo.Length - 3), Mat: x.ProductCode))
                 .ToDictionary(g => g.Key, g => g.Sum(x => -(x.StockQty * x.Direction)));
 
-            // 標準後沖：跨工序同料聚合（同一 BF 單據的 movement 依品號合併，須同粒度比對）
+            // 標準後沖：跨工序同料聚合（同一 BF 單據的 movement 依品號合併，須同粒度比對）。
+            // 應沖量與完工入庫**共用 BackflushPlanner.ConsumptionAsync**（2026-11-19 起依工序實際投入、含不良品）：
+            // 兩邊各寫一份公式，任何一邊改了另一邊就會把正確的後沖判成異常、擋住關帳。
+            // 用料單位換成庫存單位再比（完工過帳以庫存單位出庫）。
             var expected = new Dictionary<(string Wo, string Mat), decimal>();
             var plantByWo = new Dictionary<string, string?>();
-            foreach (var m in mats)
+            foreach (var m in mats) plantByWo[m.WorkOrderId] = m.PlantId;
+            var uom = new Modules.BAS.Services.UomService(_db,
+                new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()));
+            var stockUoms = await _db.Products.IgnoreQueryFilters().AsNoTracking()
+                .Where(p => mats.Select(x => x.ProductCode).Contains(p.ProductCode))
+                .ToDictionaryAsync(p => p.ProductCode, p => p.StockUom, ct);
+            foreach (var woId in woIds)
             {
-                plantByWo[m.WorkOrderId] = m.PlantId;
-                if (m.Quantity <= 0) continue;
-                var key = (m.WorkOrderId, m.ProductCode);
-                expected[key] = expected.GetValueOrDefault(key)
-                                + m.RequiredQty * (completed.GetValueOrDefault(m.WorkOrderId) / m.Quantity);
+                var wo = await _db.WorkOrders.IgnoreQueryFilters().AsNoTracking()
+                    .Include(w => w.Operations).ThenInclude(o => o.Materials)
+                    .FirstAsync(w => w.WorkOrderId == woId, ct);
+                if (wo.Quantity <= 0) continue;
+                var consumption = await Modules.MFG.Services.BackflushPlanner.ConsumptionAsync(
+                    _db, wo, completed.GetValueOrDefault(woId), ct);
+                foreach (var mat in wo.Operations.SelectMany(o => o.Materials)
+                             .Where(x => x.IssueMethod == Modules.MFG.Models.MaterialIssueMethod.Backflush))
+                {
+                    var qty = consumption.GetValueOrDefault((mat.OperationSeq, mat.BomSeq));
+                    var rate = await uom.GetConversionRateAsync(mat.ProductCode, mat.UomCode,
+                        stockUoms.GetValueOrDefault(mat.ProductCode) ?? mat.UomCode, ct);
+                    var key = (woId, mat.ProductCode);
+                    expected[key] = expected.GetValueOrDefault(key) + qty * (rate <= 0m ? 1m : rate);
+                }
             }
 
             var failures = new List<AuditFailureDetail>();

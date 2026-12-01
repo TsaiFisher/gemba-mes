@@ -68,6 +68,13 @@
             <i class="bi bi-exclamation-triangle me-1"></i>
             <strong>@Localizer["NotReady"]</strong>
             <span class="ms-1">@(ViewBag.HealthDetail as string)</span>
+            @* 推論服務掛了，手冊本身仍在：靜態搜尋索引不經過推論（DocSearchIndexBuilder）。 *@
+            <div class="mt-1">
+                @Localizer["ManualFallback"]
+                <a href="@Url.Content("~/docs/user/index.html")" target="_blank" rel="noopener" id="qaManualFallback">
+                    <i class="bi bi-book me-1"></i>@Localizer["OpenManual"]
+                </a>
+            </div>
         </div>
     }
 
@@ -575,6 +582,14 @@
                 body: body,
                 signal: _inflight.signal
             }).then(function (r) {
+                if (r.status === 429) {
+                    // 提問太頻繁（QaAskRateLimitPolicy）：回的是 JSON 不是串流，照原話顯示。
+                    return r.json().catch(function () { return {}; }).then(function (res) {
+                        var e = new Error('qa-rate-limited');
+                        e.qaMessage = res.message;
+                        throw e;
+                    });
+                }
                 if (!r.ok || !r.body) {
                     // 伺服端連串流都沒開始（權限、模組沒註冊）。這裡不自己編訊息，
                     // 讓它落到統一的失敗處理，症狀才會與其他路徑一致。

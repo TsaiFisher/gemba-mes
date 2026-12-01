@@ -379,3 +379,12 @@ Modules/_Shared/PushApprovalNotifier.cs                       # 缺口 1
 
 # ── 背景排程（1 支／1 單位） ──
 Services/QuarantineWarehouseSeeder.cs                         # 缺口 1
+
+# ══════════════════════════════════════════════════════════════════════════
+# 2026-11-20 補：11/19 新增的四支服務（缺料放行／委外重工／後沖第一、三期）
+# 不是缺口帶選出來的——它們承接了原本散在 Controller／完工服務裡的規則，
+# 不收的話那幾份 manifest 對帳後，規則會從語料裡消失（同 10/08 OutsourceReceiptService 那次）。
+Modules/MFG/Services/MaterialGate.cs                          # 缺料擋開工／主管放行
+Modules/PUR/Services/OutsourceReworkCosting.cs                # 委外重工收回原值、加工費轉 5250
+Modules/MFG/Services/BackflushPlanner.cs                      # 後沖扣料量（含不良品）與儲位／批號分配
+Modules/MFG/Services/IssueMethodDefaults.cs                   # 發料方式三層預設

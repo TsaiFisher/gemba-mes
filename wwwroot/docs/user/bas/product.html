@@ -46,7 +46,7 @@
   <main class="content">
     <div class="doc-header">
       <h1 class="h4 fw-bold mb-0"><i class="bi bi-box me-2 text-primary"></i><span lang="zh">產品主檔</span><span lang="en">Product Master</span></h1>
-      <div class="text-muted small mt-1"><span lang="zh">路由：/BAS/Product &nbsp;|&nbsp; 所有料件、成品、半成品的基本資料</span><span lang="en">Route: /BAS/Product &nbsp;|&nbsp; Basic data of every material, finished and semi-finished item</span></div>
+      <div class="text-muted small mt-1"><span lang="zh">路由：/Product &nbsp;|&nbsp; 所有料件、成品、半成品的基本資料</span><span lang="en">Route: /Product &nbsp;|&nbsp; Basic data of every material, finished and semi-finished item</span></div>
     </div>
 
     <p><span lang="zh">產品主檔是採購、庫存、製造各模組的核心主檔。每個料號均需在此建立，並設定計量單位、成本、MRP 參數等。新增或修改產品可能需要通過簽核流程。</span><span lang="en">The product master is the core master data of purchasing, inventory and manufacturing. Every product code is created here together with its unit of measure, cost and MRP parameters. Creating or changing a product may require approval.</span></p>
@@ -82,10 +82,14 @@
         <tr><td><span lang="zh">標準成本</span><span lang="en">Standard Cost</span></td><td></td><td><span lang="zh">用於製造成本差異分析的標準單位成本</span><span lang="en">Standard unit cost used in manufacturing cost variance analysis</span></td></tr>
         <tr><td><span lang="zh">安全庫存</span><span lang="en">Safety Stock</span></td><td></td><td><span lang="zh">庫存低於此數量時觸發警示</span><span lang="en">Triggers an alert when stock falls below this quantity</span></td></tr>
         <tr><td><span lang="zh">前置天數</span><span lang="en">Lead Time (days)</span></td><td></td><td><span lang="zh">一般採購或製造所需工作天數，MRP 計算使用</span><span lang="en">Working days normally needed to buy or make the item; used by MRP</span></td></tr>
-        <tr><td><span lang="zh">急件前置天數</span><span lang="en">Rush Lead Time (days)</span></td><td></td><td><span lang="zh">緊急採購的最短天數</span><span lang="en">Shortest number of days for a rush purchase</span></td></tr>
+        <tr><td><span lang="zh">急件前置天數</span><span lang="en">Rush Lead Time (days)</span></td><td></td><td><span lang="zh">緊急採購的最短天數。目前僅供記錄，MRP 與排程不會使用</span><span lang="en">Shortest number of days for a rush purchase. Currently for reference only; MRP and scheduling do not use it</span></td></tr>
         <tr><td><span lang="zh">MRP 模式</span><span lang="en">MRP Mode</span></td><td></td><td><span lang="zh">自製（Make）/ 外購（Buy）/ 委外（Outsource）</span><span lang="en">Make / Buy / Outsource</span></td></tr>
-        <tr><td><span lang="zh">委外每日產量</span><span lang="en">Outsource Daily Output</span></td><td></td><td><span lang="zh">委外模式下，廠商每日可供貨量（MRP 計算用）</span><span lang="en">Quantity the supplier can deliver per day in outsource mode (used by MRP)</span></td></tr>
+        <tr><td><span lang="zh">委外每日產量</span><span lang="en">Outsource Daily Output</span></td><td></td><td><span lang="zh">委外模式下，廠商每日可供貨量。目前僅供記錄，MRP 不會依此推算委外交期（委外交期以委外報價的「委外交期（天）」為準）</span><span lang="en">Quantity the supplier can deliver per day in outsource mode. Currently for reference only; MRP does not use it to work out outsource lead time (that comes from "Lead days" on the outsource quotation)</span></td></tr>
+        <tr><td><span lang="zh">預設發料方式</span><span lang="en">Item issue method</span></td><td></td><td><span lang="zh">本品號當作用料時的預設發料方式：發料（Push）、領料（Pull）或倒扣（Backflush）。途程的工序用料有指定時以工序用料為準；這裡空白則依廠別參數「預設發料方式」，再沒有就是發料。只影響之後 MRP 展開的工單，已開出的工單不變。委外工單的送外料一律以委外發料單發出，不套用此設定。</span><span lang="en">How this item is issued when it is used as a material: Push, Pull or Backflush. A method on the routing material wins; when this is empty the site-wide issue method parameter applies, and failing that Push. Only work orders from later MRP runs follow it. Materials for outsourced work orders always go out on an outsource material issue instead.</span></td></tr>
+        <tr><td><span lang="zh">最小批量 / 批量倍數</span><span lang="en">Minimum lot size / Lot multiple</span></td><td></td><td><span lang="zh">廠別參數「批量政策」設為「最小批量＋倍數」時，MRP 產生本品號的工單或請購會至少達最小批量，並調整為倍數的整數倍。空白或 0＝不限。</span><span lang="en">Under the "Min Qty + Multiple" lot sizing policy, MRP raises work orders or requisitions for this item to at least the minimum lot size, rounded up to a whole multiple. Empty or 0 means no limit.</span></td></tr>
         <tr><td><span lang="zh">保存期限（天）</span><span lang="en">Shelf Life (days)</span></td><td></td><td><span lang="zh">批號管制品的效期天數，批號入庫時自動計算到期日</span><span lang="en">Shelf life in days for lot-controlled items; the expiry date is calculated when the lot is received</span></td></tr>
+        <tr><td><span lang="zh">淨重 / 毛重</span><span lang="en">Net / Gross weight</span></td><td></td><td><span lang="zh">單位重量。淨重用於「進料費用分攤」選擇「依重量」分攤時計算各行權重（收貨量 × 淨重）；毛重目前僅供記錄</span><span lang="en">Weight per unit. Net weight is used by Landed Cost Allocation when the basis is "weight" (receipt quantity × net weight); gross weight is currently for reference only</span></td></tr>
+        <tr><td><span lang="zh">單箱數量</span><span lang="en">Box quantity</span></td><td></td><td><span lang="zh">一箱可裝的數量。完工入庫「分箱入庫」的預設每箱數量優先取所選容器的最大容量；容器沒設最大容量時，改用本欄</span><span lang="en">Quantity per box. The default per-box quantity in "pack by box" on Production Completion comes from the selected container's maximum capacity first; when the container has none, this field is used</span></td></tr>
       </tbody>
     </table>
     <h3><span lang="zh">製程關聯</span><span lang="en">Process links</span></h3>
@@ -93,7 +97,7 @@
       <thead><tr><th class="u-width-28pct"><span lang="zh">欄位名稱</span><span lang="en">Field</span></th><th class="u-width-12pct"><span lang="zh">必填</span><span lang="en">Required</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
       <tbody>
         <tr><td><span lang="zh">途程</span><span lang="en">Routing</span></td><td></td><td><span lang="zh">綁定製程途程，工單建立時自動帶入工序</span><span lang="en">Bound to a routing so that operations are filled in automatically when a work order is created</span></td></tr>
-        <tr><td><span lang="zh">產品類別</span><span lang="en">Product Category</span></td><td></td><td><span lang="zh">可多選，決定適用的倉庫預設與批號管制</span><span lang="en">Multi-select; drives the default warehouse and lot control that apply</span></td></tr>
+        <tr><td><span lang="zh">產品類別</span><span lang="en">Product Category</span></td><td></td><td><span lang="zh">可勾選多個類別，並以「主要」欄單選其中一個為主要類別。<strong>只有主要類別會生效</strong>：它決定成本計算方式、單據沒有指定倉庫時改用的預設倉庫／儲位，新增產品時也帶入它的批號管制與庫存單位預設。其他勾選的類別只作為分類標籤</span><span lang="en">Tick any number of categories and pick one as primary in the "Primary" column. <strong>Only the primary category takes effect</strong>: it decides the cost method and the default warehouse/location used when a document names none, and a new product takes its lot-control and stock-UOM defaults. The other ticked categories are classification tags only</span></td></tr>
       </tbody>
     </table>
 

@@ -101,14 +101,14 @@
 <script nonce="@(Context.Items[SmartFactory.MES.Middleware.CspNonceMiddleware.ItemKey] as string)">
 // 多語字串從 Razor 注入，避免 JS 硬編碼中文
 var _arMsgs = {
-    pleaseSelectCustomer: '@Html.Raw(L["PleaseSelectCustomer"].Value)',
-    loadFailed:           '@Html.Raw(L["LoadFailed"].Value)',
-    noOpenInvoices:       '@Html.Raw(L["NoOpenARInvoices"].Value)',
-    invoiceNo:            '@Html.Raw(L["InvoiceNo"].Value)',
-    sourceDoc:            '@Html.Raw(L["SourceDoc"].Value)',
-    invoiceDate:          '@Html.Raw(L["InvoiceDate"].Value)',
-    outstandingAmt:       '@Html.Raw(L["OutstandingAmt"].Value)',
-    allocAmt:             '@Html.Raw(L["AllocAmt"].Value)'
+    pleaseSelectCustomer: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["PleaseSelectCustomer"].Value)),
+    loadFailed:           @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["LoadFailed"].Value)),
+    noOpenInvoices:       @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["NoOpenARInvoices"].Value)),
+    invoiceNo:            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["InvoiceNo"].Value)),
+    sourceDoc:            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["SourceDoc"].Value)),
+    invoiceDate:          @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["InvoiceDate"].Value)),
+    outstandingAmt:       @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["OutstandingAmt"].Value)),
+    allocAmt:             @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["AllocAmt"].Value))
 };
 
 let _arInvoices = [];

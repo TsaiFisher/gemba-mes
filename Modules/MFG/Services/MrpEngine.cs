@@ -343,6 +343,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 StringComparison.OrdinalIgnoreCase);
 
             var lotPolicy = await _plantParams.GetAsync(ProjectZSystemParamKeys.MfgLotPolicy, plantId) ?? "LotForLot";
+            var defaultIssueMethod = await _plantParams.GetAsync(ProjectZSystemParamKeys.MfgDefaultIssueMethod, plantId);
 
             var ctx = new RunContext
             {
@@ -354,6 +355,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 Ct = ct,
                 IsSimplifiedMode = simplifiedMode,
                 LotPolicy = lotPolicy,
+                DefaultIssueMethod = defaultIssueMethod,
                 UomDecimals = await _db.Uoms.AsNoTracking()
                     .ToDictionaryAsync(u => u.UomCode, u => u.DecimalPlaces, ct),
             };
@@ -717,8 +719,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
                         ChildWorkOrderId = childWoId,
                         SourceMode       = matMode,
                         UnitCost         = matProduct?.StandardCost ?? 0m,  // 成本快照（mfg-domain.md §16.2）
-                        // Phase F 發料方式快照（mfg-domain.md §17.3，Fallback：RoutingBom → 預設 Push）
-                        IssueMethod      = bom.IssueMethod ?? MaterialIssueMethod.Push,
+                        // 發料方式快照：工序用料 → 品號預設 → 廠別參數 → Push（IssueMethodDefaults，2026-11-19 補齊中下兩層）
+                        IssueMethod      = IssueMethodDefaults.Resolve(bom.IssueMethod, matProduct?.DefaultIssueMethod, ctx.DefaultIssueMethod),
                         BackflushTiming  = bom.BackflushTiming,
                     });
 
@@ -853,6 +855,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
                                 UomCode         = bom.UomCode,
                                 SourceMode      = MrpMode.Outsource,
                                 UnitCost        = matProduct?.StandardCost ?? 0m,  // 成本快照
+                                // 委外工單送外料刻意不套預設層級：委外工單不走完工入庫，後沖料永遠不會被扣（IssueMethodDefaults）
                                 IssueMethod     = bom.IssueMethod ?? MaterialIssueMethod.Push,
                                 BackflushTiming = bom.BackflushTiming,
                             });
@@ -1343,6 +1346,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
             public CancellationToken Ct;
             public bool IsSimplifiedMode = true;
             public string LotPolicy = "LotForLot";
+            /// <summary>廠別參數 mfg_default_issue_method（發料方式 fallback 最下層）；未設定為 null。</summary>
+            public string? DefaultIssueMethod;
             public Dictionary<string, int> WoSeqByBatch { get; } = new();
 
             /// <summary>本次展開內，各品號已認領的 PO 在途量（避免多筆需求重複認領同一批在途 PO）。</summary>

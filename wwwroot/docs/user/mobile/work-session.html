@@ -78,6 +78,8 @@
 
     <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">點<strong>「開工」</strong>，畫面出現計時器開始累計本次上工時間。若出現「工單送審中或已被退回」，表示工單尚未核准，須待主管核准後才能開工；若出現「工單不是已投產或生產中」，表示工單已撤回或被駁回，須重新投產。</span><span lang="en">Tap <strong>"Start"</strong> and a timer appears, counting this session's elapsed time. If you see "The work order is pending approval or was rejected", the work order has not been approved yet; it can be started only after approval. If you see "The work order is not released or in production", it was withdrawn or rejected and has to be released again.</span></div></div>
 
+    <div class="note-box"><i class="bi bi-info-circle me-1"></i><span lang="zh">若出現「你在派工 … 還沒下工」，表示你在另一張派工還有未結束的上工，而這兩個工作中心至少有一個沒開放「一人多機」。請先到那張派工按「完工（結束本次上工）」再回來開工；若現場確實是一人同時顧多台，請管理者在工作中心勾選「允許一人多機」。</span><span lang="en">If you see "You are still clocked in on dispatch …", you have an unfinished session on another dispatch and at least one of the two work centers does not allow one operator on multiple machines. Finish that session first ("Finish"), then start here; if one person really does tend several machines at once, ask an administrator to check "Allow one operator on multiple machines" on the work center.</span></div>
+
     <div class="step-row"><span class="step-badge">3</span><div><span lang="zh">生產期間點<strong>「報工」</strong>前往報工頁回報數量，可回報多次。</span><span lang="en">During production, tap <strong>"Report"</strong> to go to the reporting screen and enter quantities, as often as needed.</span></div></div>
 
     <div class="step-row"><span class="step-badge">4</span><div><span lang="zh">本次作業結束時點<strong>「完工（結束本次上工）」</strong>，系統關閉本次上工並結算工時；按鈕會出現確認提示。</span><span lang="en">At the end of the session tap <strong>"Finish (end this session)"</strong>; the system closes the session and settles the hours, after a confirmation prompt.</span></div></div>
@@ -95,7 +97,7 @@
     </tbody>
     </table>
 
-    <p class="text-muted small"><span lang="zh">累計良品數達到派工量時，派工會自動結案，不需另外操作。</span><span lang="en">The dispatch closes automatically once the cumulative good quantity reaches the dispatched quantity; nothing else is needed.</span></p>
+    <p class="text-muted small"><span lang="zh">累計良品數達到派工量時，派工會自動結案，這張派工上還在上工的人也會以這次報工的時間一併下工，不需另外操作。</span><span lang="en">The dispatch closes automatically once the cumulative good quantity reaches the dispatched quantity, and anyone still clocked in on it is clocked out at the time of that report; nothing else is needed.</span></p>
 
     <hr class="mt-4" />
     <div class="text-muted small text-end"><span lang="zh">SmartFactory MES 系統使用手冊 &nbsp;|&nbsp; 如需協助請聯繫系統管理者</span><span lang="en">SmartFactory MES User Manual &nbsp;|&nbsp; Contact your system administrator if you need help</span></div>

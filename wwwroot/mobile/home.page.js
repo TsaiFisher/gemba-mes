@@ -465,10 +465,11 @@
         async function syncNow() {
             const pending = await offlineQueue.getPending();
             if (!pending.length) return;
-            const { sent, failed, held, busy } = await offlineQueue.flush();
+            const { sent, failed, held, busy, noUser } = await offlineQueue.flush();
             await refreshOfflineBadge();
             await renderQueueList();
             if (busy) return;   // 另一個 flush（例如 'online' 事件觸發的自動補送）正在送，結果由它回報
+            if (noUser) return; // 還讀不到登入者（requireAuth() 尚未完成）：沒有送，也不該報「已同步 0 筆」
             if (held > 0) showToast(tf('home.sync_held', held), 'warning');
             else if (failed > 0) showToast(tf('home.sync_result', sent, failed), 'warning');
             else showToast(tf('home.sync_done', sent), 'success');

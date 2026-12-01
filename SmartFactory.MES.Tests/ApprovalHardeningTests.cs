@@ -93,7 +93,9 @@ namespace SmartFactory.MES.Tests
 
             var notifier = new Mock<IApprovalNotifier>();
             var service = GetService(db, notifier.Object);
-            var before = DateTime.UtcNow.AddSeconds(-5);
+            // 只驗「CreatedAt 有被設成現在附近、不是預設值」。容許範圍要大於 WSL 時鐘回撥量
+            // （實測一次約 8.6 秒）；原本 −5 秒，兩步之間碰上回撥就偶發紅。
+            var before = DateTime.UtcNow.AddMinutes(-5);
 
             var request = await service.SubmitForApproval("D1", "WO", "T1", "Requester1");
 

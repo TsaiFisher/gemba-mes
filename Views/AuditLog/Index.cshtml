@@ -4,6 +4,7 @@
 @inject IPermissionService PermissionService
 @model SmartFactory.MES.Models.PaginatedList<SmartFactory.MES.Models.AuditLog>
 @inject Microsoft.Extensions.Localization.IStringLocalizer<SmartFactory.MES.SharedResource> SL
+@inject IAuditEntityTypeLabels EntityLabels
 
 @{
     ViewData["Title"] = Localizer["AuditLog"];
@@ -30,9 +31,10 @@
                     <label class="form-label small">@Localizer["EntityType"]</label>
                     <select name="entityType" class="form-select form-select-sm">
                         <option value="">-- @Localizer["All"] --</option>
-                        @foreach (var type in entityTypes)
+                        @* 值仍是代碼（篩選比對用），顯示依語系的名稱並依名稱排序 *@
+                        @foreach (var type in entityTypes.OrderBy(t => EntityLabels.Get(t), StringComparer.CurrentCulture))
                         {
-                            <option value="@type" selected="@(ViewBag.EntityType == type)">@type</option>
+                            <option value="@type" selected="@(ViewBag.EntityType == type)">@EntityLabels.Get(type)</option>
                         }
                     </select>
                 </div>
@@ -253,7 +255,7 @@
                                     <td class="ps-4">@DateTimeSvc.ToLocalTime(log.Timestamp).ToString("yyyy-MM-dd HH:mm:ss")</td>
                                     <td>@(log.UserName ?? "-")</td>
                                     <td>@await Html.PartialAsync("_ActionBadge", log.Action)</td>
-                                    <td>@log.EntityType</td>
+                                    <td title="@log.EntityType">@EntityLabels.Get(log.EntityType)</td>
                                     <td><code>@(log.EntityId ?? "-")</code></td>
                                     <td>@(log.IpAddress ?? "-")</td>
                                     <td class="text-end pe-4">

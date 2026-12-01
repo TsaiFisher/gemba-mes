@@ -85,6 +85,32 @@ public class ProductionCompletionJournalTests : TestBase
         Assert.Equal((300m, 2000m), (cost!.ActualOutsource, cost.ActualTotal));
     }
 
+    /// <summary>
+    /// 只有已完工（Completed）的工單能入庫結案：其他狀態一律擋下，且不得留下任何入庫或分錄。
+    /// 取代原本 ProductionCompletionTests 那支只比較列舉值的恆真測試。
+    /// </summary>
+    [Theory]
+    [InlineData(WorkOrderStatus.Planned)]
+    [InlineData(WorkOrderStatus.Released)]
+    [InlineData(WorkOrderStatus.InProgress)]
+    [InlineData(WorkOrderStatus.Closed)]
+    [InlineData(WorkOrderStatus.Void)]
+    public async Task Complete_WhenNotCompleted_ThrowsAndLeavesWorkOrderUntouched(WorkOrderStatus status)
+    {
+        SeedProduct("FG06");
+        SeedWorkOrder(material: 1000m, labor: 500m, overhead: 200m);
+        (await _context.WorkOrders.FindAsync(WoId))!.Status = status;
+        _context.SaveChanges();
+        SeedDispatch(qtyDone: 10m);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => BuildService().CompleteAsync(WoId, PlantId, "WH1", "L1"));
+
+        Assert.Equal(status, (await _context.WorkOrders.FindAsync(WoId))!.Status);
+        Assert.DoesNotContain(_context.StockMovements.Local, m => m.DocNo == WoId);
+        Assert.Null(_capturedLines);
+    }
+
     [Fact]
     public async Task Complete_NoConversionCost_DoesNotPostJournal()
     {
@@ -157,6 +183,11 @@ public class ProductionCompletionJournalTests : TestBase
                     ],
                 },
             ],
+        });
+        // 後沖料在完工儲位有料（2026-11-19 起不夠會擋完工）
+        _context.Inventories.Add(new Inventory
+        {
+            PlantId = PlantId, ProductCode = "RM-BF", LocationCode = "L1", LotNo = "", QtyOnHand = 100m, UnitCost = 40m,
         });
         // Push 料已於生產中發料：MaterialSlip（已過帳）+ Production 領料異動 600
         _context.MaterialSlips.Add(new MaterialSlip

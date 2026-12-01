@@ -1,0 +1,159 @@
+@using SmartFactory.MES.Modules.MFG.Controllers
+@inject IViewLocalizer Localizer
+@model PaginatedList<SessionReviewRow>
+
+@{
+    ViewData["Title"] = Localizer["PageTitle"].Value;
+    string curStatus = ViewBag.Status as string ?? SessionReviewController.StatusPending;
+    string curWorkCenter = ViewBag.WorkCenterId as string ?? "";
+    var workCenterOptions = ViewBag.WorkCenterOptions as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    string Local(DateTime? utc) => utc is { } u ? DateTimeSvc.ToLocalTime(u).ToString("yyyy-MM-dd HH:mm") : "—";
+}
+
+<div class="container-fluid">
+    <div class="row mb-3 align-items-center">
+        <div class="col">
+            <h1>@ViewData["Title"]</h1>
+            <p class="text-muted small mb-0">@Localizer["PageHint"]</p>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="get" action="@Url.Action("Index")" class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label">@Localizer["Status"]</label>
+                    <select name="status" class="form-select">
+                        <option value="@SessionReviewController.StatusPending" selected="@(curStatus == SessionReviewController.StatusPending)">@Localizer["StatusPending"]</option>
+                        <option value="@SessionReviewController.StatusConfirmed" selected="@(curStatus == SessionReviewController.StatusConfirmed)">@Localizer["StatusConfirmed"]</option>
+                        <option value="@SessionReviewController.StatusAll" selected="@(curStatus == SessionReviewController.StatusAll)">@Localizer["StatusAll"]</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">@Localizer["FromDate"]</label>
+                    <input type="date" name="fromDate" class="form-control" value="@ViewBag.FromDate" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">@Localizer["ToDate"]</label>
+                    <input type="date" name="toDate" class="form-control" value="@ViewBag.ToDate" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">@Localizer["WorkCenter"]</label>
+                    <select name="workCenterId" class="form-select">
+                        <option value="">@Localizer["All"]</option>
+                        @foreach (var wc in workCenterOptions)
+                        {
+                            <option value="@wc.WorkCenterCode" selected="@(curWorkCenter == (string)wc.WorkCenterCode)">@wc.WorkCenterCode — @wc.WorkCenterName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-auto d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-search"></i> @Localizer["Search"]
+                    </button>
+                </div>
+                @await Html.PartialAsync("_PageSizeSelect")
+                <input type="hidden" name="searched" value="true" />
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>@Localizer["ColDispatch"]</th>
+                    <th>@Localizer["ColWorkOrder"]</th>
+                    <th>@Localizer["ColOperator"]</th>
+                    <th>@Localizer["ColMachine"]</th>
+                    <th>@Localizer["ColStart"]</th>
+                    <th>@Localizer["ColEnd"]</th>
+                    <th>@Localizer["ColAutoClosedAt"]</th>
+                    <th>@Localizer["ColStatus"]</th>
+                    <th>@Localizer["ColReviewed"]</th>
+                    <th>@Localizer["ColActions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    var pending = r.Status == ProductionSessionStatus.AutoClosed;
+                    <tr>
+                        <td class="font-monospace text-nowrap">@r.DispatchId</td>
+                        <td class="text-nowrap">@r.WorkOrderId</td>
+                        <td>@(r.OperatorName ?? r.OperatorId ?? "—")</td>
+                        <td class="text-nowrap">@(r.MachineCode ?? "—")</td>
+                        <td>@Local(r.StartAt)</td>
+                        <td>
+                            @Local(r.EndAt)
+                            @if (pending)
+                            {
+                                <span class="badge bg-warning text-dark ms-1">@Localizer["Presumed"]</span>
+                            }
+                        </td>
+                        <td>@Local(r.AutoClosedAt)</td>
+                        <td>
+                            @if (pending)
+                            {
+                                <span class="badge bg-warning text-dark">@Localizer["StatusPending"]</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">@Localizer["StatusConfirmed"]</span>
+                            }
+                        </td>
+                        <td class="small">
+                            @if (r.ReviewedAt != null)
+                            {
+                                <div>@(r.ReviewerName ?? "—")　@Local(r.ReviewedAt)</div>
+                                @if (!string.IsNullOrEmpty(r.ReviewRemark))
+                                {
+                                    <div class="text-muted">@r.ReviewRemark</div>
+                                }
+                            }
+                        </td>
+                        <td>
+                            @if (pending && ViewBag.CanUpdate == true)
+                            {
+                                <button type="button" class="btn btn-sm btn-primary text-nowrap"
+                                        data-url="@Url.Action("Review", new { id = r.SessionId })"
+                                        data-label="@Localizer["ReviewTitle"]"
+                                        data-action="openPanel"><i class="bi bi-check2-circle"></i> @Localizer["Review"]</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">@Localizer["NoData"]</div>
+    }
+    else
+    {
+        @await Html.PartialAsync("_Pagination", Model)
+    }
+</div>
+
+<div class="offcanvas offcanvas-end u-min-width-560px u-max-width-95vw" tabindex="-1" id="sidePanel">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title" id="sidePanelLabel"></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body" id="sidePanelBody"></div>
+</div>
+
+<div class="position-fixed bottom-0 end-0 p-3 u-z-index-1100">
+    <div id="successToast" class="toast align-items-center text-bg-success border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body"><i class="bi bi-check-circle me-2"></i>@Localizer["SaveSuccess"]</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @await Html.PartialAsync("_CrudPanelScripts")
+}

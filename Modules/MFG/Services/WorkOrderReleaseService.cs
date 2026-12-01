@@ -343,7 +343,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
 
             foreach (var m in wo.Operations.SelectMany(o => o.Materials))
             {
-                if (m.IssueMethod == MaterialIssueMethod.Backflush) continue;     // 完工才沖，不納硬閘
+                // 後沖料也納入（2026-11-19）：原本「完工才沖，不納硬閘」，缺料要到完工入庫失敗才知道
                 if (!string.IsNullOrEmpty(m.ChildWorkOrderId)) continue;          // 自製半成品不納硬閘
 
                 var required = Math.Round(m.RequiredQty * scaleFactor, 6, MidpointRounding.AwayFromZero);
@@ -492,13 +492,13 @@ namespace SmartFactory.MES.Modules.MFG.Services
             {
                 // 門檻本身不能作為送審的觸發條件——沒有範本就無處可送；照舊直接核准，
                 // 但超過門檻或符合強制條件時要讓投產的人知道「本該送審」（A3，原本完全無聲）。
-                var direct = ApproveDirectly(wo, materials);
+                var direct = await ApproveDirectly(wo, materials);
                 return exceeds || forced ? WorkOrderReleaseOutcome.ReleasedNoApprovalFlow : direct;
             }
 
             bool submit = forced || exceeds || (!simplified && threshold == null);
             if (!submit)
-                return ApproveDirectly(wo, materials);
+                return await ApproveDirectly(wo, materials);
 
             var req = await _approvalService.SubmitForApproval(
                 wo.WorkOrderId, DocType, config.ApprovalTemplateId, _userContext.UserId ?? string.Empty);
@@ -783,16 +783,16 @@ namespace SmartFactory.MES.Modules.MFG.Services
         /// 會連帶跳過領料單產生 → IssueMethod=Push 的用料永遠沒有領料單、庫存不扣、
         /// ActualMaterialCost 短計（mfg-domain.md §25.3-⑥）。故抽出獨立方法供兩條路徑共用。
         /// </summary>
-        private WorkOrderReleaseOutcome ApproveDirectly(WorkOrder wo, List<WorkOrderMaterial> materials)
+        private async Task<WorkOrderReleaseOutcome> ApproveDirectly(WorkOrder wo, List<WorkOrderMaterial> materials)
         {
             wo.ApprovalStatus = DocumentApprovalStatus.Approved;
             if (!wo.IsOutsource)
-                CreatePushMaterialSlips(wo, materials);
+                await CreatePushMaterialSlips(wo, materials);
             return WorkOrderReleaseOutcome.Released;
         }
 
         /// <summary>§17.3 Push 料件：核准後彙整 IssueMethod=Push 的用料為一張 MaterialSlip(Draft)。</summary>
-        private void CreatePushMaterialSlips(WorkOrder wo, IEnumerable<WorkOrderMaterial> materials)
+        private async Task CreatePushMaterialSlips(WorkOrder wo, IEnumerable<WorkOrderMaterial> materials)
         {
             // 0 量的用料不開發料行（沒有東西可發；原本照樣產生 0 量的行，倉庫無從處理）
             var pushLines = materials.Where(m => m.IssueMethod == MaterialIssueMethod.Push && m.RequiredQty > 0).ToList();
@@ -801,7 +801,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
             var plantId = wo.PlantId ?? _userContext.PlantId ?? string.Empty;
             var today   = _dt.GetLocalDate();
             var (category, docType) = MaterialSlipFlow.PushIssueFor(wo.Type);
-            var slipId  = _docNumber.NextAsync(docType, plantId, today).GetAwaiter().GetResult();
+            // 原本 .GetAwaiter().GetResult() 同步卡住非同步的取號（佔住執行緒池；呼叫端本來就在 async 流程裡）
+            var slipId  = await _docNumber.NextAsync(docType, plantId, today);
             var now     = DateTime.UtcNow;
 
             var slip = new MaterialSlip

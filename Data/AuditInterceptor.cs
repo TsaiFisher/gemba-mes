@@ -198,7 +198,7 @@ namespace SmartFactory.MES.Data
                         EntityState.Deleted => AuditAction.Deleted,
                         _ => entry.State.ToString(),
                     },
-                    EntityType = GetEntityName(entry.Entity),
+                    EntityType = EntityTypeName(entry.Entity.GetType()),
                     EntityId = GetPrimaryKeyValue(entry),
                     IpAddress = ipAddress,
                     UserAgent = userAgent,
@@ -221,9 +221,12 @@ namespace SmartFactory.MES.Data
             }
         }
 
-        private string GetEntityName(object entity)
+        /// <summary>
+        /// 稽核紀錄的物件類型代碼（<c>AuditLog.EntityType</c>）。公開給名稱守門測試共用同一份規則——
+        /// 測試自己再寫一份對應，兩邊漂開就會守錯對象。
+        /// </summary>
+        public static string EntityTypeName(Type type)
         {
-            var type = entity.GetType();
             var name = type.Name;
 
             // 處理 Proxy 類別 (EF Core Lazy Loading)
@@ -242,6 +245,8 @@ namespace SmartFactory.MES.Data
                 var n when n.StartsWith("IdentityUserClaim") => "UserClaim",
                 var n when n.StartsWith("IdentityUserLogin") => "UserExternalLogin",
                 var n when n.StartsWith("IdentityUserToken") => "UserToken",
+                // .NET 10 Identity 新增的通行金鑰表；沒對應前紀錄裡會是 IdentityUserPasskey`1
+                var n when n.StartsWith("IdentityUserPasskey") => "UserPasskey",
                 _ => name
             };
         }

@@ -110,6 +110,15 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
     public const string EmbeddingModelKey = "Features:QaAssistant:EmbeddingModel";
     public const string TimeoutSecondsKey = "Features:QaAssistant:TimeoutSeconds";
     public const string NumPredictKey = "Features:QaAssistant:NumPredict";
+    public const string QueryEmbedTimeoutSecondsKey = "Features:QaAssistant:QueryEmbedTimeoutSeconds";
+
+    /// <summary>
+    /// 查詢嵌入（使用者按下送出後的那一句）的時間上限，**涵蓋排隊與 HTTP 來回**。
+    /// 一句話的嵌入平常 1–2 秒；沿用生成的 180 秒，等於服務卡住時使用者要先白等三分鐘才進到生成。
+    /// 超過就退回純詞彙檢索（<see cref="ManualSearchService"/> 本來就這樣降級），不會讓整題失敗。
+    /// 時間花在排隊＝忙碌，不通報斷路器；花在 HTTP＝服務沒回應，通報（見 <see cref="IInferenceAvailability"/>）。
+    /// </summary>
+    public const int DefaultQueryEmbedTimeoutSeconds = 15;
 
     public const string DefaultUrl = "http://localhost:11434";
 
@@ -138,26 +147,31 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
 
     private readonly IHttpClientFactory _factory;
     private readonly IInferenceGate _gate;
+    private readonly IInferenceAvailability _availability;
     private readonly ILogger<OllamaClient> _log;
     private readonly string _chatModel;
     private readonly string _embeddingModel;
     private readonly int _timeoutSeconds;
     private readonly int _numPredict;
+    private readonly TimeSpan _queryEmbedTimeout;
 
     /// <summary>
     /// <paramref name="gate"/> 可為 <c>null</c>——**只為既有測試而留**（它們量的是 HTTP 行為，
     /// 不是排隊行為），正式路徑一律由 DI 注入。給 <c>null</c> 等於不限流。
     /// </summary>
     public OllamaClient(IHttpClientFactory factory, IConfiguration configuration, ILogger<OllamaClient> log,
-                        IInferenceGate? gate = null)
+                        IInferenceGate? gate = null, IInferenceAvailability? availability = null)
     {
         _factory = factory;
         _gate = gate ?? NullInferenceGate.Instance;
+        _availability = availability ?? NullInferenceAvailability.Instance;
         _log = log;
         _chatModel = configuration[ChatModelKey]?.Trim() ?? string.Empty;
         _embeddingModel = configuration[EmbeddingModelKey]?.Trim() ?? string.Empty;
         _timeoutSeconds = (int)ResolveTimeout(configuration).TotalSeconds;
         _numPredict = Positive(configuration.GetValue<int?>(NumPredictKey), DefaultNumPredict);
+        _queryEmbedTimeout = TimeSpan.FromSeconds(
+            Positive(configuration.GetValue<int?>(QueryEmbedTimeoutSecondsKey), DefaultQueryEmbedTimeoutSeconds));
     }
 
     public string EmbeddingModelName => _embeddingModel;
@@ -277,7 +291,9 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
 
         // 名額涵蓋整個列舉。iterator 的 using 在列舉器 dispose 時才釋放，
         // 也就是 await foreach 正常跑完、break、或例外離開時——三種都會歸還。
+        ThrowIfUnavailable();
         using var lease = await _gate.EnterAsync(InferenceLane.Interactive, ct);
+        ThrowIfUnavailable();   // 排隊期間別人可能已經發現服務掛了（理由見 PostAsync）
 
         var client = CreateClient();
         var text = new System.Text.StringBuilder();
@@ -295,17 +311,18 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new OllamaException(
+            throw TransportFailure(
                 $"呼叫 {client.BaseAddress}api/chat 逾時（{_timeoutSeconds} 秒）。" +
                 $"純 CPU 推論本來就慢，若屬正常可調高 {TimeoutSecondsKey}。");
         }
         catch (HttpRequestException ex)
         {
-            throw new OllamaException(
+            throw TransportFailure(
                 $"無法連線至推論服務 {client.BaseAddress}：{ex.Message}。" +
                 $"請確認 Ollama 已啟動且 {UrlKey} 正確（開發機需維持 SSH 反向通道，見規格 §17.11.2）。", ex);
         }
 
+        _availability.ReportReachable();
         using (response)
         {
             if (!response.IsSuccessStatusCode)
@@ -479,7 +496,8 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
         // 而它剛好也就是「後面有沒有人在等」的那條界線。
         var response = await PostAsync<EmbedRequest, EmbedResponse>(
             "/api/embed", new EmbedRequest { Model = _embeddingModel, Input = prefixed },
-            kind == EmbeddingKind.Query ? InferenceLane.Interactive : InferenceLane.Background, ct);
+            kind == EmbeddingKind.Query ? InferenceLane.Interactive : InferenceLane.Background, ct,
+            budget: kind == EmbeddingKind.Query ? _queryEmbedTimeout : null);
 
         var vectors = response.Embeddings;
 
@@ -579,10 +597,17 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
         catch (Exception ex) when (ex is HttpRequestException or JsonException ||
                                    (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
-            return new OllamaHealth(false, string.Empty, false, false,
+            var unreachable =
                 $"連不上推論服務 {client.BaseAddress}：{ex.Message}。請確認 Ollama 已啟動，" +
-                $"以及 {UrlKey} 是否正確（開發機需維持 SSH 反向通道，見規格 §17.11.2）。");
+                $"以及 {UrlKey} 是否正確（開發機需維持 SSH 反向通道，見規格 §17.11.2）。";
+            // JsonException＝對面有回應但不是 Ollama，那是組態問題，不是「沒回應」。
+            if (ex is JsonException) _availability.ReportReachable();
+            else _availability.ReportTransportFailure(unreachable);
+            return new OllamaHealth(false, string.Empty, false, false, unreachable);
         }
+
+        // 健康檢查也是試探：服務修好之後重新整理 Q&A 頁面，就不必等冷卻期過完。
+        _availability.ReportReachable();
 
         var tags = await client.GetFromJsonAsync<TagsResponse>("/api/tags", Json, ct);
         var present = tags?.Models?.Select(m => m.Name ?? string.Empty).ToArray() ?? Array.Empty<string>();
@@ -628,49 +653,105 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
 
     /// <summary>
     /// **閘門取在這裡，不取在各個公開方法**（§11.2 C1）：這是所有推論唯一的出口，
-    /// 放在這裡就不會有人日後新增一個方法時忘了排隊。
+    /// 放在這裡就不會有人日後新增一個方法時忘了排隊。斷路器（<see cref="IInferenceAvailability"/>）
+    /// 也掛在這裡，理由相同。
     ///
     /// <para>健康檢查（<see cref="CheckAsync"/>）刻意**不經過這裡**——它走 GET，
     /// 而且必須在系統忙碌時照樣答得出來。排在一題幾十秒的推論後面，
     /// 那個健康橫幅就等於沒有（§17.8）。</para>
+    ///
+    /// <para><b>斷路器查兩次</b>：進閘門前一次、拿到名額後再一次。第二次不能省——
+    /// 排在一個正卡住的請求後面時，等到名額的那一刻，前一個人剛好逾時並記下了故障；
+    /// 不再查一次，就會帶著已知的壞消息再去等一輪逾時。</para>
+    ///
+    /// <para><paramref name="budget"/>：本次呼叫（排隊＋HTTP）的總時限，給查詢嵌入用
+    /// （<see cref="DefaultQueryEmbedTimeoutSeconds"/>）。<c>null</c>＝只受 HttpClient 逾時限制。</para>
     /// </summary>
     private async Task<TResponse> PostAsync<TRequest, TResponse>(
-        string path, TRequest body, InferenceLane lane, CancellationToken ct)
+        string path, TRequest body, InferenceLane lane, CancellationToken ct, TimeSpan? budget = null)
     {
+        ThrowIfUnavailable();
+
+        using var budgetCts = budget is null ? null : CancellationTokenSource.CreateLinkedTokenSource(ct);
+        if (budget is { } limit) budgetCts!.CancelAfter(limit);
+        var token = budgetCts?.Token ?? ct;
+
         // 名額**涵蓋整個 HTTP 來回**，不是只涵蓋送出：推論的時間全花在對面，
         // 拿到回應才算讓出位子。
-        using var lease = await _gate.EnterAsync(lane, ct);
-
-        var client = CreateClient();
-
-        HttpResponseMessage response;
+        IDisposable lease;
         try
         {
-            response = await client.PostAsJsonAsync(path, body, Json, ct);
+            lease = await _gate.EnterAsync(lane, token);
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (budgetCts is not null && !ct.IsCancellationRequested)
         {
-            // HttpClient 逾時在 .NET 是 TaskCanceledException，與「呼叫端取消」同一個型別。
-            // 靠 ct 分辨，否則逾時會被誤報成使用者取消，反之亦然。
+            // 時限花在排隊上：服務也許好好的，只是名額被別的推論占著——**不**通報斷路器。
             throw new OllamaException(
-                $"呼叫 {client.BaseAddress}{path.TrimStart('/')} 逾時（{_timeoutSeconds} 秒）。" +
-                $"純 CPU 推論本來就慢，若屬正常可調高 {TimeoutSecondsKey}。");
+                $"推論服務忙碌中，{path.TrimStart('/')} 在 {(int)budget!.Value.TotalSeconds} 秒內排不到名額。");
         }
-        catch (HttpRequestException ex)
+
+        using (lease)
         {
-            throw new OllamaException(
-                $"無法連線至推論服務 {client.BaseAddress}：{ex.Message}。" +
-                $"請確認 Ollama 已啟動且 {UrlKey} 正確（開發機需維持 SSH 反向通道，見規格 §17.11.2）。", ex);
+            ThrowIfUnavailable();
+
+            var client = CreateClient();
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.PostAsJsonAsync(path, body, Json, token);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                // HttpClient 逾時在 .NET 是 TaskCanceledException，與「呼叫端取消」同一個型別。
+                // 靠 ct 分辨，否則逾時會被誤報成使用者取消，反之亦然。
+                // 本次時限（budget）先到時，訊息要寫它的秒數，不是 HttpClient 的。
+                var seconds = budgetCts is { IsCancellationRequested: true }
+                    ? (int)budget!.Value.TotalSeconds
+                    : _timeoutSeconds;
+                throw TransportFailure(
+                    $"呼叫 {client.BaseAddress}{path.TrimStart('/')} 逾時（{seconds} 秒）。" +
+                    $"純 CPU 推論本來就慢，若屬正常可調高 {TimeoutSecondsKey}。");
+            }
+            catch (HttpRequestException ex)
+            {
+                throw TransportFailure(
+                    $"無法連線至推論服務 {client.BaseAddress}：{ex.Message}。" +
+                    $"請確認 Ollama 已啟動且 {UrlKey} 正確（開發機需維持 SSH 反向通道，見規格 §17.11.2）。", ex);
+            }
+
+            // 有回應（即使是錯誤狀態碼）就代表服務活著。
+            _availability.ReportReachable();
+
+            if (!response.IsSuccessStatusCode)
+                throw new OllamaException(await DescribeErrorAsync(response, path, token));
+
+            var parsed = await response.Content.ReadFromJsonAsync<TResponse>(Json, token);
+            if (parsed is null)
+                throw new OllamaException($"推論服務對 {path} 回覆了無法解析的內容（HTTP {(int)response.StatusCode}）。");
+
+            return parsed;
         }
+    }
 
-        if (!response.IsSuccessStatusCode)
-            throw new OllamaException(await DescribeErrorAsync(response, path, ct));
+    /// <summary>記下傳輸層故障並回傳要擲出的例外。</summary>
+    private OllamaException TransportFailure(string message, Exception? inner = null)
+    {
+        _availability.ReportTransportFailure(message);
+        return inner is null ? new OllamaException(message) : new OllamaException(message, inner);
+    }
 
-        var parsed = await response.Content.ReadFromJsonAsync<TResponse>(Json, ct);
-        if (parsed is null)
-            throw new OllamaException($"推論服務對 {path} 回覆了無法解析的內容（HTTP {(int)response.StatusCode}）。");
-
-        return parsed;
+    /// <summary>斷路器開著就不送出。訊息給維運看；使用者看到的是資源檔的 <c>QaInferenceDown</c>。</summary>
+    private void ThrowIfUnavailable()
+    {
+        if (!_availability.TryGetOutage(out var o)) return;
+        // 用相對時間，不印時刻：伺服器時區不是使用者的時區（DisplayTimeZoneGuardTests）。
+        var now = DateTimeOffset.UtcNow;
+        var since = Math.Max(0, (int)(now - o.Since).TotalSeconds);
+        var remaining = Math.Max(1, (int)Math.Ceiling((o.RetryAt - now).TotalSeconds));
+        throw new InferenceUnavailableException(
+            $"推論服務約 {since} 秒前起沒有回應，約 {remaining} 秒內暫停送出" +
+            $"（最近一次：{o.Reason}）。服務恢復後重新整理 Q&A 頁面即可立即解除。");
     }
 
     /// <summary>

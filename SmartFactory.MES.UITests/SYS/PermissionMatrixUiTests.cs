@@ -80,15 +80,33 @@ namespace SmartFactory.MES.UITests.SYS
                 $"權限矩陣只渲染出 {rowCount} 列（下限 {MinimumRows}）——" +
                 "面板沒展開、AJAX 沒回來，或 selector 失效了。");
 
+            // 只限 Admin 的項目（Core #80，2026-11-16 同步）刻意列成灰色唯讀列、沒有開關——
+            // 那是「不需設定」不是「授不出去」，兩者要分開斷言，否則這支會把設計當缺陷。
             var emptyRows = new List<string>();
+            var adminOnlyWithSwitch = new List<string>();
+            var adminOnlyCount = 0;
             for (int i = 0; i < rowCount; i++)
             {
                 var row = rows.Nth(i);
-                if (await row.Locator("input[type='checkbox']").CountAsync() == 0)
-                    emptyRows.Add((await row.Locator("td").First.InnerTextAsync()).Trim());
+                var name = (await row.Locator("td").First.InnerTextAsync()).Trim();
+                var switches = await row.Locator("input[type='checkbox']").CountAsync();
+                var isAdminOnly = (await row.GetAttributeAsync("class") ?? "").Split(' ').Contains("admin-only-row");
+                if (isAdminOnly)
+                {
+                    adminOnlyCount++;
+                    if (switches > 0) adminOnlyWithSwitch.Add(name);
+                }
+                else if (switches == 0)
+                    emptyRows.Add(name);
             }
+            _out.WriteLine($"其中只限 Admin 的唯讀列：{adminOnlyCount}");
             Assert.True(emptyRows.Count == 0,
                 $"有 {emptyRows.Count} 列一個開關都沒有，權限授不出去：{string.Join("、", emptyRows)}");
+            Assert.True(adminOnlyWithSwitch.Count == 0,
+                $"只限 Admin 的列不該有開關（授了也不生效）：{string.Join("、", adminOnlyWithSwitch)}");
+            Assert.True(adminOnlyCount > 0,
+                "矩陣裡沒有任何只限 Admin 的唯讀列——Core #80 的灰色列沒渲染出來，" +
+                "管理員又會以為這些管理權限不見了。");
         }
 
         /// <summary>

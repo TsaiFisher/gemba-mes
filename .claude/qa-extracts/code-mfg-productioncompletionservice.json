@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/MFG/Services/ProductionCompletionService.cs",
-  "sourceHash": "ac5785c37f0ea3dbf5011d4fbd1f9747fc5b5ea8ba05925ae19e6427077ee77d",
+  "sourceHash": "96f20ea62176aa4e3819d6d923846e978f6f6d5e2d2ea028d451be51ddbea40e",
   "entries": [
     {
       "slug": "code-mfg-productioncompletionservice-fe6aacee",
@@ -38,9 +38,17 @@
       "slug": "code-mfg-productioncompletionservice-8956c0a4",
       "lang": "zh",
       "headingPath": "生產製造 › 報工不沖、完工原本被時機篩掉，於是那種料從頭到尾沒被扣過",
-      "text": "後沖料的計算與處理方式｜所有後沖領用的材料，無論是在什麼時間點進行沖銷，都會被一次性計算和扣除，因此最終計算出的成本總量是正確的；差異僅在於材料庫存的時機分佈。",
+      "text": "後沖料的領用計算方式｜所有後沖領用的材料，無論是在哪個時間點進行領用，其扣料量都依據各工序累計實際投入（包含不良品）來計算，與領用發生的時機無關。因此，「在完工時一次性領用」和「分次領用」的總材料數量是完全一致的，帳務上不會有差異。",
       "approved": true,
-      "sourceSectionHash": "c369d91ef4a60cf83a8e41e3bd2d027aa77f71dff6767e752c05bbfa9bafa4cc"
+      "sourceSectionHash": "153279344bc5232ed989b71dea2a52a292e613a8458c6132bbd1716db30898a7"
+    },
+    {
+      "slug": "code-mfg-productioncompletionservice-ebb7cd58",
+      "lang": "zh",
+      "headingPath": "生產製造 › 扣料量依各工序實際投入，分配到預設倉內各儲位／批號",
+      "text": "扣料分配依工序投入與預設倉位｜系統會先將所有需要扣除的材料都進行分配，只有當所有材料都能成功分配後才會完成過帳；如果任何一項材料無法足夠扣除，系統會在過帳前阻止操作，並一次列出所有缺料的項目。",
+      "approved": true,
+      "sourceSectionHash": "7a9e7e2ad41eedaf53669676f0237d71543de8845b5f4b1d51b091d20d040755"
     },
     {
       "slug": "code-mfg-productioncompletionservice-5c4a366d",

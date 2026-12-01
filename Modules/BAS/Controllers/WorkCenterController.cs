@@ -198,7 +198,7 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind(
             nameof(WorkCenter.WorkCenterCode), nameof(WorkCenter.WorkCenterName), nameof(WorkCenter.DepartmentId),
-            nameof(WorkCenter.ShiftGroupCode), nameof(WorkCenter.IsProductionLine), nameof(WorkCenter.AdditionalRate),
+            nameof(WorkCenter.ShiftGroupCode), nameof(WorkCenter.IsProductionLine), nameof(WorkCenter.AllowMultiMachineTending), nameof(WorkCenter.OverReportTolerancePct), nameof(WorkCenter.AdditionalRate),
             nameof(WorkCenter.StandardLaborCost), nameof(WorkCenter.MachineHourlyRate),
             nameof(WorkCenter.StagingWhCode), nameof(WorkCenter.StagingLocationCode),
             nameof(WorkCenter.IsActive), nameof(WorkCenter.Remarks))] WorkCenter model, WorkCenterMachine[]? machines)
@@ -297,6 +297,8 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             rec.DepartmentId      = updated.DepartmentId;
             rec.ShiftGroupCode    = updated.ShiftGroupCode;
             rec.IsProductionLine  = updated.IsProductionLine;
+            rec.AllowMultiMachineTending = updated.AllowMultiMachineTending;
+            rec.OverReportTolerancePct   = updated.OverReportTolerancePct;
             rec.AdditionalRate    = updated.AdditionalRate;
             rec.StandardLaborCost = updated.StandardLaborCost;
             rec.MachineHourlyRate = updated.MachineHourlyRate;

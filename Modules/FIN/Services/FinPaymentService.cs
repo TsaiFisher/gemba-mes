@@ -110,7 +110,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
             return payment;
         }
 
-        public async Task ConfirmAPPaymentAsync(string paymentId, CancellationToken ct = default)
+        public Task ConfirmAPPaymentAsync(string paymentId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => ConfirmAPPaymentCoreAsync(paymentId, ct), ct);
+
+        private async Task ConfirmAPPaymentCoreAsync(string paymentId, CancellationToken ct)
         {
             var pmt = await _db.APPayments
                 .Include(p => p.Allocations)
@@ -197,7 +200,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
             }
         }
 
-        public async Task VoidAPPaymentAsync(string paymentId, CancellationToken ct = default)
+        public Task VoidAPPaymentAsync(string paymentId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => VoidAPPaymentCoreAsync(paymentId, ct), ct);
+
+        private async Task VoidAPPaymentCoreAsync(string paymentId, CancellationToken ct)
         {
             var pmt = await _db.APPayments
                 .Include(p => p.Allocations)
@@ -305,7 +311,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
             return receipt;
         }
 
-        public async Task ConfirmARReceiptAsync(string receiptId, CancellationToken ct = default)
+        public Task ConfirmARReceiptAsync(string receiptId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => ConfirmARReceiptCoreAsync(receiptId, ct), ct);
+
+        private async Task ConfirmARReceiptCoreAsync(string receiptId, CancellationToken ct)
         {
             var rec = await _db.ARReceipts
                 .Include(r => r.Allocations)
@@ -385,7 +394,10 @@ namespace SmartFactory.MES.Modules.FIN.Services
             }
         }
 
-        public async Task VoidARReceiptAsync(string receiptId, CancellationToken ct = default)
+        public Task VoidARReceiptAsync(string receiptId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => VoidARReceiptCoreAsync(receiptId, ct), ct);
+
+        private async Task VoidARReceiptCoreAsync(string receiptId, CancellationToken ct)
         {
             var rec = await _db.ARReceipts
                 .Include(r => r.Allocations)

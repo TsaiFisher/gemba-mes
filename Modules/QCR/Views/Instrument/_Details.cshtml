@@ -86,7 +86,7 @@
                         var calDisplay = s.NextCalibrationDate?.ToString("yyyy-MM-dd") ?? "—";
                         <tr class="@(isOverdue ? "table-danger" : "")">
                             <td class="font-monospace">@s.SerialNo</td>
-                            <td><span class="badge @badgeCss">@s.Status</span></td>
+                            <td><span class="badge @badgeCss">@SL["InstrumentStatus_" + s.Status]</span></td>
                             <td>@(s.Brand ?? "—")</td>
                             <td>
                                 @if (!string.IsNullOrEmpty(calBadge))

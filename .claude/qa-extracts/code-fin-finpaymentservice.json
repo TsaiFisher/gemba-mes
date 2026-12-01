@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/FIN/Services/FinPaymentService.cs",
-  "sourceHash": "11eca75e92e5daf44004ad490e9a8f80df89125ebe67aae4d50f014419b1a1af",
+  "sourceHash": "cbf01b885457cc24c75a6d5fe62c700d72a13197e0e1e07f883b6310e9f16547",
   "entries": [
     {
       "slug": "code-fin-finpaymentservice-45bee946",
@@ -22,9 +22,9 @@
       "slug": "code-fin-finpaymentservice-09605c28",
       "lang": "zh",
       "headingPath": "財務會計 › 解析匯率：表單已由幣別維護預設帶入並允許使用者覆寫，故送入值優先",
-      "text": "匯率預設值與覆寫規則說明｜系統會先使用幣別維護的預設匯率，但使用者可以修改這個預設值。如果輸入的值大於零，則以使用者輸入的值為準；若輸入的值小於等於零，則會回退到查詢單據日期前最近一筆記錄的匯率，如果該紀錄也找不到，則預設使用 1。",
+      "text": "匯率預設值與覆寫規則說明｜未指定幣別（本幣）時匯率固定為 1。有指定幣別時，表單會先帶入幣別維護的預設匯率、使用者可以修改：輸入值大於零就以輸入值為準；輸入值小於等於零時，回退查詢單據日期當天或之前最近一筆維護匯率，仍找不到則為 1。",
       "approved": true,
-      "sourceSectionHash": "d502b0420384fd560dea74ddcfd5ef45d266b4e4e0bd4f9c9665a45a911c260d"
+      "sourceSectionHash": "f6dadb4d38ee14eeae1fc2ddab2157f978073d3e3594b525610e1e98eb5e957e"
     },
     {
       "slug": "code-fin-finpaymentservice-7d497037",

@@ -69,16 +69,26 @@ namespace SmartFactory.MES.Controllers
             PaginatedList<ApplicationUser> paginatedList = await PaginatedList<ApplicationUser>.CreateAsync(
                 query.AsNoTracking(), pageNumber ?? 1, (int)ViewBag.CurrentPageSize);
 
-            // 載入每位使用者的角色
-            var allRoles = await _roleManager.Roles.ToListAsync();
-            var userRoles = new Dictionary<string, List<ApplicationRole>>();
-            foreach (var user in paginatedList)
-            {
-                var roleNames = await _userManager.GetRolesAsync(user);
-                userRoles[user.Id] = allRoles.Where(r => roleNames.Contains(r.Name!)).ToList();
-            }
-            ViewBag.UserRoles = userRoles;
+            // 本頁使用者的角色一次查回（原本每位使用者各查一次 GetRolesAsync）
+            ViewBag.UserRoles = await LoadRolesByUserAsync(paginatedList.Select(u => u.Id).ToList());
             return View(paginatedList);
+        }
+
+        /// <summary>
+        /// 一次查回多位使用者的角色（使用者 → 角色清單，依角色名稱排序）。沒有角色的使用者不會出現在字典裡。
+        /// 與 UserManager.GetRolesAsync 讀同一組資料（AspNetUserRoles ⋈ AspNetRoles），只是不逐人查。
+        /// </summary>
+        private async Task<Dictionary<string, List<ApplicationRole>>> LoadRolesByUserAsync(IReadOnlyCollection<string> userIds)
+        {
+            if (userIds.Count == 0) return new();
+            var pairs = await (from ur in _context.UserRoles
+                               join r in _context.Roles on ur.RoleId equals r.Id
+                               where userIds.Contains(ur.UserId)
+                               select new { ur.UserId, Role = r })
+                .AsNoTracking()
+                .ToListAsync();
+            return pairs.GroupBy(p => p.UserId)
+                .ToDictionary(g => g.Key, g => g.Select(p => p.Role).OrderBy(r => r.Name).ToList());
         }
 
         [HttpGet]
@@ -104,7 +114,9 @@ namespace SmartFactory.MES.Controllers
                 _            => query.OrderBy(u => u.UserName),
             };
             var users = await query.AsNoTracking().ToListAsync();
-            var allRoles = await _roleManager.Roles.ToListAsync();
+            // 2026-11-23：原本在 Rows 的 Select 裡逐筆 GetRolesAsync(...).GetAwaiter().GetResult()——
+            // 每位使用者一次查詢且同步卡住執行緒池（匯出全部使用者時最明顯）；另查了 allRoles 卻沒用到。
+            var rolesByUser = await LoadRolesByUserAsync(users.Select(u => u.Id).ToList());
 
             var now = _dateTime.Now;
             var req = new ExportRequest
@@ -115,7 +127,7 @@ namespace SmartFactory.MES.Controllers
                     : ["Username", "Email", "Language", "Roles"],
                 Rows = users.Select(u =>
                 {
-                    var roleNames = _userManager.GetRolesAsync(u).GetAwaiter().GetResult();
+                    var roleNames = rolesByUser.TryGetValue(u.Id, out var roles) ? roles.Select(r => r.Name) : [];
                     return new object?[] { u.UserName ?? "", u.Email ?? "", u.Language ?? "", string.Join(", ", roleNames) };
                 })
             };

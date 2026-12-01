@@ -1318,7 +1318,7 @@ DocType = "InventoryCountSheet"，Prefix="IC"，DateFormat=YYMM，SeqLength=5
 | `InventoryCountController.Create` | PC | 建立清冊（選範圍 + 模式）|
 | `InventoryCountController.GenerateItems` | PC | 依範圍快照 → 產生明細 |
 | `InventoryCountController.CountItems` | PC | 電腦端輸入初盤量 |
-| `InventoryCountController.RecountItems` | PC | 覆盤明細（主管操作）|
+| `InventoryCountController.SaveRecount` | PC | 覆盤明細（主管操作；原寫 `RecountItems`，初盤存檔為 `SaveFirstCount`；2026-11-18 對照程式更正）|
 | `InventoryCountController.Close` | PC | 結帳 → StockAdjustment |
 | 手機 `GET /api/mobile/count/{sheetId}/items` | 手機 | 待盤明細 |
 | 手機 `POST /api/mobile/count/first-count` | 手機 | 提交初盤量（兩種模式）|

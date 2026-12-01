@@ -162,23 +162,24 @@ namespace SmartFactory.MES.Data
             builder.Entity<PasswordHistory>()
                 .HasIndex(h => new { h.UserId, h.CreatedAt });
 
-            // 多廠別與層級權限全域查詢過濾
+            // 多廠別與層級權限全域查詢過濾——兩個具名過濾（QueryFilterNames.Plant／DataAuth），
+            // 讓呼叫端可以只解除其中一個；IgnoreQueryFilters() 不帶引數仍兩個一起解除（行為與合成單一過濾時相同）。
             foreach (var entityType in builder.Model.GetEntityTypes())
             {
-                var parameter = System.Linq.Expressions.Expression.Parameter(entityType.ClrType, "e");
-                System.Linq.Expressions.Expression? combinedFilter = null;
-
                 // 1. 廠別過濾 (IPlantEntity)
                 if (typeof(IPlantEntity).IsAssignableFrom(entityType.ClrType))
                 {
+                    var parameter = System.Linq.Expressions.Expression.Parameter(entityType.ClrType, "e");
                     var property = System.Linq.Expressions.Expression.Property(parameter, nameof(IPlantEntity.PlantId));
                     var currentPlantIdProperty = System.Linq.Expressions.Expression.Property(System.Linq.Expressions.Expression.Constant(this), nameof(CurrentPlantId));
-                    combinedFilter = System.Linq.Expressions.Expression.Equal(property, currentPlantIdProperty);
+                    entityType.SetQueryFilter(QueryFilterNames.Plant,
+                        System.Linq.Expressions.Expression.Lambda(System.Linq.Expressions.Expression.Equal(property, currentPlantIdProperty), parameter));
                 }
 
                 // 2. 層級權限過濾 (IDataAuthEntity)
                 if (typeof(IDataAuthEntity).IsAssignableFrom(entityType.ClrType))
                 {
+                    var parameter = System.Linq.Expressions.Expression.Parameter(entityType.ClrType, "e");
                     var pathProperty = System.Linq.Expressions.Expression.Property(parameter, nameof(IDataAuthEntity.OrganizationUnitPath));
                     var roleIdProperty = System.Linq.Expressions.Expression.Property(parameter, nameof(IDataAuthEntity.CreatedByRoleId));
                     var currentRolePathProperty = System.Linq.Expressions.Expression.Property(System.Linq.Expressions.Expression.Constant(this), nameof(CurrentRolePath));
@@ -203,14 +204,8 @@ namespace SmartFactory.MES.Data
                     //          ? e.CreatedByRoleId == CurrentRoleId
                     //          : (string.IsNullOrEmpty(e.OrganizationUnitPath) || e.OrganizationUnitPath.StartsWith(CurrentRolePath))
                     var authFilter = System.Linq.Expressions.Expression.Condition(isPathNull, roleMatch, startsWithOrLegacy);
-                    
-                    combinedFilter = combinedFilter == null ? authFilter : System.Linq.Expressions.Expression.AndAlso(combinedFilter, authFilter);
-                }
-
-                if (combinedFilter != null)
-                {
-                    var filterExpression = System.Linq.Expressions.Expression.Lambda(combinedFilter, parameter);
-                    entityType.SetQueryFilter(filterExpression);
+                    entityType.SetQueryFilter(QueryFilterNames.DataAuth,
+                        System.Linq.Expressions.Expression.Lambda(authFilter, parameter));
                 }
             }
 

@@ -200,6 +200,7 @@ namespace SmartFactory.MES.IntegrationTests.Mobile
             var staleSessions = db.ProductionSessions.IgnoreQueryFilters()
                 .Where(s => s.DispatchId == DispatchId).ToList();
             if (staleSessions.Count > 0) { db.ProductionSessions.RemoveRange(staleSessions); db.SaveChanges(); }
+            MobileMfgTestKit.CloseOperatorOpenSessions(db);
 
             var stale = db.Dispatches.IgnoreQueryFilters()
                 .Where(d => d.DispatchId == DispatchId).ToList();
