@@ -155,12 +155,15 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                     Lines = g.Lines.Where(l => l.QtyPutAway < l.StockQty).Select(l => new
                     {
                         l.LineNo, l.ProductCode, l.StockQty, l.QtyPutAway, l.StockUomCode, l.UomCode,
-                        l.WhCode, Pending = l.StockQty - l.QtyPutAway,
+                        l.WhCode, Pending = l.StockQty - l.QtyPutAway, l.LotNo, l.SupplierLotNo,
                     }).ToList(),
                 }).ToListAsync();
 
                 rows.AddRange(heads.SelectMany(h => h.Lines.Select(l => (object)new
                 {
+                    // 收貨單上的批號與供應商批號：上架畫面預先帶入供應商批號，可改（一筆明細可能是供應商的兩個批）
+                    lotNo         = l.LotNo,
+                    supplierLotNo = l.SupplierLotNo,
                     docNo        = h.GoodsReceiptId,
                     typeCode     = h.TypeCode,
                     docDate      = h.ReceiptDate.ToString("yyyy-MM-dd"),

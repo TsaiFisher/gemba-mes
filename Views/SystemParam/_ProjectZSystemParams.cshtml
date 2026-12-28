@@ -168,3 +168,52 @@
         <div class="col-12"><div class="form-text">@Localizer["SrmWeightHint"]</div></div>
     </div>
 </div>
+
+<!-- AI 容量提示（ai-usage-b6.md D6）：全公司單一值，不做廠別覆寫 -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold bg-light">
+        <i class="bi bi-cpu me-2"></i>@Localizer["AiCapacitySettings"]
+    </div>
+    <div class="card-body row g-3">
+        @{
+            var aiBusy = ViewData["AiCapacityBusyPct"] as string ?? "";
+            var aiWait = ViewData["AiCapacityWaitP90Seconds"] as string ?? "";
+            var aiLoad = ViewData["AiCapacityLoadPct"] as string ?? "";
+        }
+        <div class="col-12"><div class="form-text mt-0">@Localizer["AiCapacityHint"]</div></div>
+        <div class="col-md-4">
+            <label class="form-label" for="aiCapacityBusyPct">@Localizer["AiCapacityBusyPct"]</label>
+            <input type="number" class="form-control" min="0" max="100" step="0.1"
+                   name="AiCapacityBusyPct" id="aiCapacityBusyPct" value="@aiBusy" placeholder="5" />
+            <div class="form-text">@Localizer["AiCapacityBusyPctHint"]</div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="aiCapacityWaitP90Seconds">@Localizer["AiCapacityWaitP90Seconds"]</label>
+            <input type="number" class="form-control" min="0" step="1"
+                   name="AiCapacityWaitP90Seconds" id="aiCapacityWaitP90Seconds" value="@aiWait" placeholder="60" />
+            <div class="form-text">@Localizer["AiCapacityWaitP90SecondsHint"]</div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="aiCapacityLoadPct">@Localizer["AiCapacityLoadPct"]</label>
+            <input type="number" class="form-control" min="0" max="100" step="0.1"
+                   name="AiCapacityLoadPct" id="aiCapacityLoadPct" value="@aiLoad" placeholder="20" />
+            <div class="form-text">@Localizer["AiCapacityLoadPctHint"]</div>
+        </div>
+    </div>
+</div>
+
+<!-- AI 提示資料保護（prompt-injection-defense-c4.md D3／§5）：全公司單一值 -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold bg-light">
+        <i class="bi bi-shield-check me-2"></i>@Localizer["AiPromptDataSettings"]
+    </div>
+    <div class="card-body row g-3">
+        @{ var aiCellMax = ViewData["AiPromptCellMaxChars"] as string ?? ""; }
+        <div class="col-md-4">
+            <label class="form-label" for="aiPromptCellMaxChars">@Localizer["AiPromptCellMaxChars"]</label>
+            <input type="number" class="form-control" min="50" max="5000" step="1"
+                   name="AiPromptCellMaxChars" id="aiPromptCellMaxChars" value="@aiCellMax" placeholder="500" />
+            <div class="form-text">@Localizer["AiPromptCellMaxCharsHint"]</div>
+        </div>
+    </div>
+</div>

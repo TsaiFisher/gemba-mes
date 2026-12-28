@@ -308,7 +308,7 @@
     }
 
     // ── Calendar View ──
-    const _calendarMode = '@viewMode' === 'calendar';
+    const _calendarMode = @Json.Serialize(viewMode == "calendar");
     const _calDataUrl   = '@Url.Action("CalendarData", "SpecialDay")';
     let calYear = @currentYear, calMonth = new Date().getMonth() + 1;
     const specialDays = {};
@@ -341,7 +341,7 @@
             let cls = (dow === 0 || dow === 6) ? 'table-secondary' : '';
             if (sd) cls = sd.dayType === 'Holiday' ? 'table-danger' : sd.dayType === 'Overtime' ? 'table-warning' : 'table-info';
             let cell = '<td class="' + cls + ' u-height-60px u-vertical-align-top u-padding-4px"><div class="fw-bold">' + d + '</div>';
-            if (sd) cell += '<div class="small text-truncate">' + (sd.description || sd.dayType) + '</div>';
+            if (sd) cell += '<div class="small text-truncate">' + escHtml(sd.description || sd.dayType) + '</div>';
             cell += '</td>';
             cells.push(cell);
             col++;
@@ -367,7 +367,7 @@
 
     // ── Year View ──
     const _calDataYearUrl = '@Url.Action("CalendarDataYear", "SpecialDay")';
-    const _isYearMode = '@viewMode' === 'year';
+    const _isYearMode = @Json.Serialize(viewMode == "year");
 
     if (_isYearMode) document.addEventListener('DOMContentLoaded', loadYearCalendar);
 
@@ -415,12 +415,12 @@
                 cls += ' u-cursor-default';
                 if (dow === 0 || dow === 6) { cls += ' text-danger opacity-75'; }
             }
-            cells += `<div class="${cls}" title="${sd ? sd.name || sd.dayType : ''}">${d}</div>`;
+            cells += `<div class="${cls}" title="${escHtml(sd ? sd.name || sd.dayType : '')}">${d}</div>`;
         }
         return `
       <div class="col-6 col-md-4 col-xl-3">
         <div class="card border-0 shadow-sm h-100">
-          <div class="card-header py-1 text-center small fw-bold bg-light">${monthName}</div>
+          <div class="card-header py-1 text-center small fw-bold bg-light">${escHtml(monthName)}</div>
           <div class="card-body p-2">
             <div class="u-display-grid u-grid-template-columns-repeat-7-1fr u-gap-1px">
               ${cells}

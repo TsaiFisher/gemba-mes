@@ -10,6 +10,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
         Shortage = 2           // 可用量不足
     }
 
+    /// <param name="RequiredQty">尚需備齊量＝需求 −（已發 − 已退），最小 0；自製半成品列為 0。</param>
     public record MaterialReadinessLine(
         string ProductCode,
         decimal RequiredQty,

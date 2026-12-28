@@ -68,7 +68,7 @@ namespace SmartFactory.MES.UITests.SYS
         /// <para>一列五格全空代表 <c>SupportedActions</c> 是空的——那一列看得到、
         /// 卻一個動詞都勾不了，是「權限授不出去」最安靜的形狀。</para>
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 權限矩陣的側面板展開_而且每一列都至少有一個開關()
         {
             var page = await OpenFirstRolePanelAsync();
@@ -120,7 +120,7 @@ namespace SmartFactory.MES.UITests.SYS
         /// <para>這件事只有在渲染完成的 DOM 上看得出來：索引是 Razor 算的，
         /// 而重覆與否要把整張表看過一遍才知道。</para>
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 每一列的表單索引都是自己的_沒有兩列共用()
         {
             var page = await OpenFirstRolePanelAsync();
@@ -175,7 +175,7 @@ namespace SmartFactory.MES.UITests.SYS
         ///
         /// <para>只在瀏覽器裡切勾選框，<b>不送出</b>，所以資料庫一列都不會動。</para>
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 模組的全選只動自己那幾列()
         {
             var page = await OpenFirstRolePanelAsync();

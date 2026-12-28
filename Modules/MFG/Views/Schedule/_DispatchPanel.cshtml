@@ -31,7 +31,13 @@
         <tr><th class="text-muted fw-normal small">@Localizer["PanelWorkOrder"]</th>
             <td>@Model.WorkOrderId</td></tr>
         <tr><th class="text-muted fw-normal small">@Localizer["PanelBatch"]</th>
-            <td>@Model.Operation?.WorkOrder?.ProductionBatchId</td></tr>
+            <td>@Model.Operation?.WorkOrder?.ProductionBatchId
+                @if (ViewBag.CanWhatIf == true && !string.IsNullOrEmpty(batchId))
+                {
+                    <a class="btn btn-sm btn-outline-primary py-0 ms-2" href="@Url.Action("Index", "DeliveryWhatIf", new { batchId })"
+                       target="_blank" rel="noopener" title="@Localizer["WhatIfHint"]"><i class="bi bi-calculator"></i> @Localizer["WhatIf"]</a>
+                }
+            </td></tr>
         <tr><th class="text-muted fw-normal small">@Localizer["PanelOperation"]</th>
             <td>@Model.OperationSeq — @Model.Operation?.OperationName</td></tr>
         <tr><th class="text-muted fw-normal small">@Localizer["PanelStatus"]</th>

@@ -32,6 +32,32 @@ namespace SmartFactory.MES.Modules.MFG.Services
         }
 
         /// <summary>
+        /// 回傳一份新的日曆脈絡：<paramref name="replacements"/> 的鍵（與 <see cref="GetSegments"/> 第一層查找同形，
+        /// 機台為 (機台, 工作中心, 日期)、未登錄線別的生產線為 (null, 工作中心, 日期)）換成指定時段，其餘照舊。
+        /// 不修改本物件（交期試算的加班槓桿用：同一份快照要重複試算）。
+        /// </summary>
+        public CalendarContext WithSegments(
+            IReadOnlyDictionary<(string? Machine, string? WorkCenter, DateOnly Date),
+                                IReadOnlyList<WorkCalendarSegmentBuilder.Segment>> replacements)
+        {
+            if (replacements.Count == 0) return this;
+            var map = new Dictionary<(string?, string?, DateOnly), IReadOnlyList<WorkCalendarSegmentBuilder.Segment>>(_map);
+            foreach (var (k, v) in replacements) map[k] = v;
+            return new CalendarContext(map, Downtimes);
+        }
+
+        /// <summary>
+        /// 某日實際生效的是哪一層日曆（與 <see cref="GetSegments"/> 同一套 fallback）：回傳那一層的 (機台, 工作中心) 鍵，
+        /// 三層都沒有時段時回 null。交期試算要讀「同一層」的工作日曆表頭，才知道那一天原本排了多少正班與加班。
+        /// </summary>
+        public (string? Machine, string? WorkCenter)? ResolveLevel(string? machineCode, string? workCenterId, DateOnly date)
+        {
+            if (machineCode != null && _map.ContainsKey((machineCode, workCenterId, date))) return (machineCode, workCenterId);
+            if (workCenterId != null && _map.ContainsKey((null, workCenterId, date))) return (null, workCenterId);
+            return _map.ContainsKey((null, null, date)) ? (null, null) : null;
+        }
+
+        /// <summary>
         /// 取某日可用時段（機台 → 工作中心 → 全廠三層 fallback）。
         /// </summary>
         public IReadOnlyList<WorkCalendarSegmentBuilder.Segment> GetSegments(
@@ -47,9 +73,17 @@ namespace SmartFactory.MES.Modules.MFG.Services
         /// </summary>
         public IReadOnlyList<(DateTime From, DateTime To)> GetDowntimeRanges(
             string? machineCode, string? workCenterId)
+            => DowntimeRangesFor(Downtimes, machineCode, workCenterId);
+
+        /// <summary>
+        /// 計劃停機的適用規則（排程與報工後 ETA 重算共用，兩邊口徑必須一致）：
+        /// 機台級精確比對；工作中心級套用到該中心所有機台。
+        /// </summary>
+        public static IReadOnlyList<(DateTime From, DateTime To)> DowntimeRangesFor(
+            IEnumerable<PlannedDowntime> downtimes, string? machineCode, string? workCenterId)
         {
             var result = new List<(DateTime, DateTime)>();
-            foreach (var dt in Downtimes)
+            foreach (var dt in downtimes)
             {
                 if (!dt.IsActive) continue;
                 // 機台級：精確比對
@@ -169,6 +203,12 @@ namespace SmartFactory.MES.Modules.MFG.Services
         Task<CalendarContext> LoadCalendarContextAsync(
             string plantId, DateOnly dateFrom, DateOnly dateTo,
             CancellationToken ct = default);
+
+        /// <summary>
+        /// 排程的讀取段：組出規劃所需的輸入快照（唯讀、不上鎖、不影響同廠排程的 Busy）。
+        /// 正式排程與交期試算（B3）共用，確保兩邊看到同一份輸入。
+        /// </summary>
+        Task<ScheduleSnapshot> LoadSnapshotAsync(string plantId, DateTime today, CancellationToken ct = default);
 
         /// <summary>
         /// 全量排程（mfg-domain.md §7）：對指定廠別所有 Released 工單的 Pending 派工，

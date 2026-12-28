@@ -112,6 +112,10 @@ namespace SmartFactory.MES.Data
         // 現場裝置遙測（前端錯誤、API 耗時、斷線、手機佇列）；寫入走 ClientTelemetryWriter 的 SQL，不經 SaveChanges
         public DbSet<ClientTelemetryEvent>  ClientTelemetryEvents { get; set; }
 
+        // 推論用量（B6）：明細寫入走 InferenceUsageRecorder 的 SQL、彙總走每日排程的 SQL，都不經 SaveChanges
+        public DbSet<InferenceUsageRecord>  InferenceUsageRecords { get; set; }
+        public DbSet<InferenceUsageDaily>   InferenceUsageDailies { get; set; }
+
         // === INV Phase 2 Module DbSets ===
         public DbSet<LoanDoc> LoanDocs { get; set; }
         public DbSet<LoanDocLine> LoanDocLines { get; set; }
@@ -148,6 +152,7 @@ namespace SmartFactory.MES.Data
         public DbSet<ScheduleRunState> ScheduleRunStates { get; set; }
         public DbSet<ScheduleRunLog> ScheduleRunLogs { get; set; }
         public DbSet<ScheduleRunChange> ScheduleRunChanges { get; set; }
+        public DbSet<DeliveryWhatIfRun> DeliveryWhatIfRuns { get; set; }
         public DbSet<RoutingQueueTimeSuggestion> RoutingQueueTimeSuggestions { get; set; }
         public DbSet<DispatchMaterial> DispatchMaterials { get; set; }
         public DbSet<OutsourcePurchaseOrder> OutsourcePurchaseOrders { get; set; }
@@ -294,6 +299,15 @@ namespace SmartFactory.MES.Data
             builder.Entity<ClientTelemetryEvent>()
                 .HasIndex(e => new { e.DeviceId, e.ReceivedAt });
 
+            // 推論用量（B6）：明細的查詢與保留期都以開始時間切；指定使用者查詢（§9 #1）走第二個索引。
+            // 彙總依日期覆寫與查詢。兩張都不是唯一索引——同一天整天覆寫，不靠唯一約束去重。
+            builder.Entity<InferenceUsageRecord>()
+                .HasIndex(e => e.StartedAt);
+            builder.Entity<InferenceUsageRecord>()
+                .HasIndex(e => new { e.UserId, e.StartedAt });
+            builder.Entity<InferenceUsageDaily>()
+                .HasIndex(e => e.Day);
+
             // ── 每日排程執行紀錄 ───────────────────────────────────────────────
 
             // 唯一的查詢形狀就是「這支排程在這一天成功跑過了沒」，兩欄一起建才走得到索引。
@@ -337,6 +351,9 @@ namespace SmartFactory.MES.Data
             // 排程紀錄：排程頁依廠別列出最近幾次、保留期清理也依 (PlantId, StartedAt) 掃
             builder.Entity<ScheduleRunLog>()
                 .HasIndex(l => new { l.PlantId, l.StartedAt });
+            // 交期試算紀錄：試算畫面依廠別列出最近幾次、保留期清理也依 (PlantId, CreatedAt) 掃
+            builder.Entity<DeliveryWhatIfRun>()
+                .HasIndex(r => new { r.PlantId, r.CreatedAt });
             // 清理舊紀錄時明細一併刪（資料庫層 ON DELETE CASCADE，ExecuteDelete 才帶得走）
             builder.Entity<ScheduleRunChange>()
                 .HasOne(c => c.RunLog)
@@ -1144,6 +1161,15 @@ namespace SmartFactory.MES.Data
                 .HasForeignKey(d => new { d.GoodsReceiptId, d.LineNo })
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // 供應商批號（lot-traceability-a1.md F5）：以「供應商＋供應商批號」找回我方批號。
+            // 多數收貨不填，用部分索引只收有值的列；供應商在表頭，先以批號縮小範圍再比對表頭。
+            builder.Entity<GoodsReceiptLine>()
+                .HasIndex(l => l.SupplierLotNo)
+                .HasFilter("\"SupplierLotNo\" IS NOT NULL");
+            builder.Entity<GoodsReceiptLocationDetail>()
+                .HasIndex(d => d.SupplierLotNo)
+                .HasFilter("\"SupplierLotNo\" IS NOT NULL");
+
             // GoodsReturnLocationDetail: FK → GoodsReturnLine + Cascade Delete
             builder.Entity<GoodsReturnLocationDetail>()
                 .HasOne(d => d.Line)
@@ -1173,6 +1199,21 @@ namespace SmartFactory.MES.Data
             // StockMovement: ProductCode 索引（品號查詢）
             builder.Entity<StockMovement>()
                 .HasIndex(sm => new { sm.PlantId, sm.ProductCode });
+
+            // 批號追溯（lot-traceability-a1.md §5）：以「廠＋品號＋批號」找異動
+            builder.Entity<StockMovement>()
+                .HasIndex(sm => new { sm.PlantId, sm.ProductCode, sm.LotNo });
+            // 手機追溯摘要（lot-traceability-a1.md §10.9）：掃批號標籤時不知道品號，以 (廠, 批號) 找品號。
+            // 未管控批號（空字串）占大宗又永遠不會被這樣查，不收。
+            builder.Entity<StockMovement>()
+                .HasIndex(sm => new { sm.PlantId, sm.LotNo })
+                .HasFilter("\"LotNo\" <> ''");
+
+            // 批號追溯：以工單找它所有的投入與產出。舊資料不回填、多數異動不屬於工單，
+            // 故用部分索引只收有值的列。
+            builder.Entity<StockMovement>()
+                .HasIndex(sm => sm.WorkOrderId)
+                .HasFilter("\"WorkOrderId\" IS NOT NULL");
 
             // InventoryCostLayer: 查詢索引（FIFO 消耗順序）
             builder.Entity<InventoryCostLayer>()

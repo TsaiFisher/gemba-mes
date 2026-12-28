@@ -35,7 +35,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         public OrderToCashFlowTests(UiTestFixture fixture) : base(fixture) { }
 
-        [Fact]
+        [UiFact]
         public async Task SalesOrder_Shipment_Invoice_Pick_Receipt_FullFlow()
         {
             await ResetFixtureAsync();

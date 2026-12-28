@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>AI 用量</value></data>
+  <data name="Period" xml:space="preserve"><value>期間</value></data>
+  <data name="Period_24h" xml:space="preserve"><value>最近 24 小時</value></data>
+  <data name="Period_7d" xml:space="preserve"><value>最近 7 天</value></data>
+  <data name="Period_30d" xml:space="preserve"><value>最近 30 天</value></data>
+  <data name="Period_90d" xml:space="preserve"><value>最近 90 天</value></data>
+  <data name="Host" xml:space="preserve"><value>推論主機</value></data>
+  <data name="AllHosts" xml:space="preserve"><value>全部</value></data>
+  <data name="ExportExcel" xml:space="preserve"><value>匯出 Excel</value></data>
+  <data name="NotEnabled" xml:space="preserve"><value>目前沒有開啟任何 AI 功能（手冊問答助理未啟用），不會產生新的用量紀錄。下方是開啟期間留下的紀錄（明細保留期內與每日彙總）。</value></data>
+  <data name="Residency" xml:space="preserve"><value>目前模型位置</value></data>
+  <data name="ResidencyNoService" xml:space="preserve"><value>沒有推論服務（AI 功能未啟用）</value></data>
+  <data name="ResidencyUnavailable" xml:space="preserve"><value>無法取得（推論服務沒有回應）</value></data>
+  <data name="ResidencyNoneLoaded" xml:space="preserve"><value>目前沒有載入任何模型（常駐時間到期後會自動卸載，下一次提問時重新載入）</value></data>
+  <data name="Placement_Gpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="Placement_Cpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="Placement_Mixed" xml:space="preserve"><value>GPU＋CPU 混合</value></data>
+  <data name="CapacityTitle" xml:space="preserve"><value>容量提示（{0}）</value></data>
+  <data name="HintBusy" xml:space="preserve"><value>名額不足：互動請求的忙碌拒絕比例 {0}，超過門檻 {1}%（不含「本人已有一則」）。</value></data>
+  <data name="HintWait" xml:space="preserve"><value>名額不足：使用者等待時間 P90 為 {0}，超過門檻 {1} 秒。</value></data>
+  <data name="HintShortageAction" xml:space="preserve"><value>處理方式：加硬體、調整同時名額，或把背景工作移到離峰時段。</value></data>
+  <data name="HintReload" xml:space="preserve"><value>模型反覆載入：模型載入時間佔服務端總時間 {0}，超過門檻 {1}%。</value></data>
+  <data name="HintReloadAction" xml:space="preserve"><value>處理方式：檢查模型常駐時間，或記憶體是否容得下嵌入與生成兩個模型同時駐留。</value></data>
+  <data name="MethodHint" xml:space="preserve"><value>三種時間分開算、不加在一起：推論時間＝讀提示＋生成（服務端回報）；模型載入時間單獨列出，不算進提問者的推論時間；等候時間是排隊等名額的時間，使用者等待時間＝等候＋名額內時間。只記數字、不記提問與答案內容；彙總與匯出都不含使用者。</value></data>
+  <data name="WindowHint" xml:space="preserve"><value>期間：{0} ～ {1}</value></data>
+  <data name="DetailPartial" xml:space="preserve"><value>期間的前段只剩每日彙總（明細保留 {1} 天）。總覽與「依功能與階段」涵蓋整個期間；等候時間、熱圖、模型速度、集中度只涵蓋 {0} 之後。</value></data>
+  <data name="KpiQuestions" xml:space="preserve"><value>提問數</value></data>
+  <data name="KpiCallsSub" xml:space="preserve"><value>推論呼叫 {0} 次</value></data>
+  <data name="GpuTime" xml:space="preserve"><value>GPU 時間</value></data>
+  <data name="CpuTime" xml:space="preserve"><value>CPU 時間</value></data>
+  <data name="InferenceTime" xml:space="preserve"><value>推論時間</value></data>
+  <data name="KpiLoadSub" xml:space="preserve"><value>模型載入 {0}</value></data>
+  <data name="KpiBusy" xml:space="preserve"><value>忙碌拒絕</value></data>
+  <data name="KpiFailed" xml:space="preserve"><value>失敗比例</value></data>
+  <data name="KpiDiscardedSub" xml:space="preserve"><value>作廢 {0}・取消 {1} 次</value></data>
+  <data name="KpiWait" xml:space="preserve"><value>等候時間</value></data>
+  <data name="KpiUserWait" xml:space="preserve"><value>使用者等待時間</value></data>
+  <data name="KpiP50P90" xml:space="preserve"><value>中位數 / P90（互動請求）</value></data>
+  <data name="ByFeature" xml:space="preserve"><value>依功能與階段</value></data>
+  <data name="Feature" xml:space="preserve"><value>功能</value></data>
+  <data name="Stage" xml:space="preserve"><value>階段</value></data>
+  <data name="Questions" xml:space="preserve"><value>提問數</value></data>
+  <data name="Calls" xml:space="preserve"><value>呼叫數</value></data>
+  <data name="LoadTime" xml:space="preserve"><value>載入時間</value></data>
+  <data name="PromptTokens" xml:space="preserve"><value>提示 token</value></data>
+  <data name="EvalTokens" xml:space="preserve"><value>生成 token</value></data>
+  <data name="Completed" xml:space="preserve"><value>完成</value></data>
+  <data name="Discarded" xml:space="preserve"><value>作廢</value></data>
+  <data name="Busy" xml:space="preserve"><value>忙碌</value></data>
+  <data name="Failed" xml:space="preserve"><value>失敗</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>取消</value></data>
+  <data name="Unregistered" xml:space="preserve"><value>未登錄</value></data>
+  <data name="UnregisteredHint" xml:space="preserve"><value>這個功能還沒有登錄顯示名稱，這裡顯示的是程式內部的鍵。用量照常計算。</value></data>
+  <data name="FeatureFootnote" xml:space="preserve"><value>失敗含逾時與服務中斷；取消後括號內是「不完整」的次數（送出後中途取消，只有應用端時間）。提問數只算互動請求，一題的嵌入與生成只算一次。</value></data>
+  <data name="Occupancy" xml:space="preserve"><value>時段佔用率（%）</value></data>
+  <data name="OccupancyHint" xml:space="preserve"><value>每台推論主機把各次呼叫佔用名額的時間取聯集（並行的呼叫不重複計算），再除以該小時的長度；同一格在期間內出現多次時取平均，多台主機取最忙的那台。灰色＝期間沒涵蓋。</value></data>
+  <data name="BusyByHour" xml:space="preserve"><value>忙碌拒絕的時段分布（次數）</value></data>
+  <data name="BusyByHourHint" xml:space="preserve"><value>依呼叫開始的時間統計。尖峰時段集中出現，通常是名額不足或背景工作撞上上班時間。</value></data>
+  <data name="Day_Mon" xml:space="preserve"><value>一</value></data>
+  <data name="Day_Tue" xml:space="preserve"><value>二</value></data>
+  <data name="Day_Wed" xml:space="preserve"><value>三</value></data>
+  <data name="Day_Thu" xml:space="preserve"><value>四</value></data>
+  <data name="Day_Fri" xml:space="preserve"><value>五</value></data>
+  <data name="Day_Sat" xml:space="preserve"><value>六</value></data>
+  <data name="Day_Sun" xml:space="preserve"><value>日</value></data>
+  <data name="ModelSpeed" xml:space="preserve"><value>模型速度（token／秒，每週中位數）</value></data>
+  <data name="Model" xml:space="preserve"><value>模型</value></data>
+  <data name="WeekOf" xml:space="preserve"><value>週（起）</value></data>
+  <data name="PromptTps" xml:space="preserve"><value>讀提示</value></data>
+  <data name="EvalTps" xml:space="preserve"><value>生成</value></data>
+  <data name="Samples" xml:space="preserve"><value>樣本數</value></data>
+  <data name="ModelSpeedHint" xml:space="preserve"><value>換模型、換硬體前後的差異看這裡。嵌入沒有分段耗時，不列入。</value></data>
+  <data name="ModelLoads" xml:space="preserve"><value>模型載入</value></data>
+  <data name="Loads" xml:space="preserve"><value>載入次數</value></data>
+  <data name="ModelLoadsHint" xml:space="preserve"><value>載入時間 1 秒以上才算一次載入（模型已在記憶體時仍會回報幾百毫秒）。次數多代表模型常被擠出記憶體或常駐時間太短。</value></data>
+  <data name="Concentration" xml:space="preserve"><value>集中度</value></data>
+  <data name="ConcentrationUsers" xml:space="preserve"><value>前 10% 使用者</value></data>
+  <data name="ConcentrationTop" xml:space="preserve"><value>{0} 位（共 {1} 位）</value></data>
+  <data name="ConcentrationBusy" xml:space="preserve"><value>佔忙碌拒絕</value></data>
+  <data name="ConcentrationInference" xml:space="preserve"><value>佔推論時間</value></data>
+  <data name="ConcentrationHint" xml:space="preserve"><value>只顯示比例、不顯示是誰，作為日後評估是否需要每人上限的依據。使用者很少時比例自然偏高。</value></data>
+  <data name="NoData" xml:space="preserve"><value>期間內沒有資料</value></data>
+  <data name="DurSec" xml:space="preserve"><value>{0} 秒</value></data>
+  <data name="DurMin" xml:space="preserve"><value>{0} 分</value></data>
+  <data name="DurHour" xml:space="preserve"><value>{0} 小時</value></data>
+  <data name="UserQuery" xml:space="preserve"><value>指定使用者查詢（限系統管理員）</value></data>
+  <data name="UserQueryUser" xml:space="preserve"><value>使用者</value></data>
+  <data name="UserQueryPick" xml:space="preserve"><value>請選擇一位使用者</value></data>
+  <data name="UserQueryRun" xml:space="preserve"><value>查詢</value></data>
+  <data name="UserQueryFailed" xml:space="preserve"><value>查詢失敗，請重試。</value></data>
+  <data name="UserQueryHint" xml:space="preserve"><value>只限系統管理員，一次只能查一位使用者，沒有「全部使用者」。每次查詢都會寫入稽核紀錄（查詢者、對象、期間），可在「稽核紀錄」以類型「AI 用量・指定使用者查詢」查到。</value></data>
+</root>

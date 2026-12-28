@@ -5,6 +5,8 @@ using Moq;
 using SmartFactory.MES.Models;
 using SmartFactory.MES.Modules.BAS.Controllers;
 using SmartFactory.MES.Modules.BAS.Models;
+using SmartFactory.MES.Modules.INV.Models;
+using SmartFactory.MES.Modules._Shared;
 using SmartFactory.MES.Services;
 
 namespace SmartFactory.MES.Tests.BAS;
@@ -245,6 +247,9 @@ public class WarehouseControllerTests : TestBase
     [Fact]
     public async Task SaveLocation_AddsNewRecord()
     {
+        _context.Warehouses.Add(new Warehouse { WhCode = "WH01", WhName = "Main Warehouse", IsActive = true });
+        await _context.SaveChangesAsync();
+
         var ctrl = CreateController(ajax: true);
         var result = await ctrl.SaveLocation("WH01", "A01", "Rack A01", null, null, true);
 
@@ -258,6 +263,7 @@ public class WarehouseControllerTests : TestBase
     [Fact]
     public async Task DeleteLocation_RemovesRecord()
     {
+        _context.Warehouses.Add(new Warehouse { WhCode = "WH01", WhName = "Main Warehouse", IsActive = true });
         _context.StorageLocations.Add(new StorageLocation { WhCode = "WH01", LocationCode = "A01", LocationName = "Rack A01", IsActive = true });
         await _context.SaveChangesAsync();
 
@@ -268,5 +274,55 @@ public class WarehouseControllerTests : TestBase
         var data = json.Value!;
         Assert.True((bool)data.GetType().GetProperty("success")!.GetValue(data)!);
         Assert.False(await _context.StorageLocations.AnyAsync(l => l.WhCode == "WH01" && l.LocationCode == "A01"));
+    }
+
+    // ── 倉內有庫存時的限制（2026-12-28：客供倉與其他倉庫之間不可互搬）──────────
+
+    private async Task SeedStockAsync(WarehouseType type, decimal qty)
+    {
+        _context.CurrentPlantId = "P001";
+        _context.Warehouses.Add(new Warehouse { WhCode = "WH01", WhName = "Main", WarehouseType = type, IsActive = true });
+        _context.StorageLocations.Add(new StorageLocation { WhCode = "WH01", LocationCode = "A01", LocationName = "A01", IsActive = true });
+        _context.Inventories.Add(new Inventory { PlantId = "P001", ProductCode = "MAT001", LocationCode = "A01", LotNo = "", QtyOnHand = qty });
+        // 別的倉庫有庫存，不可以算到這一個頭上
+        _context.Warehouses.Add(new Warehouse { WhCode = "WH02", WhName = "Other", IsActive = true });
+        _context.StorageLocations.Add(new StorageLocation { WhCode = "WH02", LocationCode = "B01", LocationName = "B01", IsActive = true });
+        _context.Inventories.Add(new Inventory { PlantId = "P001", ProductCode = "MAT001", LocationCode = "B01", LotNo = "", QtyOnHand = 9m });
+        await _context.SaveChangesAsync();
+    }
+
+    [Theory]
+    [InlineData(WarehouseType.Raw, WarehouseType.CustomerSupplied, 5, false)]
+    [InlineData(WarehouseType.CustomerSupplied, WarehouseType.Raw, 5, false)]
+    [InlineData(WarehouseType.Raw, WarehouseType.CustomerSupplied, 0, true)]
+    [InlineData(WarehouseType.CustomerSupplied, WarehouseType.Raw, 0, true)]
+    [InlineData(WarehouseType.Raw, WarehouseType.Finished, 5, true)]                       // 兩邊都計價
+    [InlineData(WarehouseType.CustomerSupplied, WarehouseType.CustomerSupplied, 5, true)]  // 只改名稱
+    public async Task Edit_倉內有庫存時不能在客供倉與其他類型之間改換(WarehouseType from, WarehouseType to, int qty, bool allowed)
+    {
+        await SeedStockAsync(from, qty);
+        var ctrl = CreateController(ajax: true);
+
+        var result = await ctrl.Edit("WH01", new Warehouse { WhCode = "WH01", WhName = "Renamed", WarehouseType = to, IsActive = true });
+
+        Assert.Equal(allowed ? typeof(JsonResult) : typeof(PartialViewResult), result.GetType());
+        var saved = await _context.Warehouses.AsNoTracking().SingleAsync(w => w.WhCode == "WH01");
+        Assert.Equal(allowed ? (to, "Renamed") : (from, "Main"), (saved.WarehouseType, saved.WhName));
+        if (!allowed)
+            Assert.Equal(PzText.Get("Bas_WarehouseTypeHasStock"), Assert.Single(ctrl.ModelState[nameof(Warehouse.WarehouseType)]!.Errors).ErrorMessage);
+    }
+
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(0, true)]
+    public async Task DeleteLocation_有庫存的儲位刪不掉(int qty, bool allowed)
+    {
+        await SeedStockAsync(WarehouseType.CustomerSupplied, qty);
+
+        var data = Assert.IsType<JsonResult>(await CreateController(ajax: true).DeleteLocation("WH01", "A01")).Value!;
+
+        Assert.Equal(allowed, (bool)data.GetType().GetProperty("success")!.GetValue(data)!);
+        Assert.Equal(!allowed, await _context.StorageLocations.AnyAsync(l => l.LocationCode == "A01"));
+        if (!allowed) Assert.Equal(PzText.Get("Bas_LocationHasStock"), data.GetType().GetProperty("message")!.GetValue(data));
     }
 }

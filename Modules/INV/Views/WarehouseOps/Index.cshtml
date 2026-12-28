@@ -225,7 +225,7 @@
                 const distinct = [...new Set(allLocations.map(l => l.whCode))].sort();
                 const current = sel.value;
                 sel.innerHTML = '<option value=""></option>' +
-                    distinct.map(w => `<option value="${w}">${w}</option>`).join('');
+                    distinct.map(w => `<option value="${escHtml(w)}">${escHtml(w)}</option>`).join('');
                 if (current) sel.value = current;
                 filterLocationSelect(sel.value);
             } catch { }
@@ -236,7 +236,7 @@
             const sel = document.getElementById('pa_locationCode');
             const prev = sel.value;
             sel.innerHTML = '<option value=""></option>' +
-                filtered.map(l => `<option value="${l.locationCode}">${l.locationCode}${l.locationName ? ' — ' + l.locationName : ''} (${l.whCode})</option>`).join('');
+                filtered.map(l => `<option value="${escHtml(l.locationCode)}">${escHtml(l.locationCode)}${escHtml(l.locationName ? ' — ' + l.locationName : '')} (${escHtml(l.whCode)})</option>`).join('');
             if (prev && filtered.find(l => l.locationCode === prev)) sel.value = prev;
         }
 
@@ -274,10 +274,10 @@
             }
             tbody.innerHTML = inboundData.map((r, i) => `
                 <tr class="u-cursor-pointer" data-action="selectInbound" data-idx="${i}">
-                    <td class="small">${r.docNo}</td>
-                    <td class="text-center">${r.lineNo}</td>
-                    <td class="small">${r.productCode}</td>
-                    <td class="text-end">${r.pending} <span class="text-muted small">${r.stockUomCode ?? ''}</span></td>
+                    <td class="small">${escHtml(r.docNo)}</td>
+                    <td class="text-center">${escHtml(r.lineNo)}</td>
+                    <td class="small">${escHtml(r.productCode)}</td>
+                    <td class="text-end">${escHtml(r.pending)} <span class="text-muted small">${escHtml(r.stockUomCode ?? '')}</span></td>
                 </tr>`).join('');
         }
 
@@ -365,10 +365,10 @@
             }
             tbody.innerHTML = outboundData.map((r, i) => `
                 <tr class="u-cursor-pointer" data-action="selectOutbound" data-idx="${i}">
-                    <td class="small">${r.docNo}</td>
-                    <td class="text-center">${r.lineNo}</td>
-                    <td class="small">${r.productCode}</td>
-                    <td class="text-end">${r.pending} <span class="text-muted small">${r.stockUomCode ?? ''}</span></td>
+                    <td class="small">${escHtml(r.docNo)}</td>
+                    <td class="text-center">${escHtml(r.lineNo)}</td>
+                    <td class="small">${escHtml(r.productCode)}</td>
+                    <td class="text-end">${escHtml(r.pending)} <span class="text-muted small">${escHtml(r.stockUomCode ?? '')}</span></td>
                 </tr>`).join('');
         }
 
@@ -402,11 +402,11 @@
             const step = "1";
             tbody.innerHTML = pickStockRows.map((r, i) => `
                 <tr>
-                    <td class="small">${r.whCode}</td>
-                    <td class="small">${r.locationCode}</td>
-                    <td class="small">${r.lotNo || '-'}</td>
-                    <td class="text-end">${r.qtyAvailable}</td>
-                    <td><input type="number" step="${step}" min="0" max="${r.qtyAvailable}"
+                    <td class="small">${escHtml(r.whCode)}</td>
+                    <td class="small">${escHtml(r.locationCode)}</td>
+                    <td class="small">${escHtml(r.lotNo || '-')}</td>
+                    <td class="text-end">${escHtml(r.qtyAvailable)}</td>
+                    <td><input type="number" step="${step}" min="0" max="${escHtml(r.qtyAvailable)}"
                                class="form-control form-control-sm text-end pick-qty"
                                data-idx="${i}" value="0" data-action-input="recalcPickTotal"></td>
                 </tr>`).join('');
@@ -485,7 +485,7 @@
             const t = document.createElement('div');
             t.className = `toast align-items-center text-bg-${color} border-0 show position-fixed top-0 end-0 m-3`;
             t.style.zIndex = '9999';
-            t.innerHTML = `<div class="d-flex"><div class="toast-body">${msg}</div>
+            t.innerHTML = `<div class="d-flex"><div class="toast-body">${escHtml(msg)}</div>
                 <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
             document.body.appendChild(t);
             setTimeout(() => t.remove(), 3000);

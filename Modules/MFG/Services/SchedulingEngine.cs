@@ -5,6 +5,7 @@ using SmartFactory.MES.Modules.BAS.Models;
 using SmartFactory.MES.Modules.MFG.Models;
 using SmartFactory.MES.Modules.BAS.Services;
 using SmartFactory.MES.Services;
+using SmartFactory.MES.Modules._Shared;
 
 namespace SmartFactory.MES.Modules.MFG.Services
 {
@@ -19,7 +20,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
         private readonly IPlantParamService _plantParams;
 
         /// <summary>本次排程要（重新）配置時段的派工狀態（§10-8：Scheduled 釋放重排）。</summary>
-        private static readonly DispatchStatus[] ReschedulableStatuses =
+        internal static readonly DispatchStatus[] ReschedulableStatuses =
             { DispatchStatus.Pending, DispatchStatus.Scheduled };
 
         /// <summary>已佔用機台、排程不得移動的派工狀態（§10-8：InProgress 家族凍結）。</summary>
@@ -97,15 +98,31 @@ namespace SmartFactory.MES.Modules.MFG.Services
             return result;
         }
 
-        // 本方法所有查詢一律 IgnoreQueryFilters，並各自以 plantId 明確過濾：
-        //   - 背景自動排程沒有登入使用者，全域過濾是 PlantId == null、CreatedByRoleId == null，會靜默撈到 0 筆；
-        //   - 手動排程時資料權限（組織層級）也不該套用——排程是全廠產能配置，看不到的派工照樣佔著機台，
-        //     只排自己看得到的那部分會把別人的時段重複預約掉。
         private async Task<ScheduleRunResult> RunCoreAsync(
             string plantId, ScheduleRule rule, DateTime today, string? runBy, ScheduleTrigger trigger,
             ScheduleRunMode mode, TimeSpan? freezeWindow, CancellationToken ct)
         {
-            var preserve = mode == ScheduleRunMode.PreserveAssignment;
+            // 讀取／規劃／寫回三段（delivery-whatif-b3.md D1）。交期試算只用前兩段，
+            // 在兩段之間改輸入；正式排程三段串接，行為與拆分前逐張相同（SchedulingEngineGoldenTests）。
+            var snapshot = await LoadSnapshotAsync(plantId, today, ct);
+            var plan = Plan(snapshot, rule, mode, freezeWindow);
+            return await WriteAsync(snapshot, plan, rule, runBy, trigger, mode, freezeWindow, ct);
+        }
+
+        // ── 讀取 ────────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// 讀取段：一次撈齊排程需要的全部資料，組成不可變的輸入快照。全部 AsNoTracking、不寫入、不上鎖，
+        /// 交期試算可以在正式排程執行中照樣讀。
+        /// </summary>
+        /// <remarks>
+        /// 所有查詢一律 IgnoreQueryFilters，並各自以 plantId 明確過濾：
+        ///   - 背景自動排程沒有登入使用者，全域過濾是 PlantId == null、CreatedByRoleId == null，會靜默撈到 0 筆；
+        ///   - 手動排程時資料權限（組織層級）也不該套用——排程是全廠產能配置，看不到的派工照樣佔著機台，
+        ///     只排自己看得到的那部分會把別人的時段重複預約掉。
+        /// </remarks>
+        public async Task<ScheduleSnapshot> LoadSnapshotAsync(string plantId, DateTime today, CancellationToken ct = default)
+        {
             // 開始讀資料的時刻：之後發生的異動（含本次執行期間）都算「排程過時」，見 ScheduleFreshness。
             // 系統時鐘回撥時，已存在的異動時間戳可能比「現在」晚；這些這次都讀得到，DataAsOf 取兩者較晚者，
             // 否則剛排完就判定過時（時鐘正常時 latest ≤ now，行為不變）
@@ -137,17 +154,6 @@ namespace SmartFactory.MES.Modules.MFG.Services
             var batchPriority = await _db.ProductionBatches.IgnoreQueryFilters().AsNoTracking()
                 .Where(b => b.PlantId == plantId)
                 .ToDictionaryAsync(b => b.BatchId, b => b.Priority, ct);
-
-            // 只取有可（重）排派工的工單
-            // 校準模式只處理已排派工（待排的不排入）
-            var pendingWos = workOrders
-                .Where(w => w.Operations.Any(op =>
-                    op.Dispatches.Any(d => preserve ? d.Status == DispatchStatus.Scheduled
-                                                    : ReschedulableStatuses.Contains(d.Status))))
-                .ToList();
-
-            // 註：pendingWos 為空也不能提早 return——生產中派工的計畫結束仍須依未完成量重算
-            // （見下方凍結派工區塊），否則「全部都在生產中」的廠別按重新排程等於沒反應。
 
             // 取可用機台：Available 必含；Standby 依系統參數決定。與開工閘口共用同一份判定。
             var allowedStatuses = await MachineAvailability.UsableStatusesAsync(_plantParams, plantId, ct);
@@ -182,26 +188,9 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 .Distinct()
                 .ToListAsync(ct)).ToHashSet();
 
-            // 機台最早可用時間追蹤（key = MachineCode；生產線另以 WorkCenterCode 為 key，見下）。
-            // §10-8 / §7.1：起點 = max(now, 該機台凍結中派工的最大 ScheduledEnd)——
-            // 不再從「今天」裸起算，否則連跑兩次排程會雙重預約同一時段。
-            var machineAvail = machines.ToDictionary(m => m.MachineCode, _ => today);
-            foreach (var wc in productionLineWcs)
-                machineAvail.TryAdd(wc, today);
-
-            // 凍結派工：時段不移動，但「計畫結束」要依未完成量（Quantity−QtyDone）重算——
-            // 帳面 ScheduledEnd 是投產前以整批量算出來的，生產中的工單一旦有進度就不再成立：
-            //   - 進度落後/超時：重估 > ScheduledEnd，機台佔用順延到實際可完成時刻，
-            //     新工作不會被排進「帳面已結束、實際仍在生產」的時段；
-            //   - 進度超前：重估 < ScheduledEnd，計畫結束往前收，後續工序/同機台派工得以提早排入；
-            //   - OnHold：無法預知恢復時刻，重估只是「立即恢復」的樂觀下界，故只准往後延、
-            //     不准把原計畫結束往前拉；
-            //   - ScheduledEnd 為 null（手動開工未排程）：同樣以剩餘量自 now 估，不再漏佔。
-            // 重估工時與報工即時 ETA 同口徑（EtaHelper.CalcRemainingMinutes 依完工比例縮減
-            // 標準工時），避免同一張派工在「報工重算」與「全量重排」兩條路徑得到不同的完工預估。
-            // 委外派工無工時概念（以工作天步進），不在此重算。
-            // 只算未結案工單的派工：工單一旦完工／結案／作廢，殘留的派工不得再佔機台
+            // 凍結派工：只算未結案工單的派工——工單一旦完工／結案／作廢，殘留的派工不得再佔機台
             // （舊資料曾有暫停派工跟著工單完工、永遠留在凍結佔用裡，機台前面永遠空一段排不進）。
+            // 重估規則見 Plan。
             var frozenOccupations = await _db.Dispatches.IgnoreQueryFilters()
                 .AsNoTracking()
                 .Where(d => d.PlantId == plantId
@@ -247,12 +236,68 @@ namespace SmartFactory.MES.Modules.MFG.Services
                     o.Quantity, o.QtyDone, o.Status, o.IsOutsource))
                 .ToList();
 
+            return new ScheduleSnapshot(
+                plantId, today, dataAsOf, todayDate, windowTo, calendarFingerprint, ctx,
+                workOrders, batchPriority, machines, productionLineWcs, lineRegisteredWcs,
+                frozenInputs, parentOf, frozenOpMap);
+        }
+
+        // ── 規劃（純函式）───────────────────────────────────────────────────────
+
+        /// <summary>
+        /// 規劃段：輸入快照＋排序規則＋模式 → 每張派工的機台與時段。<b>不碰資料庫、不修改快照</b>，
+        /// 同一份輸入兩次結果相同；派工的中間狀態一律記在本方法自己的工作表裡。
+        /// </summary>
+        public static SchedulePlan Plan(
+            ScheduleSnapshot snapshot, ScheduleRule rule, ScheduleRunMode mode = ScheduleRunMode.Full,
+            TimeSpan? freezeWindow = null)
+        {
+            var preserve = mode == ScheduleRunMode.PreserveAssignment;
+            var today    = snapshot.Today;
+            var ctx      = snapshot.Calendar;
+            var machines = snapshot.Machines;
+            var workOrders = snapshot.WorkOrders;
+
+            // 每張派工規劃中的狀態（起點＝快照值）。只改這張表，不改快照裡的實體。
+            var state = new Dictionary<string, PlannedDispatch>(StringComparer.Ordinal);
+            foreach (var d in workOrders.SelectMany(w => w.Operations).SelectMany(op => op.Dispatches))
+                state[d.DispatchId] = new PlannedDispatch(d.Status, d.MachineCode, d.ScheduledStart, d.ScheduledEnd);
+
+            // 只取有可（重）排派工的工單
+            // 校準模式只處理已排派工（待排的不排入）
+            var pendingWos = workOrders
+                .Where(w => w.Operations.Any(op =>
+                    op.Dispatches.Any(d => preserve ? d.Status == DispatchStatus.Scheduled
+                                                    : ReschedulableStatuses.Contains(d.Status))))
+                .ToList();
+
+            // 註：pendingWos 為空也不能提早 return——生產中派工的計畫結束仍須依未完成量重算
+            // （見下方凍結派工區塊），否則「全部都在生產中」的廠別按重新排程等於沒反應。
+
+            // 機台最早可用時間追蹤（key = MachineCode；生產線另以 WorkCenterCode 為 key，見下）。
+            // §10-8 / §7.1：起點 = max(now, 該機台凍結中派工的最大 ScheduledEnd)——
+            // 不再從「今天」裸起算，否則連跑兩次排程會雙重預約同一時段。
+            var machineAvail = machines.ToDictionary(m => m.MachineCode, _ => today);
+            foreach (var wc in snapshot.ProductionLineWcs)
+                machineAvail.TryAdd(wc, today);
+
+            // 凍結派工：時段不移動，但「計畫結束」要依未完成量（Quantity−QtyDone）重算——
+            // 帳面 ScheduledEnd 是投產前以整批量算出來的，生產中的工單一旦有進度就不再成立：
+            //   - 進度落後/超時：重估 > ScheduledEnd，機台佔用順延到實際可完成時刻，
+            //     新工作不會被排進「帳面已結束、實際仍在生產」的時段；
+            //   - 進度超前：重估 < ScheduledEnd，計畫結束往前收，後續工序/同機台派工得以提早排入；
+            //   - OnHold：無法預知恢復時刻，重估只是「立即恢復」的樂觀下界，故只准往後延、
+            //     不准把原計畫結束往前拉；
+            //   - ScheduledEnd 為 null（手動開工未排程）：同樣以剩餘量自 now 估，不再漏佔。
+            // 重估工時與報工即時 ETA 同口徑（EtaHelper.CalcRemainingMinutes 依完工比例縮減
+            // 標準工時），避免同一張派工在「報工重算」與「全量重排」兩條路徑得到不同的完工預估。
+            // 委外派工無工時概念（以工作天步進），不在此重算。
             // 重算後的計畫時段（DispatchId → 新起訖）：供接力給後續工序、寫回資料庫。
             // 起訖成對重算——只重算 End 會讓甘特長條「左緣是舊化石、右緣是新重估」。
             // machineAvail 由 EstimateFrozenDispatches 就地更新（凍結派工彼此也要排隊）。
             var frozenNewSlots = new Dictionary<string, (DateTime Start, DateTime End)>();
             var frozenEstimates = EstimateFrozenDispatches(
-                frozenInputs, parentOf, frozenOpMap, ctx, today, machineAvail);
+                snapshot.FrozenInputs, snapshot.ParentOf, snapshot.FrozenOpMap, ctx, today, machineAvail);
 
             foreach (var (dispatchId, est) in frozenEstimates)
             {
@@ -262,16 +307,12 @@ namespace SmartFactory.MES.Modules.MFG.Services
                      DateTime.SpecifyKind(est.End,   DateTimeKind.Utc));
             }
 
-            // 把重算後的計畫時段套進本次排程的記憶體圖，後續工序才會接力到「重算後」的完成
+            // 把重算後的計畫時段套進本次規劃的工作表，後續工序才會接力到「重算後」的完成
             // 時刻（否則 opEnd 仍讀到投產前以整批量算的舊 ScheduledEnd）。
-            if (frozenNewSlots.Count > 0)
+            foreach (var (dispatchId, slot) in frozenNewSlots)
             {
-                foreach (var d in workOrders.SelectMany(w => w.Operations).SelectMany(op => op.Dispatches))
-                {
-                    if (!frozenNewSlots.TryGetValue(d.DispatchId, out var slot)) continue;
-                    d.ScheduledStart = slot.Start;
-                    d.ScheduledEnd   = slot.End;
-                }
+                if (state.TryGetValue(dispatchId, out var cur))
+                    state[dispatchId] = cur with { ScheduledStart = slot.Start, ScheduledEnd = slot.End };
             }
 
             // §24.7：料況確認已上移至投產（硬閘），排程不再重查料況。
@@ -287,28 +328,30 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 var fenceUntil = today + fw;
                 foreach (var d in pendingWos.SelectMany(w => w.Operations).SelectMany(op => op.Dispatches))
                 {
-                    if (d.Status != DispatchStatus.Scheduled || d.MachineCode == null
-                        || d.ScheduledStart is not { } fs || d.ScheduledEnd is not { } fe) continue;
+                    var s = state[d.DispatchId];
+                    if (s.Status != DispatchStatus.Scheduled || s.MachineCode == null
+                        || s.ScheduledStart is not { } fs || s.ScheduledEnd is not { } fe) continue;
                     if (fs >= fenceUntil || fe <= today) continue;
-                    if (!machineAvail.TryGetValue(d.MachineCode, out var avail)) continue;
+                    if (!machineAvail.TryGetValue(s.MachineCode, out var avail)) continue;
                     fenced.Add(d.DispatchId);
-                    if (fe > avail) machineAvail[d.MachineCode] = fe;
+                    if (fe > avail) machineAvail[s.MachineCode] = fe;
                 }
             }
 
             // 排程紀錄用：本次可（重）排派工排程前的機台與時段
             var before = preserve
-                ? new Dictionary<string, DispatchSlotBefore>()
+                ? new Dictionary<string, ScheduleSlotBefore>()
                 : pendingWos.SelectMany(w => w.Operations).SelectMany(op => op.Dispatches)
-                    .Where(d => ReschedulableStatuses.Contains(d.Status))
+                    .Where(d => ReschedulableStatuses.Contains(state[d.DispatchId].Status))
                     .ToDictionary(d => d.DispatchId,
-                                  d => new DispatchSlotBefore(d.Status, d.MachineCode, d.ScheduledStart, d.WorkOrderId, d.OperationSeq));
+                                  d => { var s = state[d.DispatchId];
+                                         return new ScheduleSlotBefore(s.Status, s.MachineCode, s.ScheduledStart, d.WorkOrderId, d.OperationSeq); });
 
             // 依規則排序生產批
             // 校準模式：批的先後依目前最早的已排時刻——維持機台上原本的先後，不依規則重排
-            var sortedBatches = preserve ? SortBatchesByCurrentStart(pendingWos) : SortBatches(pendingWos, rule, batchPriority);
+            var sortedBatches = preserve ? SortBatchesByCurrentStart(pendingWos) : SortBatches(pendingWos, rule, snapshot.BatchPriority);
 
-            var scheduled = new List<Dispatch>();
+            var scheduled = new List<PlannedSlot>();
             var skipped   = new List<string>();
 
             foreach (var batchWos in sortedBatches)
@@ -318,6 +361,11 @@ namespace SmartFactory.MES.Modules.MFG.Services
 
                 DateTime prevEnd = today;   // 前置工序的完成時刻（批內跨工單/工序傳遞）
                 PrevOpContext? prevCtx = null;   // 前置工序脈絡（§7.3 b 工序重疊推算用）
+                // 本批的工序鏈已超出日曆視窗（排工或移轉間隔走到日曆盡頭）：這張與本批之後所有可排派工
+                // 一律記為排不進，不讓整次排程失敗——其他批照樣排完（2026-12-23 規則調整，
+                // 見 delivery-whatif-b3.md §10「第 1 步留下的兩個問題」）。後序工序不能早於前序完工，
+                // 前序既然排不進，後序也沒有成立的時段。
+                var chainExhausted = false;
 
                 foreach (var (wo, op) in orderedOps)
                 {
@@ -327,8 +375,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
                     if (opDispatches == null || opDispatches.Count == 0) continue;
 
                     var wcMachines = machines.Where(m => m.WorkCenterCode == op.WorkCenterId).ToList();
-                    var isProdLine = productionLineWcs.Contains(op.WorkCenterId)
-                                     && !lineRegisteredWcs.Contains(op.WorkCenterId);
+                    var isProdLine = snapshot.ProductionLineWcs.Contains(op.WorkCenterId)
+                                     && !snapshot.LineRegisteredWcs.Contains(op.WorkCenterId);
                     var opEnd = prevEnd;   // 本工序所有派工完成的最晚時刻
                     // 本工序的起點/工時：作為「下一道工序」的前工序脈絡（兄弟派工取最早起點、加總工時）
                     DateTime? opStart = null;
@@ -337,41 +385,66 @@ namespace SmartFactory.MES.Modules.MFG.Services
                     foreach (var dispatch in opDispatches)
                     {
                         opWorkMinutes += CalcRequiredMinutes(op, dispatch.Quantity);
+                        var cur = state[dispatch.DispatchId];
 
                         // 校準模式不排入待排派工（也不佔機台、不接力）
-                        if (preserve && dispatch.Status == DispatchStatus.Pending) continue;
+                        if (preserve && cur.Status == DispatchStatus.Pending) continue;
 
                         // 凍結派工（含凍結時界內的已排派工）：不移動，但其完成時刻要接力給後續工序
                         // （否則後序會排在前序完成前）
-                        if (!ReschedulableStatuses.Contains(dispatch.Status) || fenced.Contains(dispatch.DispatchId))
+                        if (!ReschedulableStatuses.Contains(cur.Status) || fenced.Contains(dispatch.DispatchId))
                         {
-                            if (dispatch.ScheduledEnd.HasValue && dispatch.ScheduledEnd.Value > opEnd)
-                                opEnd = dispatch.ScheduledEnd.Value;
-                            if (dispatch.ScheduledStart.HasValue
-                                && (opStart == null || dispatch.ScheduledStart.Value < opStart))
-                                opStart = dispatch.ScheduledStart.Value;
+                            if (cur.ScheduledEnd.HasValue && cur.ScheduledEnd.Value > opEnd)
+                                opEnd = cur.ScheduledEnd.Value;
+                            if (cur.ScheduledStart.HasValue
+                                && (opStart == null || cur.ScheduledStart.Value < opStart))
+                                opStart = cur.ScheduledStart.Value;
                             continue;
                         }
 
                         // 人指定的機台（換機台／拆分指定／換機續做）只排在那台；那台不可用才退回一般挑選。
                         // 校準模式一律留在目前的機台。
-                        var lockedMachine = (preserve || dispatch.IsMachineLocked) && dispatch.MachineCode != null
-                            ? machines.FirstOrDefault(m => m.MachineCode == dispatch.MachineCode)
+                        var lockedMachine = (preserve || dispatch.IsMachineLocked) && cur.MachineCode != null
+                            ? machines.FirstOrDefault(m => m.MachineCode == cur.MachineCode)
                             : null;
                         if (preserve && lockedMachine == null && !isProdLine)
                         {
                             // 目前的機台不可用（理應已被退回待排）：校準不替它換機台，原樣保留
-                            if (dispatch.ScheduledEnd.HasValue && dispatch.ScheduledEnd.Value > opEnd)
-                                opEnd = dispatch.ScheduledEnd.Value;
+                            if (cur.ScheduledEnd.HasValue && cur.ScheduledEnd.Value > opEnd)
+                                opEnd = cur.ScheduledEnd.Value;
                             continue;
                         }
                         var candidates = lockedMachine != null
                             ? new List<WorkCenterMachine> { lockedMachine }
                             : wcMachines;
 
-                        var slot = AllocateDispatchSlot(
-                            dispatch, op, wo, prevEnd, candidates, ctx, machineAvail, today,
-                            isProdLine && lockedMachine == null, prevCtx);
+                        DispatchSlot? slot = null;
+                        if (!chainExhausted)
+                        {
+                            try
+                            {
+                                slot = AllocateDispatchSlot(
+                                    dispatch, op, wo, prevEnd, candidates, ctx, machineAvail, today,
+                                    isProdLine && lockedMachine == null, prevCtx);
+                            }
+                            catch (ScheduleCalendarException)
+                            {
+                                // 拋出點在更新機台指標之前，機台佔用不受影響
+                                chainExhausted = true;
+                            }
+                        }
+
+                        if (chainExhausted)
+                        {
+                            // 校準模式：維持原時段（同下方排不進的處理），其完成時刻照舊接力
+                            if (preserve)
+                            {
+                                if (cur.ScheduledEnd.HasValue && cur.ScheduledEnd.Value > opEnd)
+                                    opEnd = cur.ScheduledEnd.Value;
+                            }
+                            else skipped.Add(dispatch.DispatchId);
+                            continue;
+                        }
 
                         if (slot == null)
                         {
@@ -380,16 +453,16 @@ namespace SmartFactory.MES.Modules.MFG.Services
                             continue;
                         }
 
-                        dispatch.MachineCode    = slot.MachineCode;
                         // timestamptz 欄位：SpecifyKind(Utc)（mfg-domain.md UTC 地雷規則）
-                        dispatch.ScheduledStart = DateTime.SpecifyKind(slot.Start, DateTimeKind.Utc);
-                        dispatch.ScheduledEnd   = DateTime.SpecifyKind(slot.End, DateTimeKind.Utc);
-                        dispatch.Status         = DispatchStatus.Scheduled;
+                        var start = DateTime.SpecifyKind(slot.Start, DateTimeKind.Utc);
+                        var end   = DateTime.SpecifyKind(slot.End, DateTimeKind.Utc);
+                        state[dispatch.DispatchId] = new PlannedDispatch(DispatchStatus.Scheduled, slot.MachineCode, start, end);
                         // §24.7：MaterialRisk 由投產時設定，排程不改寫
 
                         if (slot.End > opEnd) opEnd = slot.End;
                         if (opStart == null || slot.Start < opStart) opStart = slot.Start;
-                        scheduled.Add(dispatch);
+                        scheduled.Add(new PlannedSlot(dispatch.DispatchId, dispatch.WorkOrderId, dispatch.OperationSeq,
+                                                      slot.MachineCode, start, end));
                     }
 
                     prevEnd = opEnd;
@@ -398,11 +471,19 @@ namespace SmartFactory.MES.Modules.MFG.Services
                     // 這段不佔機台，但會延後下一道工序最早可開工時刻，使排程每工序總歷時
                     // ＝機台佔用＋間隔，與 MRP OpMinutes（整備＋單件×量＋Move＋Queue）口徑一致（§3.1(8)）。
                     var gapMinutes = OperationTimeUnitExtensions.ToMinutes(op.MoveTime + op.QueueTime, op.TimeUnit);
-                    if (gapMinutes > 0)
+                    if (gapMinutes > 0 && !chainExhausted)
                     {
                         IReadOnlyList<(int Start, int End)> GetPlantSegs(DateOnly d) =>
                             ctx.GetSegments(null, null, d).Select(s => (s.Start, s.End)).ToList();
-                        prevEnd = WorkingTimeWalker.AddWorkingMinutes(prevEnd, gapMinutes, GetPlantSegs);
+                        try
+                        {
+                            prevEnd = WorkingTimeWalker.AddWorkingMinutes(prevEnd, gapMinutes, GetPlantSegs);
+                        }
+                        catch (ScheduleCalendarException)
+                        {
+                            // 間隔走到日曆盡頭：下一道工序起就沒有成立的開工時刻
+                            chainExhausted = true;
+                        }
                     }
 
                     // 交棒給下一道工序（§7.3 b）。委外工序無工時/移轉批量概念，以整批處理
@@ -418,6 +499,28 @@ namespace SmartFactory.MES.Modules.MFG.Services
                         GapMinutes:   gapMinutes);
                 }
             }
+
+            // 本次排不進的原 Scheduled 派工：寫回段會釋回未排清單（見 WriteAsync），工作表同步反映
+            foreach (var id in skipped)
+            {
+                if (state[id].Status == DispatchStatus.Scheduled)
+                    state[id] = new PlannedDispatch(DispatchStatus.Pending, null, null, null);
+            }
+
+            return new SchedulePlan(scheduled, skipped, frozenNewSlots, fenced, before, state);
+        }
+
+        // ── 寫回 ────────────────────────────────────────────────────────────────
+
+        /// <summary>寫回段：把規劃結果寫進派工，並記錄執行狀態與排程紀錄（拆分前的行為）。</summary>
+        private async Task<ScheduleRunResult> WriteAsync(
+            ScheduleSnapshot snapshot, SchedulePlan plan, ScheduleRule rule, string? runBy, ScheduleTrigger trigger,
+            ScheduleRunMode mode, TimeSpan? freezeWindow, CancellationToken ct)
+        {
+            var plantId   = snapshot.PlantId;
+            var scheduled = plan.Scheduled;
+            var skipped   = plan.Skipped;
+            var frozenNewSlots = plan.FrozenNewSlots;
 
             // 批次更新資料庫
             var skippedIds = skipped.ToHashSet();
@@ -439,8 +542,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
                         // 指定的機台不可用、改排到別台時，指定已不成立
                         if (d.IsMachineLocked && d.MachineCode != s.MachineCode) d.IsMachineLocked = false;
                         d.MachineCode    = s.MachineCode;
-                        d.ScheduledStart = s.ScheduledStart;
-                        d.ScheduledEnd   = s.ScheduledEnd;
+                        d.ScheduledStart = s.Start;
+                        d.ScheduledEnd   = s.End;
                         d.Status         = DispatchStatus.Scheduled;
                         // §24.7：MaterialRisk 由投產時設定，排程不改寫
                     }
@@ -467,7 +570,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 }
             }
 
-            if (preserve)
+            if (mode == ScheduleRunMode.PreserveAssignment)
             {
                 // 校準不代表已納入新異動（待排沒排、機台沒換），不更新排程紀錄
                 await _db.SaveChangesAsync(ct);
@@ -485,25 +588,21 @@ namespace SmartFactory.MES.Modules.MFG.Services
             state.LastRunBy     = runBy;
             state.LastScheduled = scheduled.Count;
             state.LastSkipped   = skipped.Count;
-            state.DataAsOf      = dataAsOf;
+            state.DataAsOf      = snapshot.DataAsOf;
             state.LastTrigger   = trigger.ToString();
-            state.FingerprintFrom = todayDate;
-            state.FingerprintTo   = windowTo;
-            state.CalendarFingerprint = calendarFingerprint;
+            state.FingerprintFrom = snapshot.WindowFrom;
+            state.FingerprintTo   = snapshot.WindowTo;
+            state.CalendarFingerprint = snapshot.CalendarFingerprint;
 
-            var log = BuildRunLog(plantId, rule, today, runBy, trigger, freezeWindow, dataAsOf,
-                                  before, scheduled, skipped, fenced.Count);
+            var log = BuildRunLog(plantId, rule, snapshot.Today, runBy, trigger, freezeWindow, snapshot.DataAsOf,
+                                  plan.Before, scheduled, skipped, plan.Fenced.Count);
             _db.ScheduleRunLogs.Add(log);
             await PruneRunLogsAsync(plantId, ct);
 
             await _db.SaveChangesAsync(ct);
 
-            return new ScheduleRunResult(scheduled.Count, skipped.Count, skipped, Fenced: fenced.Count);
+            return new ScheduleRunResult(scheduled.Count, skipped.Count, skipped, Fenced: plan.Fenced.Count);
         }
-
-        /// <summary>排程前一張可（重）排派工的狀態、機台與起點（排程紀錄比對用）。</summary>
-        private readonly record struct DispatchSlotBefore(
-            DispatchStatus Status, string? MachineCode, DateTime? Start, string WorkOrderId, int OperationSeq);
 
         /// <summary>
         /// 比對排程前後，產生排程紀錄與異動明細。開始時刻差不到一分鐘視為沒動（避免秒級誤差灌明細）。
@@ -512,8 +611,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
         private static ScheduleRunLog BuildRunLog(
             string plantId, ScheduleRule rule, DateTime today, string? runBy, ScheduleTrigger trigger,
             TimeSpan? freezeWindow, DateTime dataAsOf,
-            IReadOnlyDictionary<string, DispatchSlotBefore> before,
-            IReadOnlyList<Dispatch> scheduled, IReadOnlyList<string> skipped, int fencedCount)
+            IReadOnlyDictionary<string, ScheduleSlotBefore> before,
+            IReadOnlyList<PlannedSlot> scheduled, IReadOnlyList<string> skipped, int fencedCount)
         {
             var tomorrow = DateOnly.FromDateTime(today).AddDays(1);
             bool IsTomorrow(DateTime? t) => t is { } v && DateOnly.FromDateTime(v) == tomorrow;
@@ -525,8 +624,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 ScheduleChangeKind? kind =
                     b.Status == DispatchStatus.Pending ? ScheduleChangeKind.NewlyScheduled
                     : b.MachineCode != d.MachineCode ? ScheduleChangeKind.MachineChanged
-                    : b.Start is not { } bs || d.ScheduledStart is not { } ns
-                      || Math.Abs((ns - bs).TotalMinutes) >= 1 ? ScheduleChangeKind.Moved
+                    : b.Start is not { } bs
+                      || Math.Abs((d.Start - bs).TotalMinutes) >= 1 ? ScheduleChangeKind.Moved
                     : null;
                 if (kind == null) continue;
                 changes.Add(new ScheduleRunChange
@@ -534,7 +633,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
                     DispatchId = d.DispatchId, WorkOrderId = b.WorkOrderId, OperationSeq = b.OperationSeq, Kind = kind.Value,
                     OldMachineCode = b.Status == DispatchStatus.Pending ? null : b.MachineCode,
                     OldStart       = b.Status == DispatchStatus.Pending ? null : b.Start,
-                    NewMachineCode = d.MachineCode, NewStart = d.ScheduledStart,
+                    NewMachineCode = d.MachineCode, NewStart = d.Start,
                 });
             }
             foreach (var id in skipped)
@@ -906,7 +1005,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 // 委外以 QT_BOR 當「天數」直接累加工作日
                 var daysNeeded = (int)Math.Ceiling((double)op.BatchQty);
                 var timeS = earliest;
-                var timeE = AddWorkingDays(timeS, daysNeeded, wo.PlantId, ctx);
+                var timeE = AddWorkingDays(timeS, daysNeeded, ctx);
                 return new DispatchSlot(null, timeS, timeE);
             }
 
@@ -1081,8 +1180,13 @@ namespace SmartFactory.MES.Modules.MFG.Services
                  + OperationTimeUnitExtensions.ToMinutes(op.UnitTime * qty, op.TimeUnit);
         }
 
-        /// <summary>委外用：從 start 往後加 days 個工作日（有工時的日期）。</summary>
-        private static DateTime AddWorkingDays(DateTime start, int days, string? plantId, CalendarContext ctx)
+        /// <summary>
+        /// 委外用：從 start 往後加 days 個工作日（有工時的日期）。
+        /// 日曆（只載入排程視窗內）在湊滿天數前就用完 → 拋 <see cref="ScheduleCalendarException"/>，
+        /// 與 <see cref="WorkingTimeWalker.AddWorkingMinutes"/> 同一種「走到日曆盡頭」訊號，由規劃段記為排不進。
+        /// 2026-12-23 前這裡會靜默回傳「起點＋365 天」，把委外工序與其後序排到一年後。
+        /// </summary>
+        private static DateTime AddWorkingDays(DateTime start, int days, CalendarContext ctx)
         {
             var date = DateOnly.FromDateTime(start);
             int added = 0;
@@ -1091,6 +1195,9 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 var segs = ctx.GetSegments(null, null, date);
                 if (segs.Count > 0) added++;
             }
+            if (added < days)
+                throw new ScheduleCalendarException(
+                    PzText.Get("Mfg_ScheduleOutsourceDaysFailFmt", days, days - added));
             // DateOnly.ToDateTime(TimeOnly) 不論來源 Kind 一律回傳 Unspecified，
             // 須明確指定 Utc 才能寫回 Dispatch.ScheduledEnd 等 timestamptz 欄位（同 WorkingTimeWalker 修法）。
             return date.ToDateTime(new TimeOnly(0, 0), DateTimeKind.Utc);
@@ -1130,7 +1237,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
         /// <summary>
         /// 批次內工序排序：BOM 深階先排（半成品先），同深度依 OperationSeq 升序。
         /// </summary>
-        private static List<(WorkOrder Wo, WorkOrderOperation Op)> OrderOperationsInBatch(
+        /// <remarks>交期試算的關鍵路徑沿用同一個順序（<see cref="DeliveryWhatIfPlanner"/>），故為 internal。</remarks>
+        internal static List<(WorkOrder Wo, WorkOrderOperation Op)> OrderOperationsInBatch(
             IReadOnlyList<WorkOrder> batchWos)
         {
             // 依 BOM 深度排序（無 ParentWorkOrderId = 成品 = 最後排；有 Parent = 半成品 = 先排）

@@ -39,7 +39,7 @@ namespace SmartFactory.MES.UITests.INV
         }
 
         // ── ① addLine 動態列：點新增 → 列數 +1，無 JS error ────────────────────
-        [Fact]
+        [UiFact]
         public async Task AddLine_AppendsRow_NoJsError()
         {
             var (_, form, jsErrors) = await OpenCreatePanelAsync();
@@ -53,7 +53,7 @@ namespace SmartFactory.MES.UITests.INV
         }
 
         // ── ② removeLine：新增一列後移除 → 列數回到原值，無 JS error ─────────────
-        [Fact]
+        [UiFact]
         public async Task RemoveLine_DropsRow_NoJsError()
         {
             var (_, form, jsErrors) = await OpenCreatePanelAsync();
@@ -67,7 +67,7 @@ namespace SmartFactory.MES.UITests.INV
         }
 
         // ── ③ onProductChange / onUomChange：選品號＋UOM 不冒 JS error ──────────
-        [Fact]
+        [UiFact]
         public async Task ChangeProductAndUom_NoJsError()
         {
             var (page, form, jsErrors) = await OpenCreatePanelAsync();
@@ -90,7 +90,7 @@ namespace SmartFactory.MES.UITests.INV
 
         // ── ④ 主檔 ToPlantId：切換目的廠（data-action-change="onToPlantChange" 含 AJAX）無 JS error ──
         //     回補把 onchange="onToPlantChange(this.value)" 改委派；缺其他廠別時自動跳過。
-        [Fact]
+        [UiFact]
         public async Task ChangeToPlant_NoJsError()
         {
             var (page, _, jsErrors) = await OpenCreatePanelAsync();
@@ -107,7 +107,7 @@ namespace SmartFactory.MES.UITests.INV
         }
 
         // ── ⑤ 多列：連續新增三列再逐列移除，列數正確、無 JS error ─────────────────
-        [Fact]
+        [UiFact]
         public async Task AddRemoveMultipleLines_CountConsistent_NoJsError()
         {
             var (_, form, jsErrors) = await OpenCreatePanelAsync();
@@ -130,7 +130,7 @@ namespace SmartFactory.MES.UITests.INV
         //     dispatcher preventDefault），不得發生原生表單跳頁。──────────────────────
         //     ToPlantId 為 required 且新單預設空值 → 必須解除 jQuery unobtrusive 驗證攔截，
         //     否則 submit 被 stopPropagation、到不了 data-action dispatcher。
-        [Fact]
+        [UiFact]
         public async Task Save_StaysAjax_NoNativeNavigation()
         {
             var (page, _, jsErrors) = await OpenCreatePanelAsync();

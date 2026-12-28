@@ -1,8 +1,8 @@
 // 待我簽核。自 list.html 外部化——CSP 的 script-src 走 nonce，靜態 HTML 帶不了 nonce。
 //
 // ⚠️ 這一頁**刻意用 DOM API 逐格建，不用 innerHTML**：單號與申請人姓名都是使用者可控的資料，
-//    而手機端沒有共用的跳脫函式（各頁各寫一個 esc()）。少寫一個跳脫的代價是 XSS，
-//    而 textContent 連跳脫這件事都不必想。
+//    少轉義一處就是 XSS，而 textContent 連轉義這件事都不必想。
+//    （用 innerHTML 組的手機頁一律經共用的 escHtml，由一致性規則 R49 守住。）
 
 (async () => {
     const user = await requireAuth();

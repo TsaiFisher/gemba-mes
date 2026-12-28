@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true"><xsd:complexType><xsd:choice maxOccurs="unbounded">
+      <xsd:element name="data"><xsd:complexType><xsd:sequence>
+        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+      </xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" /><xsd:attribute ref="xml:space" /></xsd:complexType></xsd:element>
+      <xsd:element name="resheader"><xsd:complexType><xsd:sequence>
+        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+      </xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" /></xsd:complexType></xsd:element>
+    </xsd:choice></xsd:complexType></xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="FormIntro" xml:space="preserve"><value>Pick a batch and a target due date, then tick the adjustments you allow. The same rules as the real schedule are used; up to three plans are listed. Nothing is changed.</value></data>
+  <data name="BatchId" xml:space="preserve"><value>Production batch</value></data>
+  <data name="SelectBatch" xml:space="preserve"><value>-- Select --</value></data>
+  <data name="BatchOptionInfo" xml:space="preserve"><value>priority {0}, planned finish {1}</value></data>
+  <data name="TargetDueDate" xml:space="preserve"><value>Target due date</value></data>
+  <data name="TargetDueDateHint" xml:space="preserve"><value>Finishing any time on that day counts as on time.</value></data>
+  <data name="LeversTitle" xml:space="preserve"><value>Allowed adjustments</value></data>
+  <data name="AllowOvertime" xml:space="preserve"><value>Overtime</value></data>
+  <data name="MaxOvertimeHoursPerDay" xml:space="preserve"><value>At most extra per machine per day</value></data>
+  <data name="Hours" xml:space="preserve"><value>hours</value></data>
+  <data name="OvertimeHint" xml:space="preserve"><value>Added on top of the overtime already on the work calendar; only on days with a regular shift, regular + overtime at most 24 hours, not past midnight. You set the limit; plans are marked accordingly.</value></data>
+  <data name="AllowPriority" xml:space="preserve"><value>Raise priority</value></data>
+  <data name="ProtectPriorityUpTo" xml:space="preserve"><value>Do not pass batches with priority ≤</value></data>
+  <data name="PriorityHint" xml:space="preserve"><value>Only applies when the plant's automatic rescheduling rule is Priority; 0 = protect no batch.</value></data>
+  <data name="AllowUnlock" xml:space="preserve"><value>Release this batch's machine locks</value></data>
+  <data name="UnlockHint" xml:space="preserve"><value>Reassigned dispatches stay on their machine; released, they may move to the earliest free machine in the work center. Only this batch's dispatches.</value></data>
+  <data name="OutsourceTitle" xml:space="preserve"><value>Try outsourcing (optional)</value></data>
+  <data name="OutsourceHint" xml:space="preserve"><value>Operations with days entered are treated as outsourced for that many working days. You enter the days; whether a supplier can do it is unknown, so such plans are marked unverified.</value></data>
+  <data name="OutsourcePickBatch" xml:space="preserve"><value>Pick a batch first.</value></data>
+  <data name="OutsourceNone" xml:space="preserve"><value>This batch has no in-house operation that has not started.</value></data>
+  <data name="ColWorkOrder" xml:space="preserve"><value>Work order</value></data>
+  <data name="ColOperation" xml:space="preserve"><value>Operation</value></data>
+  <data name="ColOutsourceDays" xml:space="preserve"><value>Outsourced working days</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="RunWhatIf" xml:space="preserve"><value>Run</value></data>
+</root>

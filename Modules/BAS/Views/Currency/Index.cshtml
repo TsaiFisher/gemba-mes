@@ -387,8 +387,8 @@
             list.forEach(r => {
                 html += `<tr>
                     <td class="fw-medium">${escHtml(r.rateDate)}</td>
-                    <td>${r.buyRate}</td>
-                    <td>${r.sellRate}</td>
+                    <td>${escHtml(r.buyRate)}</td>
+                    <td>${escHtml(r.sellRate)}</td>
                     <td class="text-end">
                         <button class="btn btn-sm btn-outline-secondary me-1" data-action="showRateForm" data-row="${escHtml(JSON.stringify(r))}"><i class="bi bi-pencil"></i> @Localizer["Edit"]</button>
                         <button class="btn btn-sm btn-outline-danger" data-action="deleteRate" data-currency-code="${escHtml(r.currencyCode)}" data-rate-date="${escHtml(r.rateDate)}"><i class="bi bi-trash"></i> @Localizer["Delete"]</button>
@@ -412,11 +412,11 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small fw-semibold">@Localizer["BuyRate"]</label>
-                    <input type="number" id="rateBuy" class="form-control form-control-sm" step="0.000001" value="${isEdit ? data.buyRate : ''}" />
+                    <input type="number" id="rateBuy" class="form-control form-control-sm" step="0.000001" value="${escHtml(isEdit ? data.buyRate : '')}" />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small fw-semibold">@Localizer["SellRate"]</label>
-                    <input type="number" id="rateSell" class="form-control form-control-sm" step="0.000001" value="${isEdit ? data.sellRate : ''}" />
+                    <input type="number" id="rateSell" class="form-control form-control-sm" step="0.000001" value="${escHtml(isEdit ? data.sellRate : '')}" />
                 </div>
                 <div class="col-md-3 d-flex gap-1">
                     <button class="btn btn-sm btn-primary" data-action="saveRate"><i class="bi bi-check-lg"></i> @Localizer["Save"]</button>
@@ -473,9 +473,5 @@
         .catch(() => alert(window.i18n.t('DeleteFailed')));
     }
 
-    function escHtml(str) {
-        if (!str) return '';
-        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
 </script>
 }

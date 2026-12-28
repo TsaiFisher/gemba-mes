@@ -1,0 +1,3 @@
+# R44 baseline — 既有同步等待（逐行刪除）。不在此清單的新違規會讓建置失敗。
+# ReferenceValidationModule：EF 同步攔截器 SavingChanges 只能同步；應用程式碼沒有同步 SaveChanges，實際不會走到——永久保留。
+Modules/_Shared/ReferenceValidation/ReferenceValidationModule.cs: .GetAwaiter().GetResult()，應改為 await（同步回呼先預載資料）

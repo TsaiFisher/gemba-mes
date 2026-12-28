@@ -287,7 +287,12 @@ namespace SmartFactory.MES.Services.Jobs
                     return;
                 }
 
-                await ExecuteJobAsync(ct);
+                // 推論計量的功能歸屬（B6 D3）：排程裡若有推論（例如日後 C3 允許排程的 AI 工作），
+                // 一律歸到這支排程名下，各排程不必自己設定。鍵用型別名稱（穩定代碼），不用顯示名稱 JobName。
+                using (Ai.InferenceUsageScope.BeginJob(GetType().Name))
+                {
+                    await ExecuteJobAsync(ct);
+                }
                 await RecordRunAsync(now, trigger, startedUtc, succeeded: true, error: null, ct);
             }
             catch (OperationCanceledException) { /* 關機，忽略 */ }

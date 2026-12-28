@@ -64,7 +64,7 @@ namespace SmartFactory.MES.UITests.FIN
             return (page, jsErrors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 草稿面板打得開且每個動作都接得上()
         {
             var (page, jsErrors) = await OpenDraftAsync();
@@ -80,7 +80,7 @@ namespace SmartFactory.MES.UITests.FIN
             Assert.True(jsErrors.Count == 0, $"/{DocType} 打開草稿時有 JS 錯誤：\n{string.Join("\n", jsErrors)}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task 在面板上確認之後單據過帳且發票折讓額與分錄都寫入()
         {
             var (page, _) = await OpenDraftAsync();
@@ -144,7 +144,7 @@ namespace SmartFactory.MES.UITests.FIN
         /// 全額收付後才開折讓＝多收付 105。從收付款畫面對該發票填 −105 退款：
         /// 發票餘額歸零且仍是收付清、銀行與總帳同步。原本這筆錢只看得到、沒有任何畫面能沖掉。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 折讓後多收付_從收付款畫面以負數核銷退款()
         {
             var (page, _) = await OpenDraftAsync();
@@ -217,7 +217,7 @@ namespace SmartFactory.MES.UITests.FIN
         /// 兩張分錄（確認＋作廢）逐科目淨額為零。只把狀態改成作廢而沒回沖，
         /// 發票會永遠少掉那 105 元的可沖帳金額，總帳卻也還掛著折讓。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 確認後作廢_發票折讓額扣回且分錄整組反向()
         {
             var (page, _) = await OpenDraftAsync();

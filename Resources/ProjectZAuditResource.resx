@@ -73,7 +73,7 @@
   <data name="WoMaterialNotIssued" xml:space="preserve"><value>工單已入庫，但 {0} 用料 {1} 一顆都沒領（應領 {2}）——成品成本不含這項材料</value></data>
   <data name="SalesReturnCostBasis" xml:space="preserve"><value>銷退入庫單位成本 {0} ≠ 來源出貨 {1} 的 {2}（{3} 個，差額 {4}）——存貨與銷貨成本一起偏離，且移動平均已被帶偏</value></data>
   <data name="FifoLayerMismatch" xml:space="preserve"><value>儲位 {0} 的 FIFO 成本層總量 {1} ≠ 在手量 {2}（差 {3}）——出庫會扣到不存在的層或用到早該消失的舊層單價；數量型稽核與借貸平衡都看不到這個差異，兩個儲位一多一少時連廠級總量也是平的</value></data>
-  <data name="CustomerSuppliedWrongLocation" xml:space="preserve"><value>客供異動 {0} 落在儲位 {1}，而該儲位不屬客供倉（倉別類型 CustomerSupplied）——客供料屬客戶財產，落在一般倉會被算進移動平均的分母而壓低自有料單價，並擴散到之後每一張出貨的銷貨成本。過帳守門上線後不會再新增，這些是遺留資料：請把該批庫存調撥到客供倉</value></data>
+  <data name="CustomerSuppliedWrongLocation" xml:space="preserve"><value>客供異動 {0} 落在儲位 {1}，而該儲位不屬客供倉（倉別類型 CustomerSupplied）——客供料屬客戶財產，落在一般倉會被算進移動平均的分母而壓低自有料單價，並擴散到之後每一張出貨的銷貨成本。過帳守門上線後不會再新增，這些是遺留資料：請作廢這張客供單，重新收進客供倉</value></data>
   <data name="ArInvoiceUnreversed" xml:space="preserve"><value>出貨 {0} 第 {1} 行已退回 {2}，但應收發票仍掛著 {3} 未沖（金額 {4}）——發票狀態 {5}，已結清的發票不自動沖銷；退貨過帳時已產生折讓單草稿，確認過帳後本筆即消失</value></data>
   <data name="ApInvoiceUnreversed" xml:space="preserve"><value>進貨 {0} 第 {1} 行已退回 {2}，但應付發票仍掛著 {3} 未沖（金額 {4}）——發票狀態 {5}，已結清的發票不自動沖銷；退貨過帳時已產生折讓單草稿，確認過帳後本筆即消失</value></data>
   <data name="PoReceivedDrift" xml:space="preserve"><value>PO 明細累計進貨 {0} ≠ 有效進貨單彙總 {1}（差額 {2}）</value></data>
@@ -102,4 +102,8 @@
   <data name="InvGlWipNegative" xml:space="preserve"><value>工單 {0} 留在總帳存貨科目的在製為負數 {1}——回到倉庫的價值比發出去的多（例如退料超過廠內實際發料、委外收回未入加工費）</value></data>
   <data name="InvGlWipClosed" xml:space="preserve"><value>工單 {0} 已結案，但總帳存貨科目仍留著在製 {1}——發出去的料沒有算進成品，也沒有退回倉庫</value></data>
   <data name="InvGlWipVoided" xml:space="preserve"><value>工單 {0} 已作廢，但總帳存貨科目仍留著在製 {1}——發出去的料沒有退回倉庫</value></data>
+  <data name="TraceKeyMissingWorkOrder" xml:space="preserve"><value>單據 {0}（異動類別 {1}）有 {2} 筆庫存異動沒有記錄工單——批號追溯在這裡接不上工單，召回範圍可能漏列這批料</value></data>
+  <data name="TraceKeyMissingPartner" xml:space="preserve"><value>單據 {0}（異動類別 {1}）有 {2} 筆庫存異動沒有記錄往來對象（供應商、客戶或加工廠）——批號追溯查不到這批料從誰來、交給了誰</value></data>
+  <data name="WorkCalendarMachineNoWcFixable" xml:space="preserve"><value>機台 {0} 有 {1} 筆工作日曆、{2} 筆可用時段只填機台沒填工作中心（{3} ~ {4}）——排程看不到，這台機台改照工作中心層或全廠日曆排；可在工作日曆畫面按「補上工作中心」補為 {5}</value></data>
+  <data name="WorkCalendarMachineNoWcManual" xml:space="preserve"><value>機台 {0} 有 {1} 筆工作日曆、{2} 筆可用時段只填機台沒填工作中心（{3} ~ {4}）——排程看不到；本廠查無此機台或它屬於多個工作中心（{5}），請在工作日曆畫面逐筆修改或刪除</value></data>
 </root>

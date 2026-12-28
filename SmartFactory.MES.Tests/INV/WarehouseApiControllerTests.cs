@@ -319,6 +319,34 @@ public class WarehouseApiControllerTests : TestBase
         Assert.Single(_context.StockMovements);
     }
 
+    /// <summary>
+    /// 供應商批號（lot-traceability-a1.md F5）：上架時另填的記在上架明細（去頭尾空白）；沒填記 null，有效值退回收貨明細的。
+    /// 沒帶批號也沒用箱子時，批號帶收貨明細的——原本手機從不送批號，桌機填的批號在完整模式上架後會不見。
+    /// </summary>
+    [Fact]
+    public async Task PutAway_SupplierLotNo_RecordedOnDetail_AndLotDefaultsFromLine()
+    {
+        var gr = SeedConfirmedReceipt("PE2026041001", qty: 100);
+        gr.Lines.First().LotNo = "L-LINE";
+        gr.Lines.First().SupplierLotNo = "SL-9";
+        _context.SaveChanges();
+        SeedIqcPass("PE2026041001", 1);
+
+        Assert.IsType<OkObjectResult>(await BuildController().PutAway(new WarehouseApiController.PutAwayRequest
+        {
+            DocNo = "PE2026041001", LineNo = 1, WhCode = "WH01", LocationCode = "A-01", Qty = 30, SupplierLotNo = " SL-10 ",
+        }));
+        Assert.IsType<OkObjectResult>(await BuildController().PutAway(new WarehouseApiController.PutAwayRequest
+        {
+            DocNo = "PE2026041001", LineNo = 1, WhCode = "WH01", LocationCode = "A-01", Qty = 20, LotNo = "L-OWN", SupplierLotNo = "  ",
+        }));
+
+        var details = _context.GoodsReceiptLocationDetails.OrderBy(d => d.Id).ToList();
+        Assert.Equal(new[] { ("L-LINE", (string?)"SL-10"), ("L-OWN", (string?)null) },
+            details.Select(d => (d.LotNo ?? "", d.SupplierLotNo)).ToArray());
+        Assert.Equal(new[] { "L-LINE", "L-OWN" }, _context.StockMovements.Select(m => m.LotNo).OrderBy(l => l).ToArray());
+    }
+
     [Fact]
     public async Task PutAway_FullAmount_ShouldAutoPosted()
     {

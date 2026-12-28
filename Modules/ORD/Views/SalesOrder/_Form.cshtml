@@ -436,18 +436,16 @@
     }
 
     var lineIdx = @(Model?.Lines.Count ?? 0);
-    var productOpts = `<option value="">--</option>@foreach(var p in products){
-@:<option value="@p.ProductCode" data-sales-uom="@p.SalesUom" data-stock-uom="@p.StockUom">@p.ProductCode — @p.ProductName</option>
-}`;
-    var uomOpts = `@foreach(var u in uoms){
-@:<option value="@u.UomCode">@u.UomCode</option>
-}`;
-    var taxOpts = `<option value="">--</option>@foreach(var t in taxes){
-@:<option value="@t.TaxCode" data-rate="@t.TaxRate">@t.TaxCode</option>
-}`;
-    var ccyOpts = `<option value="">--</option>@foreach(var c in currencies){
-@:<option value="@c.CurrencyCode">@c.CurrencyCode</option>
-}`;
+    var productOpts = optionsHtml(
+        @Json.Serialize(products.Select(p => new {
+            value = p.ProductCode, text = $"{p.ProductCode} — {p.ProductName}",
+            data = new { salesUom = p.SalesUom, stockUom = p.StockUom } })),
+        { placeholder: '--' });
+    var uomOpts = optionsHtml(@Json.Serialize(uoms.Select(u => new { value = u.UomCode })));
+    var taxOpts = optionsHtml(
+        @Json.Serialize(taxes.Select(t => new { value = t.TaxCode, data = new { rate = t.TaxRate } })),
+        { placeholder: '--' });
+    var ccyOpts = optionsHtml(@Json.Serialize(currencies.Select(c => new { value = c.CurrencyCode })), { placeholder: '--' });
 
     function addLine() {
         const i = lineIdx++;

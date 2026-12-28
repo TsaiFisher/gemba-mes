@@ -187,4 +187,87 @@ public class EtaRecalculatorRecalcTests : TestBase
         Assert.Equal(d1End.AddMinutes(10),  d2!.ScheduledStart!.Value, TimeSpan.FromSeconds(2));
         Assert.Equal(d1End.AddMinutes(70),  d2.ScheduledEnd!.Value,    TimeSpan.FromSeconds(2));
     }
+
+    // ── 日曆路徑＋計劃停機（2026-12-08 起 ETA 扣除計劃停機，適用規則與排程相同）──────────────
+    //
+    // 日曆：平日 08:00–12:00、13:00–17:00。op：60 分/件 × 5 件 = 300 分。
+    // now＝週一 09:00 → 09–12（180）＋13–15（120）→ 不扣停機時 ETA＝15:00。
+
+    private static readonly DateTime Monday0900 = new(2026, 6, 1, 9, 0, 0, DateTimeKind.Utc);
+
+    private static Mock<IWorkCalendarService> WeekdayCalendar()
+    {
+        var mock = new Mock<IWorkCalendarService>();
+        mock.Setup(c => c.GetSegmentsAsync(
+                It.IsAny<string?>(), It.IsAny<string?>(),
+                It.IsAny<string?>(), It.IsAny<DateOnly>()))
+            .ReturnsAsync((string? _, string? _, string? _, DateOnly d) =>
+                d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday
+                    ? Array.Empty<(int Start, int End)>()
+                    : new[] { (480, 720), (780, 1020) });
+        return mock;
+    }
+
+    private async Task<DateTime> RecalcWithDowntimes(params PlannedDowntime[] downtimes)
+    {
+        _context.WorkOrderOperations.Add(MakeOp("WO1", 1, unitMin: 60m));
+        _context.Dispatches.Add(MakeDispatch("D001", "WO1", 1,
+            start: Monday0900.AddHours(-1), end: Monday0900.AddHours(1), qty: 5m, done: 0m));
+        _context.Set<PlannedDowntime>().AddRange(downtimes);
+        await _context.SaveChangesAsync();
+
+        var svc = new EtaRecalculator(_context, WeekdayCalendar().Object);
+        await svc.RecalculateAsync("D001", PlantId, Monday0900);
+        return (await _context.Dispatches.FindAsync("D001"))!.ScheduledEnd!.Value;
+    }
+
+    private static PlannedDowntime Down(int fromHour, int toHour, string? machine = null, string? wc = null,
+                                        string plant = PlantId, bool active = true)
+        => new()
+        {
+            PlantId = plant, MachineCode = machine, WorkCenterId = wc, IsActive = active,
+            StartTime = new DateTime(2026, 6, 1, fromHour, 0, 0),
+            EndTime   = new DateTime(2026, 6, 1, toHour, 0, 0),
+        };
+
+    [Fact]
+    public async Task 日曆路徑_無停機_只消耗工作時段()
+    {
+        Assert.Equal(Monday0900.Date.AddHours(15), await RecalcWithDowntimes(), TimeSpan.FromSeconds(2));
+    }
+
+    [Fact]
+    public async Task 本機台的計劃停機_扣除後ETA延後()
+    {
+        var end = await RecalcWithDowntimes(Down(13, 14, machine: Machine));
+        Assert.Equal(Monday0900.Date.AddHours(16), end, TimeSpan.FromSeconds(2));
+    }
+
+    [Fact]
+    public async Task 工作中心級停機_套用到中心內所有機台()
+    {
+        var end = await RecalcWithDowntimes(Down(13, 14, wc: WcId));
+        Assert.Equal(Monday0900.Date.AddHours(16), end, TimeSpan.FromSeconds(2));
+    }
+
+    [Fact]
+    public async Task 不相關或停用或他廠的停機_不扣()
+    {
+        var end = await RecalcWithDowntimes(
+            Down(13, 14, machine: "OTHER"),
+            Down(13, 14, wc: "WC99"),
+            Down(13, 14, machine: Machine, active: false),
+            Down(13, 14, machine: Machine, plant: "P999"));
+        Assert.Equal(Monday0900.Date.AddHours(15), end, TimeSpan.FromSeconds(2));
+    }
+
+    [Fact]
+    public async Task 背景執行無使用者廠別_停機仍讀得到()
+    {
+        // 報工後的 ETA 重算在背景 scope 執行，CurrentPlantId 是空的；
+        // 若查詢沒解除廠別過濾，會永遠讀不到停機而靜默不扣
+        _context.CurrentPlantId = null;
+        var end = await RecalcWithDowntimes(Down(13, 14, machine: Machine));
+        Assert.Equal(Monday0900.Date.AddHours(16), end, TimeSpan.FromSeconds(2));
+    }
 }

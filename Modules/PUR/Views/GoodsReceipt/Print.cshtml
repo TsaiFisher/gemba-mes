@@ -67,6 +67,7 @@
                 <th>@Localizer["AmountInclTax"]</th>
                 <th>@Localizer["Warehouse"]</th>
                 <th>@Localizer["LotNo"]</th>
+                <th>@Localizer["SupplierLotNo"]</th>
                 <th>@Localizer["Remarks"]</th>
             </tr>
         </thead>
@@ -87,6 +88,7 @@
                     <td>@l.TotalAmount.ToString(CurrencyStepHelper.GetFormat(currencyDecimals, l.CurrencyCode))</td>
                     <td>@names.WarehouseWith(l.WhCode)</td>
                     <td>@l.LotNo</td>
+                    <td>@l.SupplierLotNo</td>
                     <td>@l.Remarks</td>
                 </tr>
             }

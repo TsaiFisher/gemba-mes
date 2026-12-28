@@ -50,7 +50,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             { "/StockAdjustment", "button[data-url$='/StockAdjustment/Create']", "#adjustForm",   "[data-action='addLine']", "E2E-EA" },
         };
 
-        [Theory]
+        [UiTheory]
         [MemberData(nameof(Screens))]
         public async Task 選品號後_單位只列可換算的單位_並依單據預設(string index, string newBtn, string form, string addLine, string expectedDefault)
         {
@@ -68,7 +68,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             Assert.Empty(errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 發退料單_選品號後只有庫存單位一個選項()
         {
             await SeedAsync();
@@ -79,7 +79,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             Assert.Empty(errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 發退料單_來源單據類型是下拉_委外類別才多出委外採購單_來源單號依類別重新載入()
         {
             var (page, errors) = await OpenAsync("/MaterialSlip", "button[data-url*='/MaterialSlip/Form?category']", "#materialSlipForm");

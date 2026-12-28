@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SmartFactory.MES.Modules.QA.Contracts;
+using SmartFactory.MES.Services.Ai;
 
 namespace SmartFactory.MES.Modules.QA.Services;
 
@@ -32,6 +33,9 @@ public class DocIndexBackgroundService : BackgroundService
     /// <summary>預設保留 90 天，與 <c>Reports:RetentionDays</c> 同一個量級。</summary>
     public const int DefaultTurnRetentionDays = 90;
 
+    /// <summary>推論計量的背景工作鍵（功能鍵為 <c>Job.DocIndex</c>）。型別名稱改了也不能跟著改——歷史紀錄靠它對照。</summary>
+    public const string UsageJobKey = "DocIndex";
+
     private readonly IServiceScopeFactory _scopes;
     private readonly IConfiguration _configuration;
     private readonly ILogger<DocIndexBackgroundService> _log;
@@ -56,6 +60,9 @@ public class DocIndexBackgroundService : BackgroundService
             return;
         }
 
+        // 推論計量的功能歸屬（B6 D3）：背景服務沒有 HTTP 情境，範圍內的嵌入都歸到「索引建置」名下，
+        // 同一次啟動重建共用一個關聯鍵。不開這個範圍，那些紀錄會落在「未歸屬」。
+        using var usageScope = InferenceUsageScope.BeginJob(UsageJobKey);
         try
         {
             using var scope = _scopes.CreateScope();

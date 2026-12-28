@@ -8,6 +8,7 @@ using SmartFactory.MES.Modules.INV.Controllers;
 using SmartFactory.MES.Modules.INV.Models;
 using SmartFactory.MES.Modules.INV.Services;
 using SmartFactory.MES.Modules.INV.ViewModels;
+using SmartFactory.MES.Modules._Shared;
 using SmartFactory.MES.Services;
 using Xunit;
 using SmartFactory.MES;
@@ -360,5 +361,73 @@ public class StockTransferControllerTests : TestBase
         var saved = _context.StockTransferLines.OrderBy(l => l.LineNo).ToList();
         Assert.Equal("WO-01-03", saved[0].LotNo);
         Assert.Null(saved[1].LotNo);
+    }
+
+    // ── 客供倉與其他倉庫之間不可調撥（2026-12-28 裁決）─────────────────────
+
+    private void SeedCustomerSuppliedWarehouse()
+    {
+        _context.Warehouses.Add(new Warehouse { WhCode = "WHCS", WhName = "客供倉", PlantId = PlantId, WarehouseType = WarehouseType.CustomerSupplied });
+        foreach (var code in new[] { "C-01", "C-02" })
+            _context.StorageLocations.Add(new StorageLocation { WhCode = "WHCS", LocationCode = code, LocationName = code });
+        _context.SaveChanges();
+    }
+
+    private Task<IActionResult> SaveOneLineAsync(StockTransferController ctrl, string from, string to)
+        => ctrl.Save(new StockTransferFormVm
+        {
+            TransferDate = new DateOnly(2026, 4, 19),
+            Lines = [new() { ProductCode = "MAT001", Qty = 5, UomCode = "PC", FromLocationCode = from, ToLocationCode = to }],
+        });
+
+    private void VerifyPosted(Times times) => _mockPosting.Verify(p => p.PostSamePlantTransferAsync(
+        It.IsAny<PostSamePlantTransferRequest>(), It.IsAny<CancellationToken>()), times);
+
+    [Theory]
+    [InlineData("C-01", "A-01")]
+    [InlineData("A-01", "C-01")]
+    public async Task Save_客供倉與其他倉庫互調_說明原因且不留單據(string from, string to)
+    {
+        SeedCustomerSuppliedWarehouse();
+        // 要簽核的單據存檔時不過帳：這時就要擋，不可以等到簽完才說不行
+        _mockApproval.Setup(a => a.GetApprovalConfig(It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(new DocumentApprovalConfig { ApprovalTemplateId = "T1" });
+        var ctrl = BuildController();
+
+        Assert.IsType<PartialViewResult>(await SaveOneLineAsync(ctrl, from, to));
+
+        Assert.Equal(PzText.Get("Inv_CustomerSuppliedTransferBlockedFmt", "MAT001", from, to),
+            Assert.Single(ctrl.ModelState[""]!.Errors).ErrorMessage);
+        Assert.Empty(await _context.StockTransfers.AsNoTracking().ToListAsync());
+        VerifyPosted(Times.Never());
+    }
+
+    [Theory]
+    [InlineData("C-01", "C-02")]
+    [InlineData("A-01", "B-01")]
+    public async Task Save_兩端都是客供倉或都不是_照常過帳(string from, string to)
+    {
+        SeedCustomerSuppliedWarehouse();
+
+        Assert.IsType<ContentResult>(await SaveOneLineAsync(BuildController(), from, to));
+
+        VerifyPosted(Times.Once());
+    }
+
+    /// <summary>存檔之後倉庫類型可能改過，規則上線前也可能有存好的草稿——過帳時要再查一次。</summary>
+    [Theory]
+    [InlineData("C-01", "B-01")]
+    [InlineData("A-01", "C-01")]
+    public async Task Confirm_客供倉與其他倉庫互調_擋下且單據維持草稿(string from, string to)
+    {
+        SeedCustomerSuppliedWarehouse();
+        var line = SeedDoc("WT2026041901", DocStatus.Draft, DocumentApprovalStatus.Approved).Lines.Single();
+        (line.FromLocationCode, line.ToLocationCode) = (from, to);
+        await _context.SaveChangesAsync();
+
+        Assert.IsType<BadRequestObjectResult>(await BuildController().Confirm("WT2026041901"));
+
+        Assert.Equal(DocStatus.Draft, (await _context.StockTransfers.AsNoTracking().SingleAsync()).Status);
+        VerifyPosted(Times.Never());
     }
 }

@@ -30,7 +30,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         public StagingToCompletionFlowTests(UiTestFixture fixture) : base(fixture) { }
 
-        [Fact]
+        [UiFact]
         public async Task Staging_Setup_Start_Report_Complete_FullFlow()
         {
             await ResetFixtureAsync();

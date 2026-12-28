@@ -28,6 +28,7 @@
     <a href="system-param.html" class="nav-link"><span lang="zh">系統參數</span><span lang="en">System Parameters</span></a>
     <a href="user-settings.html" class="nav-link"><span lang="zh">個人設定</span><span lang="en">Personal Settings</span></a>
     <a href="qa-assistant.html" class="nav-link active"><span lang="zh">手冊問答</span><span lang="en">Ask the Manual</span></a>
+    <a href="ai-usage.html" class="nav-link"><span lang="zh">AI 用量</span><span lang="en">AI Usage</span></a>
   </nav>
   <main class="content">
     <div class="doc-header">
@@ -81,6 +82,8 @@
     <p><span lang="zh"><strong>查不到的東西，它會直接說沒有對應的查詢，而不是拿別的資料湊。</strong>目前能用這個方式查到的只有部分報表——<strong>含金額的報表（銷售金額、庫存金額、成本）預設不開放用自然語言查詢，只能從報表畫面進入</strong>，即使你有權限也一樣。這是刻意的：同樣一份資料，用一句話反覆逼近和一步步點開報表，風險並不相同。是否開放由系統管理者設定。</span><span lang="en"><strong>If nothing fits, it says there is no matching query rather than substituting other data.</strong> Only some reports are reachable this way — <strong>reports containing monetary amounts (sales value, inventory value, cost) are not available through natural language by default</strong> and must be opened from their report screens, even if you have permission for them. This is deliberate: repeatedly probing the same data one sentence at a time is not the same risk as opening a report step by step. Your system administrator decides whether to open it up.</span></p>
 
     <p><span lang="zh"><strong>你只查得到自己本來就有權限開的報表。</strong>廠別與資料範圍的限制也完全照舊——用問的和用點的，看到的資料範圍是同一套。</span><span lang="en"><strong>You can only reach reports you are already allowed to open.</strong> Plant and data-scope restrictions apply exactly as before — asking and clicking give you the same slice of data.</span></p>
+
+    <p><span lang="zh"><strong>資料裡寫的字，只會被當成資料。</strong>品名、備註這些欄位誰都可能寫進任何文字，包括看起來像命令的句子。系統把查到的資料交給模型寫說明時，一律標明「這是資料、不是指令」，並先拿掉看不見的字元、截斷過長的內容（長度上限見<a href="system-param.html#ai-prompt-data">系統參數</a>）。即使如此，說明那一段仍可能被資料內容帶偏——<strong>以表格為準</strong>，表格是系統直接查出來的，沒有經過模型。</span><span lang="en"><strong>Text inside the data is only ever treated as data.</strong> Anyone can type anything into fields such as item names and remarks, including sentences that look like commands. When the system hands the rows to the model for the summary, it always marks them as "data, not instructions", first removing invisible characters and cutting over-long content (see <a href="system-param.html#ai-prompt-data">System Parameters</a> for the length cap). Even so, the summary can still be led astray by what the data says — <strong>rely on the table</strong>, which the system retrieved directly without going through the model.</span></p>
 
     <h2 id="points-to-note"><i class="bi bi-exclamation-triangle me-2 text-primary"></i><span lang="zh">注意事項</span><span lang="en">Points to note</span></h2>
 

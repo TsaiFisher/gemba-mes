@@ -6,6 +6,9 @@
     var qaEnabled = Configuration.GetValue<bool>("Features:QaAssistant:Enabled");
     var qaDays = Configuration.GetValue<int?>("Features:QaAssistant:TurnRetentionDays") ?? 90;
     var telemetryDays = Configuration.GetValue<int?>("Telemetry:RetentionDays") is > 0 and var td ? td : 30;
+    // B6 推論用量：天數與年數取排程實際採用的值（含 7–365 天的界限），不另寫一份解析規則
+    var aiUsageDays = SmartFactory.MES.Modules.RPT.Services.Jobs.InferenceUsageRollupJobService.ResolveDetailRetentionDays(Configuration);
+    var aiUsageYears = SmartFactory.MES.Modules.RPT.Services.Jobs.InferenceUsageRollupJobService.ResolveDailyRetentionYears(Configuration);
     var alertWebhook = !string.IsNullOrWhiteSpace(Configuration["Security:AlertWebhookUrl"]);
     var org = Model.Organization ?? "your organization";
 }
@@ -47,6 +50,20 @@
         Questions are processed by the language model service configured by the operator, which by default runs on the same server as this system;
         they are not sent to external AI services.
     </p>
+
+    <h2 class="h5 mt-4">AI feature usage records</h2>
+    <p>
+        To plan the capacity of the AI inference server and to investigate problems such as "it keeps saying busy", each time an AI feature sends a request
+        to the inference service the system records your user ID, the feature used, the time, how long the request waited and took to process,
+        the number of tokens processed, and the outcome (for example completed, busy or timed out). <strong>The text of questions and answers is not recorded.</strong>
+        These records are deleted automatically after @aiUsageDays days; before deletion they are summarized into daily statistics that do not identify users,
+        which are kept for @aiUsageYears years.
+    </p>
+    <p>
+        The usage page and its export show totals only and never rank people. Only a system administrator can look up the records of one specified user
+        (to handle an individual case such as "it keeps saying busy for me"), and every such lookup is written to the audit log with who looked, whose records and which period.
+        Neither you nor your supervisor has a personal usage page.
+    </p>
 }
 
 <h2 class="h5 mt-4">Automatic deletion</h2>
@@ -60,5 +77,6 @@
     @if (qaEnabled)
     {
         <li>Data query assistant records: @qaDays days</li>
+        <li>AI feature usage records: @aiUsageDays days (daily statistics without user identity: @aiUsageYears years)</li>
     }
 </ul>

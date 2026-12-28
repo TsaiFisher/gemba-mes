@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <meta name="theme-color" content="#0d6efd">
+    <link rel="manifest" href="/mobile/manifest.json">
+    <link rel="apple-touch-icon" href="/mobile/icons/apple-touch-icon-180.png">
+    <title data-i18n="lottrace.page_title">批號追溯</title>
+    <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-icons/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/mobile/css/mobile.css">
+</head>
+<body class="bg-light">
+
+<!-- 批號追溯摘要（lot-traceability-a1.md F4 第二步、§10.9）：反向一層＋召回範圍的數字；明細到桌機看 -->
+<nav class="navbar navbar-dark bg-success mobile-navbar px-3">
+    <button type="button" data-action="historyBack" data-fallback="/mobile/inv/list.html"
+            class="btn btn-link text-white p-0 me-2" data-i18n-title="common.back_prev" title="返回">
+        <i class="bi bi-arrow-left fs-5"></i><span class="d-block lh-1 u-font-size-p65rem" data-i18n="common.back_prev">返回</span>
+    </button>
+    <span class="navbar-brand fw-bold mb-0 h1 flex-grow-1">
+        <i class="bi bi-diagram-3 me-2"></i><span data-i18n="lottrace.title">批號追溯</span>
+    </span>
+    <a href="/mobile/home.html" class="btn btn-outline-light btn-sm me-1" data-i18n-title="common.back" title="回首頁"><i class="bi bi-house-door"></i><span class="d-block lh-1 u-font-size-p65rem" data-i18n="nav.home">首頁</span></a>
+    <button class="btn btn-outline-light btn-sm me-1" data-action="toggleLang" data-lang-toggle title="Language">EN</button>
+    <button class="btn btn-outline-light btn-sm" data-action="logout" data-i18n-title="common.logout" title="登出">
+        <i class="bi bi-box-arrow-right"></i><span class="d-block lh-1 u-font-size-p65rem" data-i18n="common.logout">登出</span>
+    </button>
+</nav>
+
+<div class="container-fluid py-3 px-3">
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body py-3">
+            <label class="form-label small fw-semibold" for="codeInput" data-i18n="lottrace.label_code">箱號或批號（掃描或手動輸入）</label>
+            <div class="input-group mb-2">
+                <input type="text" id="codeInput" class="form-control btn-mobile font-monospace"
+                       placeholder="箱號 / 批號" data-i18n-placeholder="lottrace.ph_code" autocomplete="off" maxlength="50">
+                <button class="btn btn-outline-secondary" data-action="openScanner" data-i18n-title="common.scan" title="掃描">
+                    <i class="bi bi-upc-scan"></i><span class="ms-1" data-i18n="common.scan">掃描</span>
+                </button>
+                <button class="btn btn-success" data-action="queryTrace" data-i18n-title="common.search" title="搜尋">
+                    <i class="bi bi-search"></i><span class="ms-1" data-i18n="common.search">搜尋</span>
+                </button>
+            </div>
+            <div class="small text-muted" data-i18n="lottrace.hint">只顯示直接來源與召回範圍的筆數；完整的追溯樹與逐張單據請點下方按鈕到桌機查看。</div>
+        </div>
+    </div>
+
+    <!-- 同一個批號有好幾個品號：請使用者選一個 -->
+    <div class="card shadow-sm mb-3 u-display-none" id="candidateSection">
+        <div class="card-header bg-white py-2 small fw-semibold" data-i18n="lottrace.choose_product">這個批號有好幾個品號，請選一個</div>
+        <div class="list-group list-group-flush" id="candidateRows"></div>
+        <div class="card-footer bg-white small text-muted u-display-none" id="candidateMore" data-i18n="lottrace.more_candidates">只列前 20 個；請到桌機以品號＋批號查詢。</div>
+    </div>
+
+    <div class="u-display-none" id="resultSection">
+
+        <!-- 起點 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-body py-2 px-3">
+                <div class="fw-bold" id="startProduct">—</div>
+                <div class="small text-muted" id="startName">—</div>
+                <div class="small mt-1">
+                    <span class="badge bg-light text-dark border"><span data-i18n="lottrace.lot">批號</span> <span id="startLot">—</span></span>
+                    <span class="badge bg-light text-dark border u-display-none" id="startBoxBadge"><span data-i18n="lottrace.box">箱號</span> <span id="startBox"></span></span>
+                    <span class="badge bg-light text-secondary border u-display-none" id="startSupBadge"><span data-i18n="lottrace.supplier_lot">供應商批號</span> <span id="startSup"></span></span>
+                    <span class="text-muted ms-1" id="startPlant"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 反向一層：直接來源 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white py-2">
+                <span class="fw-semibold small"><i class="bi bi-arrow-up-left me-1"></i><span data-i18n="lottrace.sources">來源（反向一層）</span></span>
+            </div>
+            <div class="card-body py-2 px-3" id="sourceRows"></div>
+            <div class="card-footer bg-white small text-muted u-display-none" id="unknownNote"></div>
+        </div>
+
+        <!-- 召回範圍的數字 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white py-2">
+                <span class="fw-semibold small"><i class="bi bi-megaphone me-1"></i><span data-i18n="lottrace.recall">召回範圍（正向）</span></span>
+            </div>
+            <div class="card-body py-2 px-3">
+                <div class="row g-2 text-center">
+                    <div class="col-6"><div class="border rounded py-2"><div class="fs-4 fw-bold text-danger" id="rcCustomers">0</div><div class="small" data-i18n="lottrace.rc_customers">已出貨客戶</div><div class="u-font-size-p75rem text-muted" id="rcDocs"></div></div></div>
+                    <div class="col-6"><div class="border rounded py-2"><div class="fs-4 fw-bold text-success" id="rcInStock">0</div><div class="small" data-i18n="lottrace.rc_in_stock">仍在庫（儲位）</div><div class="u-font-size-p75rem text-muted" id="rcInStockLots"></div></div></div>
+                    <div class="col-4"><div class="border rounded py-2"><div class="fs-5 fw-bold text-primary" id="rcInProcess">0</div><div class="small" data-i18n="lottrace.rc_in_process">仍在製工單</div></div></div>
+                    <div class="col-4"><div class="border rounded py-2"><div class="fs-5 fw-bold text-secondary" id="rcDeparted">0</div><div class="small" data-i18n="lottrace.rc_departed">已離開</div></div></div>
+                    <div class="col-4"><div class="border rounded py-2"><div class="fs-5 fw-bold text-warning" id="rcOther">0</div><div class="small" data-i18n="lottrace.rc_other">另列待確認</div></div></div>
+                </div>
+                <div class="alert alert-warning py-2 small mt-2 mb-0 u-display-none" id="truncatedNote" data-i18n="lottrace.truncated">追溯到達深度上限，召回範圍可能不完整，請到桌機查看。</div>
+            </div>
+        </div>
+
+        <div class="d-grid gap-2 mb-3">
+            <a class="btn btn-outline-primary" id="desktopBackward" href="#"><i class="bi bi-display me-1"></i><span data-i18n="lottrace.open_backward">在桌機看完整來源</span></a>
+            <a class="btn btn-outline-danger" id="desktopForward" href="#"><i class="bi bi-display me-1"></i><span data-i18n="lottrace.open_forward">在桌機看召回範圍明細</span></a>
+        </div>
+    </div>
+
+</div>
+
+<!-- 掃描 Modal -->
+<div class="modal fade" id="scannerModal" tabindex="-1">
+    <div class="modal-dialog modal-fullscreen-sm-down">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title" data-i18n="lottrace.scan_title">掃描箱號或批號</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0"><div id="scanModalReader"></div></div>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="/mobile/js/telemetry.js"></script>
+<script src="/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/data-action.js"></script>
+<script src="/js/html-escape.js"></script>
+<script src="/mobile/js/nav.js"></script>
+<script src="/mobile/js/libs/html5-qrcode.min.js"></script>
+<script src="/mobile/js/i18n.js"></script>
+<script src="/mobile/js/i18n.modules.js"></script>
+<script src="/mobile/js/api.js"></script>
+<script src="/mobile/js/auth.js"></script>
+<script src="/mobile/js/scanner.js"></script>
+<script src="/mobile/inv/lot-trace.page.js"></script>
+</body>
+</html>

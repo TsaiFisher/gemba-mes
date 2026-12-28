@@ -53,8 +53,11 @@ namespace SmartFactory.MES.Modules.ACT.Services
             _journal = journal;
         }
 
-        public async Task<PeriodEndAdjustmentResult> PostAsync(
-            string periodId, string plantId, CancellationToken ct = default)
+        public Task<PeriodEndAdjustmentResult> PostAsync(string periodId, string plantId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => PostCoreAsync(periodId, plantId, ct), ct);
+
+        private async Task<PeriodEndAdjustmentResult> PostCoreAsync(
+            string periodId, string plantId, CancellationToken ct)
         {
             var period = await _periods.GetByIdAsync(periodId, plantId, ct)
                 ?? throw new InvalidOperationException(PzText.Get("Act_AccountingPeriodNotFoundFmt", plantId, periodId));

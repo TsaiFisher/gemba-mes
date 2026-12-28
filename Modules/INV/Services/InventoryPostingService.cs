@@ -65,23 +65,8 @@ namespace SmartFactory.MES.Modules.INV.Services
             // ③ 決定最終計價方式 (Fallback: Category > Global)
             var finalCostMethod = await ResolveCostMethodAsync(category.CostMethod);
 
-            // ③-b 客供進貨／退回只能落在客供倉。
-            //
-            // 守門放在過帳服務而不是單據畫面，因為這裡是所有路徑的收口
-            // （桌機、手機 PWA、倉儲 API 都走它），畫面層的驗證繞得過。
-            //
-            // **只擋這一個方向**：客供料進來時必須落在不計價的倉。反向不擋——
-            // 客供料本來就要能被領去生產（`IO`）、調撥、退回，那些都從客供倉出庫。
-            //
-            // 沒有這道守門時，客供料落在一般倉的後果是它取得了成本：
-            // 均價把客戶的料算進分母，自有料單價被壓低，並擴散到之後每一張出貨的 COGS
-            // ——而數量、傳票、稽核全部正常，只有毛利莫名偏高。
-            if (req.TypeCode is "CI" or "CR"
-                && !await _invSvc.IsCustomerSuppliedLocationAsync(req.LocationCode, ct))
-            {
-                throw new InvalidOperationException(
-                    PzText.Get("Inv_CustomerSuppliedWrongWarehouseFmt", req.TypeCode, req.LocationCode, req.DocNo));
-            }
+            // ③-b 客供進貨／退回只能落在客供倉（兩條過帳路徑共用）
+            await EnsureCustomerSuppliedWarehouseAsync(req.TypeCode, req.LocationCode, req.DocNo, ct);
 
             // ④ 出庫驗證：儲位可用量（嚴禁負庫存）
             if (direction == -1)
@@ -91,72 +76,12 @@ namespace SmartFactory.MES.Modules.INV.Services
                     throw new InvalidOperationException(PzText.Get("Inv_InsufficientAtLocationFmt", req.LocationCode, req.ProductCode, req.Qty, avail));
             }
 
-            // ⑤ 成本計算分支
-            if (direction == 1 && req.UnitPrice.HasValue && req.UnitPrice.Value < 0)
-                throw new InvalidOperationException(PzText.Get("Inv_NegativeInboundPriceFmt", req.ProductCode, req.UnitPrice.Value));
-
-            // 交易幣單價一律先換算成本位幣再進計價：庫存與成本層沒有幣別欄位，
-            // 混入外幣數字之後就再也分不出哪一筆是哪個幣別了。
-            var unitPriceLocal = req.UnitPrice.HasValue ? req.UnitPrice.Value * req.ExchangeRate : (decimal?)null;
-            // 借出退回以借出成本入庫，不採手填單價（見 ResolveLendReturnUnitCostAsync）
-            if (req.TypeCode == "LR" && direction == 1
-                && await ResolveLendReturnUnitCostAsync(req.PlantId, req.DocNo, req.ProductCode, ct) is { } lendCost)
-                unitPriceLocal = lendCost;
-            else if (req.TypeCode is "SR" or "RR" && direction == 1
-                && await ResolveReturnSourceUnitCostAsync(req.TypeCode, req.SourceDocId, req.SourceLineNo, ct) is { } srcCost)
-                unitPriceLocal = srcCost;
-
-            // 併入既有存貨價值（委外收貨的在外原料）；只影響存貨計價，分錄金額於下方扣回
-            // ——那筆錢本來就在存貨科目裡，再借一次會讓存貨憑空翻倍。
-            var carriedInUnit = req.CarriedInCost != 0m && req.Qty != 0m ? req.CarriedInCost / req.Qty : 0m;
-
-            decimal unitCost = 0;
-
-            // 客供料完全不計價：客戶的料沒有取得成本，兩種計價方式都跳過
-            // （不進移動平均的分母、不建 FIFO 成本層），`unitCost` 留 0。
-            //
-            // FIFO 那條特別需要這道前置：客供入庫本來就沒有單價可帶，
-            // 而沒帶單價的入庫會被下方的守門丟例外——於是「客供料＋FIFO 品號」
-            // 這個完全正常的組合根本過不了帳。
-            var isCustomerSupplied = await _invSvc.IsCustomerSuppliedLocationAsync(req.LocationCode, ct);
-            if (isCustomerSupplied)
-            {
-                var csInv = await _invSvc.GetOrCreateInventoryAsync(req.PlantId, req.ProductCode, req.LocationCode, req.LotNo, ct);
-                csInv.UnitCost = 0m;
-            }
-            else if (finalCostMethod == CostMethod.MovingAverage)
-            {
-                if (direction == 1 && unitPriceLocal.HasValue)
-                {
-                    unitCost = unitPriceLocal.Value + carriedInUnit;
-                    await _invSvc.UpdateMovingAverageCostAsync(req.PlantId, req.ProductCode, req.LocationCode, req.LotNo, req.Qty, unitCost, ct);
-                }
-                else
-                {
-                    var inv = await _invSvc.GetOrCreateInventoryAsync(req.PlantId, req.ProductCode, req.LocationCode, req.LotNo, ct);
-                    unitCost = inv.UnitCost;
-                }
-            }
-            else // FIFO
-            {
-                if (direction == 1 && unitPriceLocal.HasValue)
-                {
-                    unitCost = unitPriceLocal.Value + carriedInUnit;
-                    await _costSvc.AddLayerAsync(req.PlantId, req.ProductCode, req.LocationCode, req.LotNo, req.Qty, unitCost, req.DocNo, req.MovementDate, ct);
-                }
-                else if (direction == 1)
-                {
-                    // 入庫沒帶單價時**不可以**落到下面的 ConsumeLayersAsync：那會對一筆入庫去
-                    // 扣成本層，數量加回來、成本層被扣光，庫存明細帳與成本帳從此分家，
-                    // 而且每一張傳票都平衡、稽核只比數量，全站不會有任何人發現。
-                    throw new InvalidOperationException(
-                        PzText.Get("Inv_InboundPriceMissingFmt", req.DocNo, req.ProductCode));
-                }
-                else
-                {
-                    unitCost = await _costSvc.ConsumeLayersAsync(req.PlantId, req.ProductCode, req.LocationCode, req.LotNo, req.Qty, req.DocNo, req.MovementDate, ct);
-                }
-            }
+            // ⑤ 計價（兩條過帳路徑共用）
+            var unitCost = await ApplyCostingAsync(new CostingLine(
+                req.PlantId, req.DocNo, req.MovementDate, req.TypeCode, direction,
+                req.ProductCode, req.LocationCode, req.LotNo, req.Qty,
+                req.UnitPrice, req.ExchangeRate, req.CarriedInCost,
+                req.SourceDocId, req.SourceLineNo, IsWorkOrderMaterial: false), finalCostMethod, ct);
 
             // ⑥ 寫 StockMovement
             var totalCost = Math.Round(unitCost * req.Qty, 4, MidpointRounding.AwayFromZero);
@@ -181,6 +106,8 @@ namespace SmartFactory.MES.Modules.INV.Services
                 UnitCost = unitCost,
                 TotalCost = totalCost,
                 CreatedBy = req.CreatedBy,
+                WorkOrderId = TraceKey(req.WorkOrderId),
+                PartnerCode = TraceKey(req.PartnerCode),
             });
 
             // 自動日記帳：入庫 借存貨/貸 GR-IR；出庫 借損益科目/貸存貨
@@ -258,6 +185,9 @@ namespace SmartFactory.MES.Modules.INV.Services
                 if (lotTrackingRequired && string.IsNullOrWhiteSpace(line.LotNo))
                     throw new InvalidOperationException(PzText.Get("Inv_LotRequiredFmt", line.ProductCode));
 
+                // ①-b 客供進貨／退回只能落在客供倉（兩條過帳路徑共用）
+                await EnsureCustomerSuppliedWarehouseAsync(req.TypeCode, line.LocationCode, req.DocNo, ct);
+
                 // ② 出庫驗證
                 if (effectiveDirection == -1)
                 {
@@ -269,56 +199,11 @@ namespace SmartFactory.MES.Modules.INV.Services
                 // ③ 決定最終計價方式 (Fallback: Category > Global)
                 var finalCostMethod = await ResolveCostMethodAsync(category.CostMethod);
 
-                if (effectiveDirection == 1 && line.UnitPrice.HasValue && line.UnitPrice.Value < 0)
-                    throw new InvalidOperationException(PzText.Get("Inv_NegativeInboundPriceFmt", line.ProductCode, line.UnitPrice.Value));
-
-                // 同單筆路徑：交易幣單價先換算本位幣再計價
-                var unitPriceLocal = line.UnitPrice.HasValue ? line.UnitPrice.Value * line.ExchangeRate : (decimal?)null;
-                if (req.TypeCode == "LR" && effectiveDirection == 1
-                    && await ResolveLendReturnUnitCostAsync(req.PlantId, req.DocNo, line.ProductCode, ct) is { } lendCost)
-                    unitPriceLocal = lendCost;
-                else if (req.TypeCode is "SR" or "RR" && effectiveDirection == 1 && !req.IsWorkOrderMaterial
-                    && await ResolveReturnSourceUnitCostAsync(req.TypeCode, line.SourceDocId, line.SourceLineNo, ct) is { } srcCost)
-                    unitPriceLocal = srcCost;
-
-                // 併入既有存貨價值（委外收貨的在外原料；見 SimplifiedPostLine.CarriedInCost）。
-                // 只影響存貨計價，分錄金額於下方扣回——那筆錢本來就在存貨科目裡。
-                var carriedInUnit = line.CarriedInCost != 0m && line.Qty != 0m
-                    ? line.CarriedInCost / line.Qty
-                    : 0m;
-
-                decimal unitCost = 0;
-                if (finalCostMethod == CostMethod.MovingAverage)
-                {
-                    if (effectiveDirection == 1 && unitPriceLocal.HasValue)
-                    {
-                        unitCost = unitPriceLocal.Value + carriedInUnit;
-                        await _invSvc.UpdateMovingAverageCostAsync(req.PlantId, line.ProductCode, line.LocationCode, line.LotNo, line.Qty, unitCost, ct);
-                    }
-                    else
-                    {
-                        var inv = await _invSvc.GetOrCreateInventoryAsync(req.PlantId, line.ProductCode, line.LocationCode, line.LotNo, ct);
-                        unitCost = inv.UnitCost;
-                    }
-                }
-                else // FIFO
-                {
-                    if (effectiveDirection == 1 && unitPriceLocal.HasValue)
-                    {
-                        unitCost = unitPriceLocal.Value + carriedInUnit;
-                        await _costSvc.AddLayerAsync(req.PlantId, line.ProductCode, line.LocationCode, line.LotNo, line.Qty, unitCost, req.DocNo, req.MovementDate, ct);
-                    }
-                    else if (effectiveDirection == 1)
-                    {
-                        // 見上方單筆路徑的同一道守門：入庫沒帶單價時寧可擋下，也不能去扣成本層。
-                        throw new InvalidOperationException(
-                            PzText.Get("Inv_InboundPriceMissingFmt", req.DocNo, line.ProductCode));
-                    }
-                    else
-                    {
-                        unitCost = await _costSvc.ConsumeLayersAsync(req.PlantId, line.ProductCode, line.LocationCode, line.LotNo, line.Qty, req.DocNo, req.MovementDate, ct);
-                    }
-                }
+                var unitCost = await ApplyCostingAsync(new CostingLine(
+                    req.PlantId, req.DocNo, req.MovementDate, req.TypeCode, effectiveDirection,
+                    line.ProductCode, line.LocationCode, line.LotNo, line.Qty,
+                    line.UnitPrice, line.ExchangeRate, line.CarriedInCost,
+                    line.SourceDocId, line.SourceLineNo, req.IsWorkOrderMaterial), finalCostMethod, ct);
 
                 if (!req.IsWorkOrderMaterial)
                     journalLines.AddRange(req.TypeCode == "BR" && effectiveDirection == -1
@@ -354,6 +239,9 @@ namespace SmartFactory.MES.Modules.INV.Services
                     UnitCost = unitCost,
                     TotalCost = unitCost * line.Qty,
                     CreatedBy = req.CreatedBy,
+                    // 行上有值以行為準，否則沿用表頭（lot-traceability-a1.md D2）
+                    WorkOrderId = TraceKey(line.WorkOrderId) ?? TraceKey(req.WorkOrderId),
+                    PartnerCode = TraceKey(line.PartnerCode) ?? TraceKey(req.PartnerCode),
                 });
 
                 // ④ 更新 Inventory
@@ -376,6 +264,109 @@ namespace SmartFactory.MES.Modules.INV.Services
 
             req.SetDocPosted();
         }
+
+        /// <summary>
+        /// 客供進貨／退回（CI／CR）只能落在客供倉。
+        ///
+        /// <para>守門放在過帳服務而不是單據畫面，因為這裡是所有路徑的收口
+        /// （桌機、手機 PWA、倉儲 API 都走它），畫面層的驗證繞得過。</para>
+        ///
+        /// <para>**只擋這一個方向**：客供料進來時必須落在不計價的倉。反向不擋——
+        /// 客供料本來就要能被領去生產（`IO`）、備到備料區、退回，那些都從客供倉出庫。
+        /// 客供倉與其他倉庫之間的調撥單另外擋在 <see cref="CustomerSuppliedTransferRule"/>。</para>
+        ///
+        /// <para>沒有這道守門時，客供料落在一般倉的後果是它取得了成本：
+        /// 均價把客戶的料算進分母，自有料單價被壓低，並擴散到之後每一張出貨的 COGS
+        /// ——而數量、傳票、稽核全部正常，只有毛利莫名偏高。</para>
+        /// </summary>
+        private async Task EnsureCustomerSuppliedWarehouseAsync(
+            string typeCode, string locationCode, string docNo, CancellationToken ct)
+        {
+            if (typeCode is "CI" or "CR" && !await _invSvc.IsCustomerSuppliedLocationAsync(locationCode, ct))
+                throw new InvalidOperationException(
+                    PzText.Get("Inv_CustomerSuppliedWrongWarehouseFmt", typeCode, locationCode, docNo));
+        }
+
+        /// <summary>一行異動的計價輸入。數量是庫存單位，單價是交易幣（尚未乘匯率）。</summary>
+        private sealed record CostingLine(
+            string PlantId, string DocNo, DateOnly MovementDate, string TypeCode, int Direction,
+            string ProductCode, string LocationCode, string LotNo, decimal Qty,
+            decimal? UnitPrice, decimal ExchangeRate, decimal CarriedInCost,
+            string? SourceDocId, int? SourceLineNo, bool IsWorkOrderMaterial);
+
+        /// <summary>
+        /// 決定一行異動的單位成本（本幣），同時更新移動平均或 FIFO 成本層。
+        ///
+        /// <para>逐行過帳與簡化模式都走這裡，**新的計價規則只加在這一處**。兩條路徑原本各有一份
+        /// 幾乎逐行相同的計價段，2026-09-22 的客供倉判斷只加進逐行那份：簡化模式的客供料因此
+        /// 照單價取得成本、FIFO 品過不了帳、落在一般倉也沒有人擋（2026-12-26 檢測 F2）。</para>
+        /// </summary>
+        private async Task<decimal> ApplyCostingAsync(CostingLine line, CostMethod costMethod, CancellationToken ct)
+        {
+            if (line.Direction == 1 && line.UnitPrice is < 0m)
+                throw new InvalidOperationException(PzText.Get("Inv_NegativeInboundPriceFmt", line.ProductCode, line.UnitPrice.Value));
+
+            // 客供料完全不計價：客戶的料沒有取得成本，兩種計價方式都跳過
+            // （不進移動平均的分母、不建也不扣 FIFO 成本層），單位成本是 0。
+            //
+            // FIFO 特別需要這道前置：客供入庫本來就沒有單價可帶，而沒帶單價的入庫會被下方的守門擋下；
+            // 出庫時也沒有成本層可以扣——「客供料＋FIFO 品號」這個完全正常的組合根本過不了帳。
+            if (await _invSvc.IsCustomerSuppliedLocationAsync(line.LocationCode, ct))
+            {
+                var csInv = await _invSvc.GetOrCreateInventoryAsync(line.PlantId, line.ProductCode, line.LocationCode, line.LotNo, ct);
+                csInv.UnitCost = 0m;
+                return 0m;
+            }
+
+            // 交易幣單價一律先換算成本位幣再進計價：庫存與成本層沒有幣別欄位，
+            // 混入外幣數字之後就再也分不出哪一筆是哪個幣別了。
+            var unitPriceLocal = line.UnitPrice.HasValue ? line.UnitPrice.Value * line.ExchangeRate : (decimal?)null;
+            // 借出退回以借出成本入庫，不採手填單價（見 ResolveLendReturnUnitCostAsync）
+            if (line.TypeCode == "LR" && line.Direction == 1
+                && await ResolveLendReturnUnitCostAsync(line.PlantId, line.DocNo, line.ProductCode, ct) is { } lendCost)
+                unitPriceLocal = lendCost;
+            // 工單的重工退料由製造模組以工單層級成本帶入，不在這裡覆蓋
+            else if (line.TypeCode is "SR" or "RR" && line.Direction == 1 && !line.IsWorkOrderMaterial
+                && await ResolveReturnSourceUnitCostAsync(line.TypeCode, line.SourceDocId, line.SourceLineNo, ct) is { } srcCost)
+                unitPriceLocal = srcCost;
+
+            // 併入既有存貨價值（委外收貨的在外原料；見 SimplifiedPostLine.CarriedInCost）；只影響存貨計價，
+            // 分錄金額由呼叫端扣回——那筆錢本來就在存貨科目裡，再借一次會讓存貨憑空翻倍。
+            var carriedInUnit = line.CarriedInCost != 0m && line.Qty != 0m ? line.CarriedInCost / line.Qty : 0m;
+
+            if (costMethod == CostMethod.MovingAverage)
+            {
+                if (line.Direction == 1 && unitPriceLocal.HasValue)
+                {
+                    var inCost = unitPriceLocal.Value + carriedInUnit;
+                    await _invSvc.UpdateMovingAverageCostAsync(line.PlantId, line.ProductCode, line.LocationCode, line.LotNo, line.Qty, inCost, ct);
+                    return inCost;
+                }
+                return (await _invSvc.GetOrCreateInventoryAsync(line.PlantId, line.ProductCode, line.LocationCode, line.LotNo, ct)).UnitCost;
+            }
+
+            // FIFO
+            if (line.Direction == 1 && unitPriceLocal.HasValue)
+            {
+                var inCost = unitPriceLocal.Value + carriedInUnit;
+                await _costSvc.AddLayerAsync(line.PlantId, line.ProductCode, line.LocationCode, line.LotNo, line.Qty, inCost, line.DocNo, line.MovementDate, ct);
+                return inCost;
+            }
+            // 入庫沒帶單價時**不可以**落到下面的 ConsumeLayersAsync：那會對一筆入庫去
+            // 扣成本層，數量加回來、成本層被扣光，庫存明細帳與成本帳從此分家，
+            // 而且每一張傳票都平衡、稽核只比數量，全站不會有任何人發現。
+            if (line.Direction == 1)
+                throw new InvalidOperationException(PzText.Get("Inv_InboundPriceMissingFmt", line.DocNo, line.ProductCode));
+
+            return await _costSvc.ConsumeLayersAsync(line.PlantId, line.ProductCode, line.LocationCode, line.LotNo, line.Qty, line.DocNo, line.MovementDate, ct);
+        }
+
+        /// <summary>
+        /// 追溯鍵正規化：空白一律寫成 null。部分呼叫端會傳空字串（例如沒有來源的發料單），
+        /// 若照存，「沒填」與「填了空字串」分不出來，部分索引與漏填守門都以 IS NULL 判斷。
+        /// </summary>
+        internal static string? TraceKey(string? value)
+            => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
         public Task VoidDocAsync(VoidDocRequest req, CancellationToken ct = default)
             => AmbientTransaction.RunAsync(_context, () => VoidDocCoreAsync(req, ct), ct);
@@ -443,6 +434,10 @@ namespace SmartFactory.MES.Modules.INV.Services
                     TotalCost = sm.UnitCost * sm.StockQty * -1,
                     CreatedBy = req.CreatedBy,
                     Remark = $"作廢沖銷：{req.Reason}",
+                    // 沖回必須帶原異動的追溯鍵，否則追溯的淨量會少扣這筆沖回、而且不會報錯
+                    //（lot-traceability-a1.md D2）。舊異動沒有鍵，沖回也就沒有，兩邊一致。
+                    WorkOrderId = sm.WorkOrderId,
+                    PartnerCode = sm.PartnerCode,
                 });
 
                 // 成本也要沖，不能只沖數量。
@@ -483,6 +478,23 @@ namespace SmartFactory.MES.Modules.INV.Services
         /// </summary>
         private async Task ReverseCostAsync(StockMovement sm, int reverseDirection, CancellationToken ct)
         {
+            // 客供倉不計價，過帳時沒有動過均價與成本層，作廢也就沒有成本要沖。
+            // 少了這一道，FIFO 品的客供進貨作廢不了——找不到那張單建的層，會回「已被後續出庫扣用」，
+            // 理由與事實無關；而作廢客供出庫會替客戶的料憑空建一層。
+            if (await _invSvc.IsCustomerSuppliedLocationAsync(sm.LocationCode, ct))
+            {
+                // 2026-12-28 以前，簡化模式會替帶單價的客供進貨建層（檢測 F2）。
+                // 作廢那張單就是使用者清掉它的唯一途徑，所以連同剩餘的層一起歸零。
+                if (reverseDirection == -1)
+                    foreach (var layer in await _context.InventoryCostLayers
+                                 .Where(l => l.PlantId == sm.PlantId && l.ProductCode == sm.ProductCode
+                                          && l.LocationCode == sm.LocationCode && l.LotNo == sm.LotNo
+                                          && l.SourceDocNo == sm.DocNo && l.QtyRemaining > 0m)
+                                 .ToListAsync(ct))
+                        layer.QtyRemaining = 0m;
+                return;
+            }
+
             var product = await _context.Products.AsNoTracking().Include(p => p.Category)
                 .FirstOrDefaultAsync(p => p.ProductCode == sm.ProductCode, ct);
             var method = await ResolveCostMethodAsync(product?.Category?.CostMethod ?? CostMethod.SystemDefault);
@@ -921,6 +933,9 @@ namespace SmartFactory.MES.Modules.INV.Services
             }
         }
 
+        // 調撥（同廠 WP／WI、跨廠 XP／XI）刻意不寫追溯鍵（lot-traceability-a1.md D2／D4）：
+        // 調撥不是轉換也不是交接；批號的去向由同一組 DocNo＋DocLineNo 的撥出／撥入配對推得，
+        // 換批號（ToLotNo）與跨廠也是靠這個配對。作廢沖回走 VoidByMovementsAsync，原異動沒有鍵、沖回也就沒有。
         public async Task PostSamePlantTransferAsync(PostSamePlantTransferRequest req, CancellationToken ct = default)
         {
             if (_periodSvc != null)
@@ -968,7 +983,9 @@ namespace SmartFactory.MES.Modules.INV.Services
                 // 全廠總量看起來還是平的（所以 FIFO_LAYER_QTY_MISMATCH 不會叫），
                 // 但下一次從新儲位出庫會直接撞「FIFO 成本層不足以扣除」，
                 // 而在手量從頭到尾都正確——現場只會看到一個莫名其妙的錯誤訊息。
-                if (costMethod != CostMethod.MovingAverage)
+                // 目的儲位是客供倉時不補：客供倉不計價、沒有成本層。
+                if (costMethod != CostMethod.MovingAverage
+                    && !await _invSvc.IsCustomerSuppliedLocationAsync(line.ToLocationCode, ct))
                     await _costSvc.AddLayerAsync(req.PlantId, line.ProductCode, line.ToLocationCode, toLot,
                         line.StockQty, unitCost, req.DocNo, req.MovementDate, ct);
 
@@ -1074,19 +1091,24 @@ namespace SmartFactory.MES.Modules.INV.Services
                 // **必須在 UpdateQtyAsync 之前**：移動均價是以「尚未加上本次入庫量」
                 // 的在手量重算的（見 UpdateMovingAverageCostAsync），順序顛倒會把本次
                 // 入庫量算進舊庫存裡，均價整個算錯。
-                if (unitCost > 0m)
+                var product = await _context.Products.AsNoTracking().Include(p => p.Category)
+                    .FirstOrDefaultAsync(p => p.ProductCode == line.ProductCode, ct);
+                var method = await ResolveCostMethodAsync(
+                    product?.Category?.CostMethod ?? CostMethod.SystemDefault);
+                if (method == CostMethod.MovingAverage)
                 {
-                    var product = await _context.Products.AsNoTracking().Include(p => p.Category)
-                        .FirstOrDefaultAsync(p => p.ProductCode == line.ProductCode, ct);
-                    var method = await ResolveCostMethodAsync(
-                        product?.Category?.CostMethod ?? CostMethod.SystemDefault);
-                    if (method == CostMethod.MovingAverage)
+                    // 撥出端沒有成本就不重算：拿 0 去加權只會壓低目的廠的均價
+                    if (unitCost > 0m)
                         await _invSvc.UpdateMovingAverageCostAsync(
                             req.ToPlantId, line.ProductCode, line.ToLocationCode, lot, line.StockQty, unitCost, ct);
-                    else
-                        await _costSvc.AddLayerAsync(
-                            req.ToPlantId, line.ProductCode, line.ToLocationCode, lot, line.StockQty, unitCost, req.DocNo,
-                            req.MovementDate, ct);
+                }
+                // 成本層同時記著數量，單價是 0 也要建（與同廠調撥相同）：少了這一層，在手有量、層沒有，
+                // 下一次從這個儲位出庫就過不了帳。目的儲位是客供倉時不建：客供倉不計價、沒有成本層。
+                else if (!await _invSvc.IsCustomerSuppliedLocationAsync(line.ToLocationCode, ct))
+                {
+                    await _costSvc.AddLayerAsync(
+                        req.ToPlantId, line.ProductCode, line.ToLocationCode, lot, line.StockQty, unitCost, req.DocNo,
+                        req.MovementDate, ct);
                 }
 
                 await _invSvc.UpdateQtyAsync(req.ToPlantId, line.ProductCode, line.ToLocationCode, lot, line.StockQty, ct);
@@ -1167,6 +1189,9 @@ namespace SmartFactory.MES.Modules.INV.Services
                     m.PlantId, m.ProductCode, m.LocationCode, m.LotNo,
                     m.TypeCode, m.TypeCategory, m.DocNo, m.DocLineNo,
                     m.UomCode, m.StockUomCode,
+                    // 追溯鍵也進分組：同一行若混有「起始前沒有鍵的舊異動」與「之後帶鍵的重新過帳」，
+                    // 必須各自沖回、各自帶回自己的鍵，否則淨額會被算到錯的工單或往來對象上。
+                    m.WorkOrderId, m.PartnerCode,
                 })
                 .Select(g => new
                 {
@@ -1206,6 +1231,8 @@ namespace SmartFactory.MES.Modules.INV.Services
                     UnitCost = unitCost, TotalCost = unitCost * qty * -1,
                     CreatedBy = req.CreatedBy,
                     Remark = req.Reason != null ? $"作廢沖銷：{req.Reason}" : "作廢沖銷",
+                    WorkOrderId = grp.Key.WorkOrderId,
+                    PartnerCode = grp.Key.PartnerCode,
                 };
                 _context.StockMovements.Add(reversal);
 
@@ -1264,6 +1291,9 @@ namespace SmartFactory.MES.Modules.INV.Services
             var product = await _context.Products.AsNoTracking().Include(p => p.Category)
                 .FirstOrDefaultAsync(p => p.ProductCode == productCode, ct);
             var method = await ResolveCostMethodAsync(product?.Category?.CostMethod ?? CostMethod.SystemDefault);
+
+            // 從客供倉撥出：不計價、也沒有成本層可以扣（與 ApplyCostingAsync 同一條判斷）
+            if (await _invSvc.IsCustomerSuppliedLocationAsync(locationCode, ct)) return (0m, method);
 
             if (method == CostMethod.MovingAverage)
             {

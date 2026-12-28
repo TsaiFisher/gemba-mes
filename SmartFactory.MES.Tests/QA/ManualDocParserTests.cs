@@ -121,7 +121,7 @@ namespace SmartFactory.MES.Tests.QA
                 """);
 
             // §10.2-1：多數頁面本來就該是一塊。切開會讓「點查詢按鈕」失去所屬畫面的上下文。
-            Assert.Single(chunks.Where(c => c.Lang == "zh"));
+            Assert.Single(chunks, c => c.Lang == "zh");
 
             // 併塊時各段標題仍要保留——專有名詞多半在標題裡。
             Assert.Contains("查詢", Zh(chunks));

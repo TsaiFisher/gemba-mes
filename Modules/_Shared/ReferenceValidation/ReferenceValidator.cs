@@ -1,11 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata;
 using SmartFactory.MES.Data;
 using SmartFactory.MES.Models;
 using SmartFactory.MES.Modules.ACT.Models;
 using SmartFactory.MES.Modules.BAS.Models;
 using SmartFactory.MES.Modules.FIN.Models;
+using SmartFactory.MES.Modules.INV.Models;
 using SmartFactory.MES.Modules.MFG.Models;
+using SmartFactory.MES.Modules.ORD.Models;
+using SmartFactory.MES.Modules.PUR.Models;
 using SmartFactory.MES.Modules.QCR.Models;
 
 namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
@@ -20,6 +24,22 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
         Organization,
         /// <summary>機台，或未登錄線別的生產線工作中心（排程把整條線當單一資源，MachineCode 存工作中心代碼）。</summary>
         MachineOrLine,
+
+        // ── 單據（引用來源單）：只驗存在與本廠，沒有「停用」 ──
+        PurchaseRequest, PurchaseOrder, GoodsReceipt, OutsourcePurchaseOrder,
+        SalesOrder, GoodsShipment,
+        /// <summary>需求單號：銷售訂單或內部訂單（MRP 需求明細兩種共用一欄）。</summary>
+        SalesOrInternalOrder,
+        MrpRun, ProductionBatch, WorkOrder, Dispatch, ProductionReport, InspectionOrder, NonConformanceReport,
+        /// <summary>進貨單或委外收貨單（待檢清單兩種並列，不合格單的「進貨單」來源兩種都可能填）。</summary>
+        AnyReceipt,
+        APInvoice, ARInvoice, ApprovalTemplate,
+        LoanDoc, SampleDoc, ReworkMaterialDoc, OutsourceMaterialDoc, ScrapDoc, StockAdjustment, StockTransfer,
+        /// <summary>單據種類寫在同一筆資料的另一欄（<see cref="ReferenceRule.TypeProperty"/>，例如 SourceDocType）。
+        /// 對照見 <see cref="ReferenceValidator.SourceDocumentTypes"/>；不在對照內的種類沒有程式會去查那張單，不檢查。</summary>
+        SourceDocument,
+        /// <summary>庫存單據的來源單：種類由單頭異動類別所設定的「來源類別」決定（與過帳時沖銷來源量同一套判斷）。</summary>
+        InventorySource,
     }
 
     /// <summary>
@@ -28,11 +48,13 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
     /// <para><paramref name="Category"/>：代碼維護（CodeEntry）的類別。
     /// <paramref name="WarehouseProperty"/>：儲位所屬倉庫取自同一筆資料的哪個欄位（儲位主鍵是倉庫＋儲位）。
     /// <paramref name="CheckActive"/>：false＝只驗存在與廠別，不驗啟用（系統也會寫入、且不該因主檔停用而失敗者，例如月結）。
-    /// <paramref name="CheckPlant"/>：false＝不比本廠（跨廠調撥的目的倉庫屬於目的廠）。</para>
+    /// <paramref name="CheckPlant"/>：false＝不比本廠（跨廠調撥的目的倉庫屬於目的廠）。
+    /// <paramref name="TypeProperty"/>：<see cref="ReferenceMaster.SourceDocument"/> 的單據種類取自同一筆資料的哪個欄位。</para>
     /// </summary>
     public readonly record struct ReferenceRule(
         Type Entity, string Property, ReferenceMaster Master,
-        string? Category = null, string? WarehouseProperty = null, bool CheckActive = true, bool CheckPlant = true);
+        string? Category = null, string? WarehouseProperty = null, bool CheckActive = true, bool CheckPlant = true,
+        string? TypeProperty = null);
 
     /// <summary>
     /// 刻意不檢查的參照欄位與理由（守門測試 R41 要求每個參照欄位非規則即豁免）。
@@ -77,6 +99,11 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
     /// <para><b>廠別</b>：實體本身有 PlantId 就比它；明細列（本身不分廠）比 DbContext 的 CurrentPlantId；
     /// 兩者皆空（背景作業）時略過廠別、只驗存在與可用。</para>
     ///
+    /// <para><b>引用來源單</b>（採購單引用請購單、出貨單引用訂單…）用同一套規則：單據要存在、要屬本廠。
+    /// 來源單號由請求帶入，而存檔時會直接改寫來源單的已收、已出數量，明細表又沒有廠別欄位、全域過濾對它不生效——
+    /// 沒有這道檢查，甲廠的人填乙廠的單號就能改到乙廠的單。明細列比單頭的廠別。
+    /// 存檔前就會用到來源單數量的地方（超量訊息、中途存檔），另外先呼叫 <see cref="EnsureDocumentsAsync"/>。</para>
+    ///
     /// <para>空值不在此檢查——必填與否是另一件事，由各自的驗證處理。</para>
     /// </summary>
     public static class ReferenceValidator
@@ -93,23 +120,46 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
         public static async Task<IReadOnlyList<ReferenceViolation>> ValidateAsync(ApplicationDbContext db, CancellationToken ct = default)
         {
             var requests = new List<Request>();
-            foreach (var entry in db.ChangeTracker.Entries())
+            var entries = db.ChangeTracker.Entries().ToList();
+            Dictionary<string, ReferenceMaster>? inventorySources = null;
+            foreach (var entry in entries)
             {
                 if (entry.State is not (EntityState.Added or EntityState.Modified)) continue;
                 var rules = ReferenceRules.For(entry.Metadata.ClrType);
                 if (rules.Count == 0) continue;
 
                 var plant = (entry.Entity as IPlantEntity)?.PlantId is { Length: > 0 } p ? p : db.CurrentPlantId;
-                foreach (var rule in rules)
+                foreach (var declared in rules)
                 {
+                    var rule = declared;
                     var value = Current(entry, rule.Property);
                     if (string.IsNullOrWhiteSpace(value)) continue;
 
                     var wh = rule.WarehouseProperty == null ? null : Current(entry, rule.WarehouseProperty);
                     if (entry.State == EntityState.Modified
                         && !Changed(entry, rule.Property)
-                        && (rule.WarehouseProperty == null || !Changed(entry, rule.WarehouseProperty)))
+                        && (rule.WarehouseProperty == null || !Changed(entry, rule.WarehouseProperty))
+                        && (rule.TypeProperty == null || !Changed(entry, rule.TypeProperty)))
                         continue;
+
+                    var rulePlant = plant;
+                    if (IsDocument(rule.Master))
+                    {
+                        var header = entry.Entity is IPlantEntity ? null : HeaderOf(entries, entry, rule.Property);
+                        if ((header?.Entity as IPlantEntity)?.PlantId is { Length: > 0 } hp) rulePlant = hp;
+
+                        if (rule.Master == ReferenceMaster.SourceDocument)
+                        {
+                            if (!SourceDocumentTypes.TryGetValue(Current(entry, rule.TypeProperty!) ?? "", out var type)) continue;
+                            rule = rule with { Master = type };
+                        }
+                        else if (rule.Master == ReferenceMaster.InventorySource)
+                        {
+                            inventorySources ??= await InventorySourcesAsync(db, ct);
+                            if (header == null || !inventorySources.TryGetValue(Current(header, TypeCodeProperty) ?? "", out var type)) continue;
+                            rule = rule with { Master = type };
+                        }
+                    }
 
                     var key = rule.Master switch
                     {
@@ -118,7 +168,7 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
                         _ => value,
                     };
                     var display = rule.Master == ReferenceMaster.StorageLocation ? $"{wh}/{value}" : value;
-                    requests.Add(new Request(rule, entry.Metadata.ClrType.Name, key, display, plant));
+                    requests.Add(new Request(rule, entry.Metadata.ClrType.Name, key, display, rulePlant));
                 }
             }
             if (requests.Count == 0) return Array.Empty<ReferenceViolation>();
@@ -127,15 +177,40 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
         }
 
         /// <summary>
+        /// 存檔前先核對來源單（判定與存檔檢查相同，不通過丟 <see cref="ReferenceValidationException"/>）。
+        /// 用在「還沒存檔就會用到來源單內容」的地方：超量訊息會寫出來源單的數量，在途預留轉換會中途存檔——
+        /// 等到存檔才擋，別廠的數量已經給人看到，或已經有一半寫進去。
+        /// </summary>
+        public static async Task EnsureDocumentsAsync(
+            ApplicationDbContext db, ReferenceMaster document, IEnumerable<string?> ids, CancellationToken ct = default)
+        {
+            var rule = new ReferenceRule(typeof(object), "", document);
+            var requests = ids.Where(i => !string.IsNullOrWhiteSpace(i)).Distinct()
+                .Select(i => new Request(rule, document.ToString(), i!, i!, db.CurrentPlantId)).ToList();
+            if (requests.Count == 0) return;
+            var violations = await CheckAsync(db, requests, includeAddedInThisSave: true, ct);
+            if (violations.Count > 0) throw new ReferenceValidationException(violations.Select(x => x.Violation).ToList());
+        }
+
+        /// <summary>同 <see cref="EnsureDocumentsAsync"/>，單據種類由庫存異動類別的來源類別（TypeCategory）決定；沒有對應種類時不檢查。</summary>
+        public static Task EnsureInventorySourceAsync(
+            ApplicationDbContext db, string? sourceTypeCategory, string? id, CancellationToken ct = default)
+            => InventorySourceDocuments.TryGetValue(sourceTypeCategory ?? "", out var document)
+                ? EnsureDocumentsAsync(db, document, [id], ct)
+                : Task.CompletedTask;
+
+        /// <summary>
         /// 既有資料盤點（上線前／啟用前用）：把每條規則套到資料庫裡**現有的每一列**，回報哪些值
         /// 現在修改那筆資料時會被擋下。與存檔檢查共用同一套主檔查詢與判定，結果不會兩套標準。
         /// <para>唯讀：只查詢，不改任何資料。<see cref="ReferenceProblem.Inactive"/> 在舊單據上屬正常
         /// （主檔後來停用了，只驗變更值所以不影響修改其他欄位），要處理的是 NotFound 與 OtherPlant。</para>
-        /// <para>本身沒有 PlantId 的明細列無從得知所屬廠別，只驗存在與可用（存檔時則比當下廠別）。</para>
+        /// <para>本身沒有 PlantId 的明細列無從得知所屬廠別，只驗存在與可用（存檔時則比當下廠別）；
+        /// 引用來源單的欄位例外，廠別取自單頭。</para>
         /// </summary>
         public static async Task<IReadOnlyList<ReferenceAuditFinding>> AuditAsync(ApplicationDbContext db, CancellationToken ct = default)
         {
             var requests = new List<Request>();
+            Dictionary<string, ReferenceMaster>? inventorySources = null;
             foreach (var group in ReferenceRules.Rules.GroupBy(r => r.Entity))
             {
                 var entityType = db.Model.FindEntityType(group.Key);
@@ -143,12 +218,24 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
                 var hasPlant = typeof(IPlantEntity).IsAssignableFrom(group.Key);
                 foreach (var rule in group)
                 {
-                    var load = typeof(ReferenceValidator).GetMethod(nameof(DistinctValuesAsync),
-                            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
-                        .MakeGenericMethod(group.Key);
-                    var values = await (Task<List<StoredValue>>)load.Invoke(null, [db, rule, hasPlant, ct])!;
+                    // 引用來源單的明細列：廠別與異動類別取自單頭
+                    var headerKey = IsDocument(rule.Master) && !hasPlant ? HeaderKey(entityType, rule.Property) : null;
+                    var load = typeof(ReferenceValidator).GetMethod(
+                            headerKey == null ? nameof(DistinctValuesAsync) : nameof(DistinctLineValuesAsync),
+                            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+                    var values = await (Task<List<StoredValue>>)(headerKey == null
+                        ? load.MakeGenericMethod(group.Key).Invoke(null, [db, rule, hasPlant, ct])!
+                        : load.MakeGenericMethod(group.Key, headerKey.PrincipalEntityType.ClrType).Invoke(null, [db, rule, headerKey, ct])!);
+                    if (rule.Master == ReferenceMaster.InventorySource) inventorySources ??= await InventorySourcesAsync(db, ct);
                     foreach (var v in values)
                     {
+                        var checkedRule = rule;
+                        if (rule.Master is ReferenceMaster.SourceDocument or ReferenceMaster.InventorySource)
+                        {
+                            var types = rule.Master == ReferenceMaster.SourceDocument ? SourceDocumentTypes : inventorySources!;
+                            if (!types.TryGetValue(v.Type ?? "", out var type)) continue;
+                            checkedRule = rule with { Master = type };
+                        }
                         var key = rule.Master switch
                         {
                             ReferenceMaster.StorageLocation => $"{v.Warehouse}|{v.Value}",
@@ -156,7 +243,7 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
                             _ => v.Value,
                         };
                         var display = rule.Master == ReferenceMaster.StorageLocation ? $"{v.Warehouse}/{v.Value}" : v.Value;
-                        requests.Add(new Request(rule, group.Key.Name, key, display, v.Plant, v.Count));
+                        requests.Add(new Request(checkedRule, group.Key.Name, key, display, v.Plant, v.Count));
                     }
                 }
             }
@@ -170,7 +257,7 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
                 .ToList();
         }
 
-        private sealed record StoredValue(string Value, string? Warehouse, string? Plant, int Count);
+        private sealed record StoredValue(string Value, string? Warehouse, string? Plant, int Count, string? Type = null);
 
         private static async Task<List<StoredValue>> DistinctValuesAsync<T>(
             ApplicationDbContext db, ReferenceRule rule, bool hasPlant, CancellationToken ct) where T : class
@@ -181,13 +268,39 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
                     Value = EF.Property<string?>(e, rule.Property),
                     Warehouse = rule.WarehouseProperty == null ? null : EF.Property<string?>(e, rule.WarehouseProperty),
                     Plant = hasPlant ? EF.Property<string?>(e, nameof(IPlantEntity.PlantId)) : null,
+                    Type = rule.TypeProperty == null ? null : EF.Property<string?>(e, rule.TypeProperty),
                 })
                 .Where(x => x.Value != null && x.Value != "")
-                .GroupBy(x => new { x.Value, x.Warehouse, x.Plant })
-                .Select(g => new { g.Key.Value, g.Key.Warehouse, g.Key.Plant, Count = g.Count() })
+                .GroupBy(x => new { x.Value, x.Warehouse, x.Plant, x.Type })
+                .Select(g => new { g.Key.Value, g.Key.Warehouse, g.Key.Plant, g.Key.Type, Count = g.Count() })
                 .ToListAsync(ct);
             return rows.Where(r => !string.IsNullOrWhiteSpace(r.Value))
-                .Select(r => new StoredValue(r.Value!, r.Warehouse, string.IsNullOrEmpty(r.Plant) ? null : r.Plant, r.Count))
+                .Select(r => new StoredValue(r.Value!, r.Warehouse, string.IsNullOrEmpty(r.Plant) ? null : r.Plant, r.Count, r.Type))
+                .ToList();
+        }
+
+        private static async Task<List<StoredValue>> DistinctLineValuesAsync<T, THeader>(
+            ApplicationDbContext db, ReferenceRule rule, IForeignKey headerKey, CancellationToken ct)
+            where T : class where THeader : class
+        {
+            string fk = headerKey.Properties.Single().Name, pk = headerKey.PrincipalKey.Properties.Single().Name;
+            var byTypeCode = rule.Master == ReferenceMaster.InventorySource;
+            var rows = await db.Set<T>().AsNoTracking()
+                .Join(db.Set<THeader>().IgnoreQueryFilters(BothFilters),
+                    l => EF.Property<string>(l, fk), h => EF.Property<string>(h, pk),
+                    (l, h) => new
+                    {
+                        Value = EF.Property<string?>(l, rule.Property),
+                        Plant = EF.Property<string?>(h, nameof(IPlantEntity.PlantId)),
+                        Type = byTypeCode ? EF.Property<string?>(h, TypeCodeProperty)
+                             : rule.TypeProperty == null ? null : EF.Property<string?>(l, rule.TypeProperty),
+                    })
+                .Where(x => x.Value != null && x.Value != "")
+                .GroupBy(x => new { x.Value, x.Plant, x.Type })
+                .Select(g => new { g.Key.Value, g.Key.Plant, g.Key.Type, Count = g.Count() })
+                .ToListAsync(ct);
+            return rows.Where(r => !string.IsNullOrWhiteSpace(r.Value))
+                .Select(r => new StoredValue(r.Value!, null, string.IsNullOrEmpty(r.Plant) ? null : r.Plant, r.Count, r.Type))
                 .ToList();
         }
 
@@ -244,8 +357,36 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
                 ReferenceMaster.DefectCode => PzText.Get("RefMaster_DefectCode"),
                 ReferenceMaster.ProductCategory => PzText.Get("RefMaster_ProductCategory"),
                 ReferenceMaster.Organization => PzText.Get("RefMaster_Organization"),
+                ReferenceMaster.PurchaseRequest => PzText.Get("RefMaster_PurchaseRequest"),
+                ReferenceMaster.PurchaseOrder => PzText.Get("RefMaster_PurchaseOrder"),
+                ReferenceMaster.GoodsReceipt => PzText.Get("RefMaster_GoodsReceipt"),
+                ReferenceMaster.OutsourcePurchaseOrder => PzText.Get("RefMaster_OutsourcePurchaseOrder"),
+                ReferenceMaster.SalesOrder => PzText.Get("RefMaster_SalesOrder"),
+                ReferenceMaster.GoodsShipment => PzText.Get("RefMaster_GoodsShipment"),
+                ReferenceMaster.SalesOrInternalOrder => PzText.Get("RefMaster_SalesOrInternalOrder"),
+                ReferenceMaster.MrpRun => PzText.Get("RefMaster_MrpRun"),
+                ReferenceMaster.ProductionBatch => PzText.Get("RefMaster_ProductionBatch"),
+                ReferenceMaster.WorkOrder => PzText.Get("RefMaster_WorkOrder"),
+                ReferenceMaster.Dispatch => PzText.Get("RefMaster_Dispatch"),
+                ReferenceMaster.ProductionReport => PzText.Get("RefMaster_ProductionReport"),
+                ReferenceMaster.InspectionOrder => PzText.Get("RefMaster_InspectionOrder"),
+                ReferenceMaster.NonConformanceReport => PzText.Get("RefMaster_NonConformanceReport"),
+                ReferenceMaster.AnyReceipt => PzText.Get("RefMaster_AnyReceipt"),
+                ReferenceMaster.APInvoice => PzText.Get("RefMaster_APInvoice"),
+                ReferenceMaster.ARInvoice => PzText.Get("RefMaster_ARInvoice"),
+                ReferenceMaster.ApprovalTemplate => PzText.Get("RefMaster_ApprovalTemplate"),
+                ReferenceMaster.LoanDoc => PzText.Get("RefMaster_LoanDoc"),
+                ReferenceMaster.SampleDoc => PzText.Get("RefMaster_SampleDoc"),
+                ReferenceMaster.ReworkMaterialDoc => PzText.Get("RefMaster_ReworkMaterialDoc"),
+                ReferenceMaster.OutsourceMaterialDoc => PzText.Get("RefMaster_OutsourceMaterialDoc"),
+                ReferenceMaster.ScrapDoc => PzText.Get("RefMaster_ScrapDoc"),
+                ReferenceMaster.StockAdjustment => PzText.Get("RefMaster_StockAdjustment"),
+                ReferenceMaster.StockTransfer => PzText.Get("RefMaster_StockTransfer"),
+                ReferenceMaster.SourceDocument or ReferenceMaster.InventorySource => PzText.Get("RefMaster_SourceDocument"),
                 _ => v.Master.ToString(),
             };
+            // 別廠的單據與不存在的單據用同一句話：不透露別廠有沒有這張單
+            if (IsDocument(v.Master)) return PzText.Get("RefVal_DocumentNotInPlant", master, v.Value);
             return v.Problem switch
             {
                 ReferenceProblem.NotFound => PzText.Get("RefVal_NotFound", master, v.Value),
@@ -269,7 +410,130 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
             ReferenceMaster.Warehouse or ReferenceMaster.StorageLocation or ReferenceMaster.WorkCenter
             or ReferenceMaster.Machine or ReferenceMaster.MachineOrLine or ReferenceMaster.Tooling or ReferenceMaster.Routing
             or ReferenceMaster.ShiftGroup or ReferenceMaster.Shift or ReferenceMaster.AccountingPeriod
-            or ReferenceMaster.Organization or ReferenceMaster.BankAccount;
+            or ReferenceMaster.Organization or ReferenceMaster.BankAccount
+            || Documents.ContainsKey(m);
+
+        // ── 引用來源單 ────────────────────────────────────────────────────────
+
+        private const string TypeCodeProperty = "TypeCode";
+        private static readonly string[] BothFilters = [QueryFilterNames.Plant, QueryFilterNames.DataAuth];
+
+        /// <summary>單據種類 → 資料表。一種單據對到多張表的是「哪一張都可以」。</summary>
+        private static readonly Dictionary<ReferenceMaster, DocumentTable[]> Documents = new()
+        {
+            [ReferenceMaster.PurchaseRequest] = [new DocumentTable<PurchaseRequest>()],
+            [ReferenceMaster.PurchaseOrder] = [new DocumentTable<PurchaseOrder>()],
+            [ReferenceMaster.GoodsReceipt] = [new DocumentTable<GoodsReceipt>()],
+            [ReferenceMaster.OutsourcePurchaseOrder] = [new DocumentTable<OutsourcePurchaseOrder>()],
+            [ReferenceMaster.SalesOrder] = [new DocumentTable<SalesOrder>()],
+            [ReferenceMaster.GoodsShipment] = [new DocumentTable<GoodsShipment>()],
+            [ReferenceMaster.SalesOrInternalOrder] = [new DocumentTable<SalesOrder>(), new DocumentTable<InternalOrder>()],
+            [ReferenceMaster.MrpRun] = [new DocumentTable<MrpRun>()],
+            [ReferenceMaster.ProductionBatch] = [new DocumentTable<ProductionBatch>()],
+            [ReferenceMaster.WorkOrder] = [new DocumentTable<WorkOrder>()],
+            [ReferenceMaster.Dispatch] = [new DocumentTable<Dispatch>()],
+            [ReferenceMaster.ProductionReport] = [new DocumentTable<ProductionReport>()],
+            [ReferenceMaster.InspectionOrder] = [new DocumentTable<InspectionOrder>()],
+            [ReferenceMaster.NonConformanceReport] = [new DocumentTable<NonConformanceReport>()],
+            [ReferenceMaster.AnyReceipt] = [new DocumentTable<GoodsReceipt>(), new DocumentTable<OutsourceReceipt>()],
+            [ReferenceMaster.APInvoice] = [new DocumentTable<APInvoice>()],
+            [ReferenceMaster.ARInvoice] = [new DocumentTable<ARInvoice>()],
+            [ReferenceMaster.ApprovalTemplate] = [new DocumentTable<ApprovalTemplate>()],
+            [ReferenceMaster.LoanDoc] = [new DocumentTable<LoanDoc>()],
+            [ReferenceMaster.SampleDoc] = [new DocumentTable<SampleDoc>()],
+            [ReferenceMaster.ReworkMaterialDoc] = [new DocumentTable<ReworkMaterialDoc>()],
+            [ReferenceMaster.OutsourceMaterialDoc] = [new DocumentTable<OutsourceMaterialDoc>()],
+            [ReferenceMaster.ScrapDoc] = [new DocumentTable<ScrapDoc>()],
+            [ReferenceMaster.StockAdjustment] = [new DocumentTable<StockAdjustment>()],
+            [ReferenceMaster.StockTransfer] = [new DocumentTable<StockTransfer>()],
+        };
+
+        /// <summary>SourceDocType／SourceType 的值 → 單據種類。只列有程式會照著去查來源單的值；
+        /// 其餘（Manual、自由輸入的文字）只是備註。</summary>
+        public static readonly IReadOnlyDictionary<string, ReferenceMaster> SourceDocumentTypes = new Dictionary<string, ReferenceMaster>(StringComparer.Ordinal)
+        {
+            ["WorkOrder"] = ReferenceMaster.WorkOrder,
+            ["OutsourcePurchaseOrder"] = ReferenceMaster.OutsourcePurchaseOrder,
+            ["OPO"] = ReferenceMaster.OutsourcePurchaseOrder,          // 進貨單的寫法
+            ["SalesOrder"] = ReferenceMaster.SalesOrder,
+            ["Dispatch"] = ReferenceMaster.Dispatch,
+            ["ProductionBatch"] = ReferenceMaster.ProductionBatch,
+            ["ProductionReport"] = ReferenceMaster.ProductionReport,
+            ["InspectionOrder"] = ReferenceMaster.InspectionOrder,
+            ["GoodsReceipt"] = ReferenceMaster.AnyReceipt,
+        };
+
+        /// <summary>異動類別的 TypeCategory → 單據種類，與 InventoryPostingService.UpdateSourceClearedQtyAsync 的分支一致。</summary>
+        public static readonly IReadOnlyDictionary<string, ReferenceMaster> InventorySourceDocuments = new Dictionary<string, ReferenceMaster>(StringComparer.Ordinal)
+        {
+            ["Loan"] = ReferenceMaster.LoanDoc,
+            ["Sample"] = ReferenceMaster.SampleDoc,
+            ["Scrap"] = ReferenceMaster.ScrapDoc,
+            ["Adjustment"] = ReferenceMaster.StockAdjustment,
+            ["Outsource"] = ReferenceMaster.OutsourceMaterialDoc,
+            ["Rework"] = ReferenceMaster.ReworkMaterialDoc,
+            ["Transfer"] = ReferenceMaster.StockTransfer,
+            ["Purchase"] = ReferenceMaster.GoodsReceipt,
+        };
+
+        /// <summary>引用來源單的規則（含種類要另外查的兩種）。</summary>
+        public static bool IsDocument(ReferenceMaster m) =>
+            m is ReferenceMaster.SourceDocument or ReferenceMaster.InventorySource || Documents.ContainsKey(m);
+
+        /// <summary>異動類別代碼 → 它的來源類別對應的單據種類。</summary>
+        private static async Task<Dictionary<string, ReferenceMaster>> InventorySourcesAsync(ApplicationDbContext db, CancellationToken ct)
+        {
+            var types = await db.Set<InventoryTransactionType>().AsNoTracking()
+                .Where(t => t.SourceType != null)
+                .Select(t => new { t.TypeCode, Category = t.SourceType!.TypeCategory }).ToListAsync(ct);
+            return types.Where(t => InventorySourceDocuments.ContainsKey(t.Category ?? ""))
+                .ToDictionary(t => t.TypeCode, t => InventorySourceDocuments[t.Category!]);
+        }
+
+        /// <summary>明細列指向單頭的外鍵：對方有廠別、且把這一列收在集合裡。被檢查的欄位自己不算
+        /// （付款核銷同時掛在付款單與發票下，單頭是付款單）。</summary>
+        private static IForeignKey? HeaderKey(IEntityType line, string property) =>
+            line.GetForeignKeys().FirstOrDefault(k => k.Properties.Count == 1 && k.Properties[0].Name != property
+                && k.PrincipalToDependent?.IsCollection == true
+                && typeof(IPlantEntity).IsAssignableFrom(k.PrincipalEntityType.ClrType));
+
+        private static EntityEntry? HeaderOf(List<EntityEntry> entries, EntityEntry line, string property)
+        {
+            if (HeaderKey(line.Metadata, property) is not { } k) return null;
+            var id = Current(line, k.Properties[0].Name);
+            var pk = k.PrincipalKey.Properties[0].Name;
+            return entries.FirstOrDefault(e => e.Metadata == k.PrincipalEntityType && Current(e, pk) == id);
+        }
+
+        private abstract class DocumentTable
+        {
+            public abstract Task<List<MasterRow>> LoadAsync(ApplicationDbContext db, List<string> ids, CancellationToken ct);
+            public abstract IEnumerable<MasterRow> Added(ApplicationDbContext db);
+        }
+
+        private sealed class DocumentTable<T> : DocumentTable where T : class, IPlantEntity
+        {
+            private static string Key(ApplicationDbContext db) =>
+                db.Model.FindEntityType(typeof(T))!.FindPrimaryKey()!.Properties.Single().Name;
+
+            // 資料權限（組織路徑、建立角色）也一併略過：看不看得到那張單是另一回事，這裡只核對廠別
+            public override async Task<List<MasterRow>> LoadAsync(ApplicationDbContext db, List<string> ids, CancellationToken ct)
+            {
+                var key = Key(db);
+                var rows = await db.Set<T>().IgnoreQueryFilters(BothFilters).AsNoTracking()
+                    .Where(x => ids.Contains(EF.Property<string>(x, key)))
+                    .Select(x => new { Id = EF.Property<string>(x, key), Plant = EF.Property<string?>(x, nameof(IPlantEntity.PlantId)) })
+                    .ToListAsync(ct);
+                return rows.Select(r => new MasterRow(r.Id, r.Plant, true)).ToList();
+            }
+
+            public override IEnumerable<MasterRow> Added(ApplicationDbContext db)
+            {
+                var key = Key(db);
+                return db.ChangeTracker.Entries<T>().Where(e => e.State == EntityState.Added)
+                    .Select(e => new MasterRow(Current(e, key) ?? "", e.Entity.PlantId ?? db.CurrentPlantId, true));
+            }
+        }
 
         private static string? Current(EntityEntry entry, string property) =>
             entry.Property(property).CurrentValue as string;
@@ -285,6 +549,12 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
         private static async Task<List<MasterRow>> LoadAsync(
             ApplicationDbContext db, ReferenceMaster master, List<string> keys, CancellationToken ct)
         {
+            if (Documents.TryGetValue(master, out var tables))
+            {
+                var found = new List<MasterRow>();
+                foreach (var table in tables) found.AddRange(await table.LoadAsync(db, keys, ct));
+                return found;
+            }
             switch (master)
             {
                 case ReferenceMaster.Product:
@@ -413,6 +683,8 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
         {
             IEnumerable<T> Added<T>() where T : class =>
                 db.ChangeTracker.Entries<T>().Where(e => e.State == EntityState.Added).Select(e => e.Entity);
+
+            if (Documents.TryGetValue(master, out var tables)) return tables.SelectMany(t => t.Added(db)).ToList();
 
             return master switch
             {

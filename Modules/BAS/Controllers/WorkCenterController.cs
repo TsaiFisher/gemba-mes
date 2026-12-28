@@ -384,26 +384,30 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
         {
             if (!await _permissionService.CanDelete(MenuKey)) return Forbid();
             var rec = await _context.WorkCenters.FindAsync(workCenterCode);
-            if (rec != null)
+            if (rec == null)
             {
-                // 途程工序、工單工序、機台異動明細、工作曆、計畫停機、部門實際成本、重工單皆以
-                // WorkCenterCode（部分表命名為 WorkCenterId）鬆散字串參照（無 DB 層 FK 可攔截），
-                // 主動查核，避免工作中心刪除後留下孤兒資料或派工/排程機制失效。
-                if (await IsWorkCenterInUseAsync(workCenterCode))
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["WorkCenterInUseCannotDelete"].Value });
-                    TempData["ErrorMessage"] = _localizer["WorkCenterInUseCannotDelete"].Value;
-                    return RedirectToAction(nameof(Index), new { searched = true });
-                }
-
-                _context.WorkCenters.Remove(rec);
-                try { await _context.SaveChangesAsync(); }
-                catch (DbUpdateException)
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
-                    return StatusCode(500);
-                }
+                if (IsAjax) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                return NotFound();
             }
+
+            // 途程工序、工單工序、機台異動明細、工作曆、計畫停機、部門實際成本、重工單皆以
+            // WorkCenterCode（部分表命名為 WorkCenterId）鬆散字串參照（無 DB 層 FK 可攔截），
+            // 主動查核，避免工作中心刪除後留下孤兒資料或派工/排程機制失效。
+            if (await IsWorkCenterInUseAsync(workCenterCode))
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["WorkCenterInUseCannotDelete"].Value });
+                TempData["ErrorMessage"] = _localizer["WorkCenterInUseCannotDelete"].Value;
+                return RedirectToAction(nameof(Index), new { searched = true });
+            }
+
+            _context.WorkCenters.Remove(rec);
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
+                return StatusCode(500);
+            }
+
             if (IsAjax) return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
             return RedirectToAction(nameof(Index), new { searched = true });
         }

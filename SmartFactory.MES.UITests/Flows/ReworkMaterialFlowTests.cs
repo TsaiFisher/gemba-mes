@@ -24,7 +24,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         public ReworkMaterialFlowTests(UiTestFixture fixture) : base(fixture) { }
 
-        [Fact]
+        [UiFact]
         public async Task 發料下架過帳借重工損失_以發料為來源退料_上架過帳沖回重工損失_不碰進貨暫估應付()
         {
             await ResetFixtureAsync();
@@ -74,7 +74,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.Empty(JsErrors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 工單號填了既有工單_存檔被擋並指向工單發退料單()
         {
             await ResetFixtureAsync();

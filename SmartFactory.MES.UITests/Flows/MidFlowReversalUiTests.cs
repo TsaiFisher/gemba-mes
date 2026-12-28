@@ -44,7 +44,7 @@ namespace SmartFactory.MES.UITests.Flows
         // ① 採購單：已有進貨記錄 → 刪除
         // ════════════════════════════════════════════════════════════════════
 
-        [Fact]
+        [UiFact]
         public async Task ReceivedPurchaseOrder_DeleteFromList_ShowsBlockedMessageAndKeepsRow()
         {
             var poId = $"{Prefix}-PO01";
@@ -70,7 +70,7 @@ namespace SmartFactory.MES.UITests.Flows
         // ② 銷貨訂單：已有出貨記錄 → 刪除
         // ════════════════════════════════════════════════════════════════════
 
-        [Fact]
+        [UiFact]
         public async Task ShippedSalesOrder_DeleteFromList_ShowsBlockedMessageAndKeepsRow()
         {
             var soId = $"{Prefix}-SO01";

@@ -71,6 +71,14 @@ namespace SmartFactory.MES.Filters
                 vr.ViewData["SrmWeightDelivery"] = await _svc.GetAsync(ProjectZSystemParamKeys.SrmWeightDelivery) ?? "30";
                 vr.ViewData["SrmWeightPrice"]    = await _svc.GetAsync(ProjectZSystemParamKeys.SrmWeightPrice)    ?? "20";
                 vr.ViewData["SrmWeightService"]  = await _svc.GetAsync(ProjectZSystemParamKeys.SrmWeightService)  ?? "20";
+
+                // AI 容量提示門檻（ai-usage-b6.md D6）：顯示已存的值，空白＝預設（畫面以 placeholder 顯示預設值）
+                foreach (var (field, key) in AiCapacityFields)
+                    vr.ViewData[field] = await _svc.GetAsync(key) ?? "";
+
+                // AI 提示每格長度上限（prompt-injection-defense-c4.md §5）：只顯示合法的已存值，空白＝預設（placeholder）
+                vr.ViewData["AiPromptCellMaxChars"] = Modules.QA.Services.PromptDataEncoder.ParseCellMaxChars(
+                    await _svc.GetAsync(ProjectZSystemParamKeys.AiPromptCellMaxChars))?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
             }
             else if (action == "Save"
                      && context.HttpContext.Request.Method == "POST"
@@ -128,8 +136,27 @@ namespace SmartFactory.MES.Filters
                     else if (decimal.TryParse(raw, out var v) && v >= 0)
                         await _svc.SetAsync(paramKey, v.ToString("0.##"));
                 }
+
+                // AI 容量提示門檻：非負數字才儲存，其餘（含空白）清除＝預設。正規化與讀取端共用同一份規則。
+                foreach (var (field, key) in AiCapacityFields)
+                {
+                    var v = Modules.RPT.Services.AiUsage.InferenceCapacityAdvisor.ParseNonNegative(form[field].FirstOrDefault());
+                    await _svc.SetAsync(key, v?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+                }
+
+                // AI 提示每格長度上限：50–5000 的整數才儲存，其餘（含空白）清除＝預設 500。正規化與讀取端共用同一份規則。
+                var cellMax = Modules.QA.Services.PromptDataEncoder.ParseCellMaxChars(form["AiPromptCellMaxChars"].FirstOrDefault());
+                await _svc.SetAsync(ProjectZSystemParamKeys.AiPromptCellMaxChars,
+                    cellMax?.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
         }
+
+        private static readonly (string Field, string Key)[] AiCapacityFields =
+        {
+            ("AiCapacityBusyPct",        ProjectZSystemParamKeys.AiCapacityBusyPct),
+            ("AiCapacityWaitP90Seconds", ProjectZSystemParamKeys.AiCapacityWaitP90Seconds),
+            ("AiCapacityLoadPct",        ProjectZSystemParamKeys.AiCapacityLoadPct),
+        };
 
         /// <summary>
         /// 讀「hidden false + checkbox true」配對。

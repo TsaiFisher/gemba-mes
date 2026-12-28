@@ -1,6 +1,6 @@
 {
   "sourcePath": "Program.cs",
-  "sourceHash": "2938cb6769ae7cbeef6c3f2f8c9bd98d1b04694bbc10ca70d962b85f26b1b8b9",
+  "sourceHash": "ee2726f51178123e995f32b69dc9bc8bb64a91d9a6846b853a6608f70649fd92",
   "entries": [
     {
       "slug": "code-core-program-fbc45c29",
@@ -27,44 +27,12 @@
       "sourceSectionHash": "56f8fd70bd335d7646804affbb986a1be6ed71242dd805519bfea2f470f64949"
     },
     {
-      "slug": "code-core-program-c52484e1",
-      "lang": "zh",
-      "headingPath": "系統共用 › 權限不足一律直接回 403，不導向",
-      "text": "權限不足時的回應機制說明｜當使用者沒有足夠的權限時，系統會直接回傳一個錯誤代碼 403，而不會導向任何特定的頁面路徑。",
-      "approved": true,
-      "sourceSectionHash": "8bbd5591869d5875d2909341da793cb753e351ce810da661e666a58c55192a58"
-    },
-    {
-      "slug": "code-core-program-118e38e9",
-      "lang": "zh",
-      "headingPath": "系統共用 › 跨廠別寫入守門：畫面在 A 廠渲染",
-      "text": "跨廠別寫入時的限制規則｜當使用者在一個廠區（A 廠）建立資料，但實際送出或儲存時已經切換到另一個廠區（B 廠），系統會阻止這次儲存，並要求使用者重新整理畫面。",
-      "approved": true,
-      "sourceSectionHash": "6f1e06ceb88e4d80215ef71520909600629cc1c48c71b23fb96540f7de4445e1"
-    },
-    {
-      "slug": "code-core-program-6655ad84",
-      "lang": "zh",
-      "headingPath": "系統共用 › 驗證訊息在地化",
-      "text": "驗證訊息的語言切換規則｜系統在進行資料驗證時，會根據當前使用的語言來顯示欄位的必填或長度限制提示訊息。",
-      "approved": true,
-      "sourceSectionHash": "9f1e167756f35131e6344802df55af9f77270e7ed1cac81af80be06911cf4d23"
-    },
-    {
       "slug": "code-core-program-69b22982",
       "lang": "zh",
       "headingPath": "系統共用 › H2： — 每請求產生隨機值，存入 \"\"",
       "text": "安全內容策略的隨機值生成與使用｜系統在每次請求時會產生一個隨機值，並將此值儲存起來，之後會在網頁的腳本標籤中加入這個隨機值作為驗證。",
       "approved": true,
       "sourceSectionHash": "e5ae8abdb2e33a313017d1de542124d0a86e85340de1574867ff7fa7a3fc6907"
-    },
-    {
-      "slug": "code-core-program-090ac552",
-      "lang": "zh",
-      "headingPath": "系統共用 › 一律導向該模組的手機列表頁",
-      "text": "手機模組的入口點規則說明｜系統在進入特定模組時，會直接引導到該模組的行動裝置列表頁面。",
-      "approved": true,
-      "sourceSectionHash": "fe1da816cdb69b275ad3c1ac9d8982533f92bf1ec9eae593f6834a41edfae56e"
     },
     {
       "slug": "code-core-program-41a15409",
@@ -97,6 +65,14 @@
       "text": "系統啟動時會自動補齊月份資訊｜系統在啟動時會檢查並補齊到目前年度的月份資料，但不會修改已存在的月份紀錄，也不會回填當月之前的任何缺口。",
       "approved": true,
       "sourceSectionHash": "1af2fa0348f080448ea167c17336e4b69b8cef54be863b518d24cdc3957ddb51"
+    },
+    {
+      "slug": "code-core-program-6751da57",
+      "lang": "zh",
+      "headingPath": "系統共用 › 2026-12-21 批號追溯摘要",
+      "text": "手機批號追溯摘要另需桌機的讀取權限｜手機「批號追溯摘要」照常開給已有倉儲作業的角色，但看不看得到追溯資料，另由桌機「批號追溯」的讀取權限決定；作業人員預設沒有這個權限。",
+      "approved": true,
+      "sourceSectionHash": "da1f5d5cb3e9838c32e4deeb6ab247ced4c29fa7c807dcd806b12a042e919013"
     }
   ]
 }

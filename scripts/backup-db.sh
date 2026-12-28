@@ -56,6 +56,28 @@ PGDATABASE="${PGDATABASE:-SmartFactoryMES}"
 PGUSER="${PGUSER:-dev}"
 export PGHOST PGPORT PGDATABASE PGUSER
 
+# ── 執行紀錄（2026-12-01）────────────────────────────────────────────────────
+# 每次結束寫一列 ScheduledJobRuns（JobName=DbBackup）到**被備份的這個資料庫**，管理員橫幅據此判斷
+# 「備份有沒有在跑」（Services/Jobs/BackupStatusService.cs）。腳本在 app 之外執行，這是 app 唯一看得到的管道。
+# Trigger 欄記保護方式：sh／sh+gpg／sh+offsite／sh+gpg+offsite（明文落單機會另外提醒）。
+# 失敗由 EXIT trap 記一筆 Succeeded=false。寫紀錄本身失敗只警告、不改變備份的結果——
+# 那種情形橫幅會在門檻時數後顯示「沒有備份」，一樣會被看到。BACKUP_RECORD_RUN=0 可關閉。
+STARTED_UTC=$(date -u '+%F %T')
+BACKUP_PROTECTION="sh"
+STAGE="start"
+record_run() {   # $1 = true|false，$2 = 錯誤摘要（可空）
+    [ "${BACKUP_RECORD_RUN:-1}" = "0" ] && return 0
+    psql -X -q -v ON_ERROR_STOP=1 -v ok="$1" -v trig="$BACKUP_PROTECTION" -v err="${2:-}" \
+         -v started="$STARTED_UTC" -v jobdate="$(date +%F)" >/dev/null 2>&1 <<'SQL' \
+      || echo "[$(date '+%F %T')] ⚠️  無法寫入備份執行紀錄（ScheduledJobRuns）；管理員畫面會在門檻時數後顯示未備份" >&2
+INSERT INTO "ScheduledJobRuns" ("JobName","JobDate","Trigger","StartedAtUtc","CompletedAtUtc","Succeeded","Error")
+VALUES ('DbBackup', :'jobdate'::date, :'trig', (:'started' || '+00')::timestamptz, now(),
+        :'ok'::boolean, NULLIF(left(:'err', 1000), ''));
+SQL
+}
+# 錯誤摘要刻意用英文欄位式寫法：它會原樣顯示在管理員橫幅上，中英介面都看得懂
+trap 'rc=$?; [ $rc -ne 0 ] && record_run false "stage=$STAGE exit=$rc"' EXIT
+
 BACKUP_DIR="${BACKUP_DIR:-$HOME/db-backups}"
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 STAMP=$(date +%Y%m%d-%H%M%S)
@@ -66,12 +88,14 @@ mkdir -p "$BACKUP_DIR"
 
 echo "[$(date '+%F %T')] 備份 $PGDATABASE@$PGHOST:$PGPORT → $OUT"
 # -Fc 自訂格式：壓縮、可用 pg_restore 選擇性還原
+STAGE=pg_dump
 pg_dump -Fc --no-owner -f "$OUT"
 
 SIZE=$(du -h "$OUT" | cut -f1)
 echo "[$(date '+%F %T')] ✅ 備份完成（$SIZE）"
 
 # 驗證備份可讀（列出內容目錄即可，不實際還原）— 須在加密前對明文驗證
+STAGE=verify
 pg_restore --list "$OUT" > /dev/null
 echo "[$(date '+%F %T')] ✅ 備份檔完整性驗證通過（pg_restore --list）"
 
@@ -98,6 +122,7 @@ for D in "${REPORTS_PATH:-}" "$UPLOADS_PATH"; do
     fi
 done
 
+STAGE=files
 if [ ${#TAR_ARGS[@]} -gt 0 ]; then
     tar -czf "$FILES_TAR" "${TAR_ARGS[@]}"
     FSIZE=$(du -h "$FILES_TAR" | cut -f1)
@@ -108,6 +133,7 @@ else
 fi
 
 # ── L3：可選加密（設定 BACKUP_GPG_RECIPIENT 才啟用）──────────────────────────
+STAGE=encrypt
 FINALS=()
 for A in "${ARTIFACTS[@]}"; do
 FINAL="$A"
@@ -128,15 +154,19 @@ if [ -n "${BACKUP_GPG_RECIPIENT:-}" ]; then
 fi
 FINALS+=("$FINAL")
 done
+[ -n "${BACKUP_GPG_RECIPIENT:-}" ] && BACKUP_PROTECTION="$BACKUP_PROTECTION+gpg"
 
 # ── L3：可選異地同步（設定 BACKUP_RCLONE_REMOTE 才啟用）─────────────────────
+STAGE=offsite
 if [ -n "${BACKUP_RCLONE_REMOTE:-}" ]; then
     command -v rclone >/dev/null || { echo "❌ 已設 BACKUP_RCLONE_REMOTE 但找不到 rclone" >&2; exit 1; }
     rclone copy "${FINALS[@]}" "$BACKUP_RCLONE_REMOTE" 2>/dev/null \
         || for F in "${FINALS[@]}"; do rclone copy "$F" "$BACKUP_RCLONE_REMOTE"; done
     echo "[$(date '+%F %T')] ☁️  已異地同步 ${#FINALS[@]} 份 → $BACKUP_RCLONE_REMOTE"
+    BACKUP_PROTECTION="$BACKUP_PROTECTION+offsite"
 fi
 
+STAGE=retention
 # 清除過期備份（同時涵蓋 .dump 與 .dump.gpg）
 # 報表包一併納入，且用**同一個 RETENTION_DAYS**——待決 #20 要求保留期與
 # `Reports:RetentionDays` 一致，兩份分開過期會讓還原點對不齊（DB 還得到、報表已刪）。
@@ -145,4 +175,5 @@ DELETED=$(find "$BACKUP_DIR" \( -name "${PGDATABASE}-*.dump" -o -name "${PGDATAB
     -mtime +"$RETENTION_DAYS" -print -delete | wc -l)
 [ "$DELETED" -gt 0 ] && echo "[$(date '+%F %T')] 已清除 $DELETED 份超過 ${RETENTION_DAYS} 天的舊備份"
 
+record_run true
 echo "[$(date '+%F %T')] 完成"

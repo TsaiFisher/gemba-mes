@@ -24,7 +24,7 @@ namespace SmartFactory.MES.UITests.ACT
         private const string DebitAccount  = "E2E-6101";
         private const string CreditAccount = "E2E-1101";
 
-        private Task<string>? _saveBody;
+        private ResponseCapture? _save;
         private string _journalId = "";
 
         protected override string IndexPath          => "/JournalEntry";
@@ -50,7 +50,7 @@ namespace SmartFactory.MES.UITests.ACT
         protected override async Task FillRequiredFieldsAsync(IPage page, string uniqueSuffix)
         {
             _journalId = "";
-            _saveBody = ReadSaveBodyAsync(page);
+            _save = await ResponseCapture.ArmAsync(page, "**/JournalEntry/Create");
 
             await page.FillAsync($"{PanelBodySel} input[name='Description']", $"E2E 手動傳票 {uniqueSuffix}");
 
@@ -64,21 +64,15 @@ namespace SmartFactory.MES.UITests.ACT
         }
 
         /// <summary>
-        /// 回應一到就讀 body。存檔成功後 refreshList 在 800ms 後整頁重新整理，瀏覽器隨即丟掉
-        /// 上一頁的回應內容；等 base 存檔後的固定等待（1.5 秒）結束才讀，必得
-        /// 「No resource with given identifier」——存檔**成功**反而讀不到（9/30 全套 5 支同時紅）。
+        /// 存檔回應由 <see cref="ResponseCapture"/> 在交給頁面之前就讀好：成功後 refreshList 在 800ms 後
+        /// 整頁重新整理，瀏覽器隨即丟掉回應本文；9/30 是等 base 的固定等待結束才讀（全套 5 支同時紅），
+        /// 改成「回應一到就讀」後仍在 2026-12-11 nightly 撞上——回應事件晚了約 850ms 才交回測試端。
         /// </summary>
-        private static async Task<string> ReadSaveBodyAsync(IPage page)
-        {
-            var response = await page.WaitForResponseAsync(
-                r => r.Request.Method == "POST" && r.Url.Contains("/JournalEntry/Create"),
-                new PageWaitForResponseOptions { Timeout = 15_000 });
-            return await response.TextAsync();
-        }
-
         protected override async Task AfterSaveAsync(IPage page)
         {
-            var text = await _saveBody!;
+            string text;
+            await using (_save)
+                text = (await _save!.WaitAsync(TimeSpan.FromSeconds(15))).Body;
 
             // 驗證失敗時伺服端回的是 partial HTML（不是 JSON）；留給 base 的訊息處理。
             if (!text.TrimStart().StartsWith('{')) return;
@@ -94,7 +88,7 @@ namespace SmartFactory.MES.UITests.ACT
         /// 重開的必須是**剛建的那張**，且兩條分錄照原樣寫進去——
         /// 這支才是「存檔真的成立」的證據，base 的四支只證明「某一張打得開」。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 重開的是剛存的那張且借貸兩行都在()
         {
             var (page, _) = await CreateThenReopenAsync();

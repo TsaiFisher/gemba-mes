@@ -40,6 +40,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             if (!await Permissions.CanRead(MenuKey)) return Forbid();
 
             plantId ??= UserContext.PlantId;
+            if (!string.IsNullOrEmpty(plantId) && !CanSeePlant(plantId)) return Forbid();
             // GetLocalDate 的參數是「時區代碼」不是廠別代號：原本傳 plantId（如 "P1"）一律解不開、
             // 退回台北並寫一筆警告（2026-10-19 UI 全套跑出 13 筆），紐約廠的預設排程迄日因此可能差一天。
             var plantTz = await Db.Plants.AsNoTracking()
@@ -69,6 +70,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
         {
             if (!await Permissions.CanUpdate(MenuKey)) return Forbid();
             plantId ??= UserContext.PlantId ?? "";
+            if (!CanSeePlant(plantId)) return Forbid();
             if (!Enum.TryParse<ScheduleRule>(rule, out var scheduleRule))
                 scheduleRule = ScheduleRule.Priority;
 
@@ -193,7 +195,10 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             });
         }
 
-        /// <summary>排程紀錄不是廠別實體、沒有全域過濾：只給目前廠別或使用者被授權的廠別。</summary>
+        /// <summary>
+        /// 目前廠別，或使用者被授權的廠別。排程引擎、排程紀錄與過時判斷都不套全域廠別過濾
+        /// （背景服務也用它們），收 plantId 的動作要自己核對。
+        /// </summary>
         private bool CanSeePlant(string? plantId) =>
             !string.IsNullOrEmpty(plantId)
             && (plantId == UserContext.PlantId || UserContext.AllowedPlantIds.Contains(plantId));
@@ -204,6 +209,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
         {
             if (!await Permissions.CanRead(MenuKey)) return Forbid();
             plantId ??= UserContext.PlantId;
+            if (!CanSeePlant(plantId)) return Forbid();
 
             var tomorrow = _dateTime.GetLocalDate().AddDays(1);
             var (tStart, tEnd) = LocalDayUtc(tomorrow);
@@ -248,6 +254,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
 
             ViewBag.Priority = dispatch.Operation?.WorkOrder?.ProductionBatch?.Priority ?? 100;
             ViewBag.BatchId  = dispatch.Operation?.WorkOrder?.ProductionBatchId ?? "";
+            ViewBag.CanWhatIf = await Permissions.CanRead("DeliveryWhatIf");   // 交期試算入口（B3 §4：從甘特點派工進入）
 
             return PartialView("_DispatchPanel", dispatch);
         }

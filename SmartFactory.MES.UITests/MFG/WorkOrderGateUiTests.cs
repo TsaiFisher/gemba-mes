@@ -33,7 +33,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 委外採購單：已確認列有「作廢」、草稿列沒有；按下去真的作廢 ─────────────
 
-        [Fact]
+        [UiFact]
         public async Task OutsourcePo_ConfirmedRowHasVoid_DraftRowDoesNot_VoidWorks()
         {
             const string confirmed = "E2E-OPOV1", draft = "E2E-OPOV2";
@@ -80,7 +80,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 已確認揀料的發料單：面板有「取消」，確認框提醒放回原儲位，取消後狀態變更 ──
 
-        [Fact]
+        [UiFact]
         public async Task MaterialSlip_Confirmed_CancelPromptsPutBack_AndCancels()
         {
             const string slip = "E2E-MSC1";
@@ -125,7 +125,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 送審中的工單：桌機開工被擋，使用者看得到原因，沒有建立上工紀錄 ────────────
 
-        [Fact]
+        [UiFact]
         public async Task Dispatch_StartSession_WorkOrderPendingApproval_BlockedWithReason()
         {
             const string wo = "E2E-WO0021", dispatch = "E2E-DP0024";

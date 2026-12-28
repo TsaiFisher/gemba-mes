@@ -38,6 +38,7 @@
     <a href="../osp/outsource-quotation.html" class="nav-link"><span lang="zh">委外報價主檔</span><span lang="en">Outsource Quotation</span></a>
     <a href="schedule.html" class="nav-link"><span lang="zh">生產排程</span><span lang="en">Production Schedule</span></a>
     <a href="schedule-query.html" class="nav-link"><span lang="zh">排程查詢</span><span lang="en">Schedule Query</span></a>
+    <a href="delivery-what-if.html" class="nav-link"><span lang="zh">交期試算</span><span lang="en">Delivery What-if</span></a>
     <a href="preparation-board.html" class="nav-link"><span lang="zh">生產準備看板</span><span lang="en">Preparation Board</span></a>
     <a href="line-status.html" class="nav-link"><span lang="zh">產線即時看板</span><span lang="en">Production Line Status</span></a>
     <a href="dispatch.html" class="nav-link"><span lang="zh">派工作業</span><span lang="en">Dispatch Operations</span></a>
@@ -89,7 +90,7 @@
       <li><b><span lang="zh">備齊狀態</span><span lang="en">Kitting status</span></b>：
         <ul>
           <li><span class="badge bg-success"><span lang="zh">已備齊</span><span lang="en">Ready</span></span> <span lang="zh">可用量足夠（倒扣料也一樣要有料，完工時才扣），或下階自製工單已完工。</span><span lang="en">Enough is available (backflushed material must be available too, even though it is deducted at completion), or the lower-level work order is already finished.</span></li>
-          <li><span class="badge bg-danger"><span lang="zh">缺料</span><span lang="en">Shortage</span></span> <span lang="zh">可用量小於需求量。</span><span lang="en">Available is less than demand.</span></li>
+          <li><span class="badge bg-danger"><span lang="zh">缺料</span><span lang="en">Shortage</span></span> <span lang="zh">可用量小於待發量（需求 − 已發 ＋ 已退）。已全數發出的料不會再判缺料。</span><span lang="en">Available is less than the open quantity (demand − issued + returned). Material that has been fully issued is no longer shown as short.</span></li>
           <li><span class="badge bg-warning text-dark"><span lang="zh">待下階完工</span><span lang="en">Pending Sub-assembly</span></span> <span lang="zh">該料由下階自製工單供給，子工單尚未完工。</span><span lang="en">The material comes from a lower-level work order which has not finished yet.</span></li>
         </ul>
       </li>

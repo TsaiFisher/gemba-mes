@@ -23,7 +23,7 @@ namespace SmartFactory.MES.UITests.Mobile
         private static async Task<int> CountAsync(string sql) =>
             int.TryParse(await SeedFixture.ScalarAsync<string>(sql), out var v) ? v : 0;
 
-        [Fact]
+        [UiFact]
         public async Task 下工回應在路上遺失_手機排隊重送_伺服器只結束一次_畫面顯示已排隊而非失敗()
         {
             await SeedFixture.ExecAsync($"""DELETE FROM "ProductionSessions" WHERE "DispatchId"='{Dispatch}'""");

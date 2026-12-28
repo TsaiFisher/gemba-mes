@@ -83,7 +83,7 @@ namespace SmartFactory.MES.UITests.Mobile
             }),
         };
 
-        [Fact]
+        [UiFact]
         public async Task 工單發料_掃箱號整箱領_送出箱子的儲位批號與箱內量()
         {
             var api = new Dictionary<string, string>(IssueApi)
@@ -112,7 +112,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 工單發料_預選備料儲位_改選其他儲位後送出該儲位與數量()
         {
             await using var h = await OpenAsync("/mobile/inv/issue.html", IssueApi, "[data-action='openSlip']");
@@ -161,7 +161,7 @@ namespace SmartFactory.MES.UITests.Mobile
             }),
         };
 
-        [Fact]
+        [UiFact]
         public async Task 工單發料_備料區不夠_自動拆成備料區加其他儲位_送出同一行兩筆()
         {
             await using var h = await OpenAsync("/mobile/inv/issue.html", IssueApiShortStaged, "[data-action='openSlip']");
@@ -182,7 +182,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 工單發料_可手動從其他儲位補一筆_也可移除()
         {
             await using var h = await OpenAsync("/mobile/inv/issue.html", IssueApi, "[data-action='openSlip']");
@@ -201,7 +201,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 工單發料_離線時排進佇列不直接送出()
         {
             await using var h = await OpenAsync("/mobile/inv/issue.html", IssueApi, "[data-action='openSlip']");
@@ -217,7 +217,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 退料收料_沒填退回儲位擋下_填了才送出且只送儲位由伺服器補倉庫()
         {
             await using var h = await OpenAsync("/mobile/inv/issue.html", IssueApi, "[data-action='openSlip']");
@@ -268,7 +268,7 @@ namespace SmartFactory.MES.UITests.Mobile
             }),
         };
 
-        [Fact]
+        [UiFact]
         public async Task 備料確認鎖庫存_離線時不送也不排隊()
         {
             await using var h = await OpenAsync("/mobile/inv/staging.html", StagingApi, "[data-action='openOrder']");
@@ -284,7 +284,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 備料移入_送出所選來源儲位_離線則排隊()
         {
             await using var h = await OpenAsync("/mobile/inv/staging.html", StagingApi, "[data-action='openOrder']");
@@ -329,7 +329,7 @@ namespace SmartFactory.MES.UITests.Mobile
             await h.Page.Locator("input[data-field='qty']").WaitForAsync();
         }
 
-        [Fact]
+        [UiFact]
         public async Task 委外收料_送出採購單行號實收量與批號_不帶任何金額()
         {
             await using var h = await OpenAsync("/mobile/inv/outsource-receive.html", OutsourceApi(false), "[data-action='openOpo']");
@@ -355,7 +355,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 委外收料_離線時不送也不排隊()
         {
             // 收料同時產生應付發票：排隊幾小時後才失敗的帳不能讓人以為已經收好
@@ -371,7 +371,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 委外收料_簡化模式沒填儲位擋下()
         {
             await using var h = await OpenAsync("/mobile/inv/outsource-receive.html", OutsourceApi(true), "[data-action='openOpo']");
@@ -390,7 +390,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 委外簡化 B2 當場驗收／C 工序委外（mfg-domain.md §19.7）──────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 委外收料_未開當場驗收_沒有不良數欄位_送出不帶不良數()
         {
             await using var h = await OpenAsync("/mobile/inv/outsource-receive.html", OutsourceApi(false), "[data-action='openOpo']");
@@ -405,7 +405,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Equal(JsonValueKind.Null, line.GetProperty("failQty").ValueKind);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 委外收料_當場驗收_不良數超過收量擋下_合理才送出並帶不良數()
         {
             await using var h = await OpenAsync("/mobile/inv/outsource-receive.html", OutsourceApi(false, inspectAtReceipt: true), "[data-action='openOpo']");
@@ -427,7 +427,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 委外收料_工序委外_顯示工序委外提示_不顯示儲位也不顯示一般驗收提示()
         {
             // 收回的是在製品、不入庫：就算開了當場驗收，也不該叫人填儲位
@@ -448,7 +448,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 委外收料_超過未收量要確認_取消就不送()
         {
             await using var h = await OpenAsync("/mobile/inv/outsource-receive.html", OutsourceApi(false), "[data-action='openOpo']");
@@ -484,7 +484,7 @@ namespace SmartFactory.MES.UITests.Mobile
             }),
         };
 
-        [Fact]
+        [UiFact]
         public async Task 領料申請_只列可申請的領料用料_超量擋下_未超量送出品號與數量()
         {
             await using var h = await OpenAsync("/mobile/mfg/requisition.html?dispatchId=D1", RequisitionApi, "#matRows .mat-line");
@@ -507,7 +507,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 退料_只列可退的料_超量擋下_未超量送到退料端點()
         {
             await using var h = await OpenAsync("/mobile/mfg/requisition.html?dispatchId=D1", RequisitionApi, "#matRows .mat-line");
@@ -527,7 +527,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 委外派工_整頁停用_送出鈕不能按()
         {
             var api = new Dictionary<string, string>

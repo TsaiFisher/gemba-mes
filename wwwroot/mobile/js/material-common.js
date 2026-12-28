@@ -1,16 +1,10 @@
 /**
  * material-common.js — 料件作業四頁共用（工單發退料／備料作業／委外收料／領料退料申請）。
  *
- * 只放「四頁一模一樣」的東西：轉義、庫存儲位選擇片、送出（連線直送、離線排隊）。
+ * 只放「四頁一模一樣」的東西：庫存儲位選擇片、送出（連線直送、離線排隊）。
  * 各頁自己的流程留在各自的 page.js。
  */
 'use strict';
-
-/** 進 DOM 前一律轉義：品號、儲位、批號都是使用者可維護的主檔欄位。 */
-function matEsc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
-        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
 
 /**
  * 某一行的庫存儲位選擇片。點一下＝從這裡揀（帶入倉、儲位、批號）。
@@ -24,11 +18,11 @@ function matStockChips(lineKey, rows, selectedLoc, stagedLoc) {
         const staged = stagedLoc && r.locationCode === stagedLoc
             ? ` <span class="badge bg-info text-dark">${t('mat.staged')}</span>` : '';
         return `<button type="button" class="stock-chip${active}" data-action="pickStockChip"
-                    data-line="${matEsc(lineKey)}" data-wh="${matEsc(r.whCode)}"
-                    data-loc="${matEsc(r.locationCode)}" data-lot="${matEsc(r.lotNo || '')}">
-                    <span>${matEsc(r.whCode)} / ${matEsc(r.locationCode)}${staged}</span>
-                    <span class="text-muted">${r.lotNo ? matEsc(r.lotNo) + ' · ' : ''}${t('mat.available')}
-                        <span class="chip-qty">${r.qtyAvailable}</span></span>
+                    data-line="${escHtml(lineKey)}" data-wh="${escHtml(r.whCode)}"
+                    data-loc="${escHtml(r.locationCode)}" data-lot="${escHtml(r.lotNo || '')}">
+                    <span>${escHtml(r.whCode)} / ${escHtml(r.locationCode)}${staged}</span>
+                    <span class="text-muted">${r.lotNo ? escHtml(r.lotNo) + ' · ' : ''}${t('mat.available')}
+                        <span class="chip-qty">${escHtml(r.qtyAvailable)}</span></span>
                 </button>`;
     }).join('');
 }

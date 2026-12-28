@@ -19,6 +19,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
     public class ProductionBatchController : ModuleControllerBase
     {
         private const string MenuKey = "ProductionBatch";
+        private const string DeliveryWhatIfMenuKey = "DeliveryWhatIf";
         private readonly IStringLocalizer<ProjectZSharedResource> _localizer;
         private readonly Services.IWorkOrderReleaseService _release;
         private readonly IUomService _uomService;
@@ -34,7 +35,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
         }
 
         public async Task<IActionResult> Index(int? pageNumber = 1, string sortOrder = "priority",
-            string searchText = "", string statusFilter = "", bool searched = false, int pageSize = 20)
+            string searchText = "", string statusFilter = "", bool searched = false, int pageSize = 20, bool onlyLate = false)
         {
             if (!await Permissions.CanRead(MenuKey)) return Forbid();
 
@@ -43,8 +44,10 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             ViewBag.StatusFilter = statusFilter;
             ViewBag.Searched = searched;
             ViewBag.CurrentPageSize = pageSize;
+            ViewBag.OnlyLate = onlyLate;
 
             await PrepareIndexPermissionsAsync(MenuKey);
+            ViewBag.CanWhatIf = await Permissions.CanRead(DeliveryWhatIfMenuKey);
             ViewBag.UomDecimals = await _uomService.GetAllDecimalPlacesAsync();
             ViewBag.ProductUomMap = await Db.Products.AsNoTracking()
                 .Select(p => new { p.ProductCode, p.StockUom }).ToDictionaryAsync(p => p.ProductCode, p => p.StockUom);
@@ -60,6 +63,10 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
 
             if (!string.IsNullOrEmpty(statusFilter) && Enum.TryParse<ProductionBatchStatus>(statusFilter, out var st))
                 query = query.Where(b => b.Status == st);
+
+            // 預計延誤＝排程算出的預計完工晚於計畫完工（排程寫回 IsPredictedLate）；交期試算的入口之一（B3 §4）
+            if (onlyLate)
+                query = query.Where(b => b.IsPredictedLate);
 
             query = sortOrder switch
             {
@@ -103,6 +110,7 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             ViewBag.UomDecimals = await _uomService.GetAllDecimalPlacesAsync();
 
             ViewBag.IsReadOnly = true;
+            ViewBag.CanWhatIf = await Permissions.CanRead(DeliveryWhatIfMenuKey);
             await PrepareIndexPermissionsAsync(MenuKey);
             return IsAjax ? PartialView("_Details", batch) : View("_Details", batch);
         }

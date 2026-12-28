@@ -40,7 +40,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         public ProcureToPayFlowTests(UiTestFixture fixture) : base(fixture) { }
 
-        [Fact]
+        [UiFact]
         public async Task PurchaseOrder_Receipt_PutAway_Invoice_Payment_FullFlow()
         {
             await ResetFixtureAsync();

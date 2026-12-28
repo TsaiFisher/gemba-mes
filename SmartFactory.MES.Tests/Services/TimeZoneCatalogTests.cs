@@ -83,7 +83,7 @@ namespace SmartFactory.MES.Tests.Services
             var options = _catalog.OptionsFor("Asia/Taipei");
 
             Assert.Equal(_catalog.Options.Count, options.Count);
-            Assert.Single(options.Where(o => o.Id == "Asia/Taipei"));
+            Assert.Single(options, o => o.Id == "Asia/Taipei");
         }
 
         [Fact]

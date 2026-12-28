@@ -192,9 +192,6 @@
     <script nonce="@(Context.Items[SmartFactory.MES.Middleware.CspNonceMiddleware.ItemKey] as string)">
         // 裝箱面板（_PackForm）：品號 → 列出各儲位庫存；掃來源箱號（換箱）→ 帶出品號、儲位、批號、數量
         let packRows = [];
-        function packEsc(s) {
-            return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        }
         function packSelect(idx) {
             const r = packRows[idx];
             document.getElementById('packLocation').value = r ? r.locationCode : '';
@@ -211,8 +208,8 @@
             if (!packRows.length) { tbody.innerHTML = `<tr><td colspan="4" class="text-muted">@Localizer["PackNoStock"]</td></tr>`; return; }
             tbody.innerHTML = packRows.map((r, i) => `
                 <tr><td><input type="radio" name="packPick" class="form-check-input" value="${i}" data-action-change="packPickRow"></td>
-                    <td>${packEsc(r.locationCode)}</td><td class="font-monospace">${packEsc(r.lotNo || '—')}</td>
-                    <td class="text-end">${r.qtyAvailable}</td></tr>`).join('');
+                    <td>${escHtml(r.locationCode)}</td><td class="font-monospace">${escHtml(r.lotNo || '—')}</td>
+                    <td class="text-end">${escHtml(r.qtyAvailable)}</td></tr>`).join('');
             const want = packRows.findIndex(r => (pickLot == null || (r.lotNo || '') === pickLot) && (pickLoc == null || r.locationCode === pickLoc));
             const idx = want >= 0 ? want : (packRows.length === 1 ? 0 : -1);
             if (idx >= 0) { tbody.querySelectorAll('input[name=packPick]')[idx].checked = true; packSelect(idx); }

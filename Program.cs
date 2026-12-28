@@ -7,7 +7,6 @@ using SmartFactory.MES.Data;
 using SmartFactory.MES.Models;
 using SmartFactory.MES.Services;
 using SmartFactory.MES.Middleware;
-using Microsoft.AspNetCore.DataProtection;
 using Serilog;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
@@ -105,8 +104,9 @@ builder.Services.AddScoped<IDateTimeService, DateTimeService>();
 builder.Services.AddSingleton<ITimeZoneCatalog, TimeZoneCatalog>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 // ⚠️ 這一行**必須寫在 ProjectZ 這一側**，即使 Core 的 Program.cs 也有同一行。
-// Program.cs 在 .gitattributes 裡是 merge=ours（ProjectZ 有 Cookie 強化／推播註冊／
-// Mobile 模組種子等客製），所以合併 Core 時 Core 的版本會被整個丟掉，**不留衝突、不警告**。
+// Program.cs 與 Core 永久分歧（ProjectZ 有 Cookie 強化／推播註冊／Mobile 模組種子等客製），
+// 合併 Core 時若整段保留本專案版本，Core 新增的註冊就會一起丟掉（2026-12-08 前它是 merge=ours，
+// 連衝突都不會出現）。
 // 漏掉的症狀：建置成功、測試全綠，但「使用者設定」頁一開就 500——
 // UserSettingsController 建構不出來，而沒有任何測試打得到那一頁。
 builder.Services.AddScoped<IPlantSwitchService, PlantSwitchService>();
@@ -133,37 +133,10 @@ builder.Services.AddHttpClient();
 builder.Services.AddSingleton<SmartFactory.MES.Services.Security.ISecurityAlertService,
     SmartFactory.MES.Services.Security.SecurityAlertService>();
 
-// ── 安全修正 M1：DataProtection 金鑰持久化 ─────────────────────────────────
-// 預設金鑰存於容器內臨時路徑（~/.aspnet/DataProtection-Keys），容器重建即遺失
-// → 既有登入 cookie / antiforgery token 全數失效、全員被登出。
-// 設 DATAPROTECTION_KEYS_DIR（生產指向掛載 volume）使金鑰跨容器重建存活；
-// SetApplicationName 固定 purpose 前綴，讓多副本水平擴充能共用同一組金鑰。
-// 未設定時（本機開發）維持 ASP.NET Core 預設行為，不影響開發流程。
-var dpKeysDir = builder.Configuration["DataProtection:KeysDirectory"]
-    ?? Environment.GetEnvironmentVariable("DATAPROTECTION_KEYS_DIR");
-var dataProtection = builder.Services.AddDataProtection()
-    .SetApplicationName("SmartFactory.MES");
-if (!string.IsNullOrWhiteSpace(dpKeysDir))
-{
-    Directory.CreateDirectory(dpKeysDir);
-    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(dpKeysDir));
-
-    // PersistKeysToFileSystem 單獨使用時，金鑰是**明文**落地：key-*.xml 的
-    // <descriptor>/<value> 就是主金鑰本體，拿到檔案即可偽造登入 cookie 與
-    // antiforgery token。啟動時 XmlKeyManager 會警告 "No XML encryptor configured"。
-    //
-    // 只在 Windows 上加密，是刻意的：本區塊原本的目標情境是 Linux 容器（金鑰放
-    // 掛載 volume 以跨容器重建存活），而 DPAPI 在那裡不存在；即使存在，加密後
-    // volume 也會綁死單一主機、失去可攜性。Windows 地端部署沒有這個顧慮。
-    //
-    // protectToLocalMachine: true（而非 CurrentUser）的理由與機器錨定檔相同
-    // （見 Services/MachineAnchor.cs）：以服務帳號執行時不需要載入使用者設定檔，
-    // 且管理員重設該帳號密碼不會讓既有金鑰變成無法解開。
-    // 代價：金鑰綁該台機器，備份還原到別台會讓既有 session 失效——對地端部署
-    // 這是正確的取捨，本來就不該讓憑材跟著備份走。
-    if (OperatingSystem.IsWindows())
-        dataProtection.ProtectKeysWithDpapi(protectToLocalMachine: true);
-}
+// ── 安全修正 M1：DataProtection 金鑰（登入 cookie、antiforgery）───────────────────
+// 設 DATAPROTECTION_KEYS_DIR 讓金鑰跨容器重建存活，設 DATAPROTECTION_CERT_PATH 以憑證加密落地的金鑰。
+// 政策與理由（ApplicationName、DPAPI、明文判定）見 Core 共用的 Services/DataProtectionSetup.cs。
+var dpKeyProtection = builder.Services.AddMesDataProtection(builder.Configuration, out var dpKeysDir);
 
 // License 授權服務：DLL 存在時使用 Phase 2 Adapter，否則 fallback 至 Phase 1 實作
 if (dllSecurityContext != null)
@@ -278,6 +251,8 @@ builder.Services.AddMesLoginRateLimiting(builder.Configuration, builder.Environm
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AuthenticatedUser", policy => policy.RequireAuthenticatedUser());
+    // 忘了標 [Authorize] 的端點預設要登入；刻意公開的要明寫 AllowAnonymous
+    options.FallbackPolicy = LoginByDefault.Policy;
 });
 
 // 跨廠別寫入守門：畫面在 A 廠渲染、送出時人已經在 B 廠 → 擋下並要求重新整理。
@@ -294,11 +269,15 @@ builder.Services.AddControllersWithViews(options =>
     .AddDataAnnotationsLocalization();
 builder.Services.AddRazorPages()
     .AddViewLocalization()
-    .AddDataAnnotationsLocalization();
+    .AddDataAnnotationsLocalization()
+    .KeepOnlyIdentityPagesInUse();   // M4：帳號套件附帶的自助頁只留登入流程在用的
 
 // 驗證訊息在地化（[Required]/[MaxLength]/隱含必填 + {0} 欄位顯示名隨語系）。
 // 根設定置於 Core，所有部署專案共用；顧問模組不需各自註冊。
 builder.Services.AddLocalizedValidation();
+
+// 廠別、簽核狀態等由伺服器決定的欄位，不接受請求自帶的值。
+builder.Services.AddServerManagedFieldBinding<ApplicationDbContext>();
 
 // ── 模組自動掃描（IAppModule）──────────────────────────────────────────────
 // 自動掃描所有已載入組件中實作 IAppModule 的類別，無需修改此檔案即可擴充服務
@@ -311,6 +290,14 @@ foreach (var module in appModules)
     module.RegisterServices(builder.Services, builder.Configuration);
 
 var app = builder.Build();
+
+// 金鑰明文落地不擋啟動（既有部署照常可跑），但要在日誌裡醒目到看得見。
+if (DataProtectionSetup.IsPlaintextAtRest(dpKeyProtection, app.Environment.IsDevelopment()))
+{
+    Log.Warning("⚠️ DataProtection 金鑰以明文存於 {KeysDir}：拿到該目錄（或其備份）即可偽造登入 cookie。"
+        + "請設定 DataProtection:CertificatePath 以憑證加密，見 INSTALL.md「登入金鑰加密」。",
+        dpKeysDir ?? "~/.aspnet/DataProtection-Keys");
+}
 
 foreach (var module in appModules)
     module.Configure(app);
@@ -402,7 +389,7 @@ app.MapHealthChecks("/health", new HealthCheckOptions
             });
         await context.Response.WriteAsync(result);
     }
-});
+}).AllowAnonymous();   // 一定要公開：轉到登入頁的話，會跟著轉址的探針拿到 200，把故障誤報成正常
 
 var supportedCultures = new[] { "zh-TW", "en-US" };
 var localizationOptions = new RequestLocalizationOptions()
@@ -412,38 +399,6 @@ var localizationOptions = new RequestLocalizationOptions()
 localizationOptions.RequestCultureProviders.Insert(0,
     new Microsoft.AspNetCore.Localization.CookieRequestCultureProvider());
 app.UseRequestLocalization(localizationOptions);
-
-// ── 安全修正 M4：停用未使用的 Identity DefaultUI 自助頁 ─────────────────────
-// 本系統帳號管理走自建 AccountController（/Account/ForceChangePassword、/switch-role）
-// 與自建 Login/Logout；AddDefaultUI() 另掛出一整組自助頁（自助註冊、Email 找回密碼、
-// 個資下載/自助刪除、2FA 等）——皆未接線、且無 Email 寄送設定，屬多餘攻擊面。
-// 對這些殘留路徑一律回 404（不洩漏存在）。保留 Login/Logout/AccessDenied/Lockout。
-string[] disabledIdentityPages =
-{
-    "/Identity/Account/Register",
-    "/Identity/Account/RegisterConfirmation",
-    "/Identity/Account/ForgotPassword",
-    "/Identity/Account/ForgotPasswordConfirmation",
-    "/Identity/Account/ResetPassword",
-    "/Identity/Account/ResetPasswordConfirmation",
-    "/Identity/Account/ResendEmailConfirmation",
-    "/Identity/Account/ConfirmEmail",
-    "/Identity/Account/ConfirmEmailChange",
-    "/Identity/Account/ExternalLogin",
-    "/Identity/Account/Manage",   // 整組帳號管理頁（含 PersonalData / DeletePersonalData / 2FA）
-};
-app.Use(async (context, next) =>
-{
-    foreach (var blocked in disabledIdentityPages)
-    {
-        if (context.Request.Path.StartsWithSegments(blocked, StringComparison.OrdinalIgnoreCase))
-        {
-            context.Response.StatusCode = StatusCodes.Status404NotFound;
-            return;
-        }
-    }
-    await next();
-});
 
 app.UseRouting();
 // M6：啟用 CORS middleware（預設 policy 已設為拒絕所有跨來源）
@@ -498,10 +453,6 @@ foreach (var (segment, target) in new[]
     }).AllowAnonymous();
 }
 app.MapGet("/login", context => {
-    context.Response.Redirect("/Identity/Account/Login");
-    return Task.CompletedTask;
-}).AllowAnonymous();
-app.MapGet("/Identity/Account/Register", context => {
     context.Response.Redirect("/Identity/Account/Login");
     return Task.CompletedTask;
 }).AllowAnonymous();
@@ -653,6 +604,9 @@ if (app.Configuration.GetValue("Security:SeedAccountingPeriods", true))
         new() { Id = "ACT-IV-STAGING", ModuleId = "MOD-IV", ActionKey = "Staging",          DisplayName = "備料作業",   SortOrder = 7 },
         new() { Id = "ACT-IV-OSRECV",  ModuleId = "MOD-IV", ActionKey = "OutsourceReceive", DisplayName = "委外收料",   SortOrder = 8 },
         new() { Id = "ACT-IV-OVERQTY", ModuleId = "MOD-IV", ActionKey = "OverReceiveApprove", DisplayName = "超量核准（委外超過容許上限仍可收貨，桌機同）", SortOrder = 9 },
+        // 2026-12-21 批號追溯摘要（lot-traceability-a1.md §10.9）：照常回補給已有倉儲作業的角色——
+        // 看不看得到資料另由桌機「批號追溯」的讀取權決定（Api/Mobile/MobileLotTraceController），OP 預設看不到。
+        new() { Id = "ACT-IV-TRACE",   ModuleId = "MOD-IV", ActionKey = "LotTrace",   DisplayName = "批號追溯摘要（另需桌機批號追溯的讀取權）", SortOrder = 10 },
     };
 
     // Upsert modules（更新 ModuleKey / DisplayName / IsActive，確保與代碼定義一致）

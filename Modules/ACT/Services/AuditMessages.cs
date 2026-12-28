@@ -65,5 +65,9 @@ namespace SmartFactory.MES.Modules.ACT.Services
         public const string InvGlWipNegative = "InvGlWipNegative";
         public const string InvGlWipClosed = "InvGlWipClosed";
         public const string InvGlWipVoided = "InvGlWipVoided";
+        public const string TraceKeyMissingWorkOrder = "TraceKeyMissingWorkOrder";
+        public const string TraceKeyMissingPartner = "TraceKeyMissingPartner";
+        public const string WorkCalendarMachineNoWcFixable = "WorkCalendarMachineNoWcFixable";
+        public const string WorkCalendarMachineNoWcManual = "WorkCalendarMachineNoWcManual";
     }
 }

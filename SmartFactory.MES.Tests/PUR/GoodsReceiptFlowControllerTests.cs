@@ -110,6 +110,18 @@ public class GoodsReceiptFlowControllerTests : TestBase
         return ctrl;
     }
 
+    /// <summary>
+    /// 批號追溯鍵（lot-traceability-a1.md D3）：收貨的每一筆異動都要記供應商。
+    /// 收貨有三條完成路徑（存檔即核准、簽核核准、手動確認），寫法各自一份；
+    /// 流程整合測試只走得到存檔即核准，另外兩條靠這裡逐路徑守（2026-12-21 突變 C2／C3 證實原本沒人守）。
+    /// </summary>
+    private async Task AssertEveryMovementHasSupplierAsync(string docNo, string supplier = "SUP001")
+    {
+        var moves = await _context.StockMovements.IgnoreQueryFilters().Where(s => s.DocNo == docNo).ToListAsync();
+        Assert.NotEmpty(moves);
+        Assert.All(moves, m => Assert.Equal(supplier, m.PartnerCode));
+    }
+
     private GoodsReceipt SeedReceipt(string id, DocStatus status, DocumentApprovalStatus appr,
         string productCode = "MAT001", string? locationCode = "A-01", decimal qty = 100, decimal putAway = 0)
     {
@@ -179,6 +191,7 @@ public class GoodsReceiptFlowControllerTests : TestBase
             .FirstOrDefaultAsync(s => s.DocNo == "PE2025000002");
         Assert.NotNull(sm);
         Assert.Equal(1, sm!.Direction);
+        await AssertEveryMovementHasSupplierAsync("PE2025000002");
         // 簡化模式：完成即過帳進正常倉 → 就地按明細收貨量認列（一明細一次）。
         _mockApInvoice.Verify(a => a.GenerateFromGoodsReceiptAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _mockApInvoice.Verify(a => a.AccrueForReceivedQtyAsync("PE2025000002", 1, 100m, It.IsAny<CancellationToken>()), Times.Once);
@@ -295,6 +308,7 @@ public class GoodsReceiptFlowControllerTests : TestBase
         var gr = await _context.GoodsReceipts.Include(g => g.Lines)
             .FirstAsync(g => g.SupplierCode == "SUP001");
         Assert.Equal(DocStatus.Posted, gr.Status);
+        await AssertEveryMovementHasSupplierAsync(gr.GoodsReceiptId);
         // 簡化模式：存檔即過帳進正常倉 → 就地按明細收貨量認列（BuildSaveVm 一明細、量 5）。
         _mockApInvoice.Verify(a => a.GenerateFromGoodsReceiptAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _mockApInvoice.Verify(a => a.AccrueForReceivedQtyAsync(gr.GoodsReceiptId, 1, 5m, It.IsAny<CancellationToken>()), Times.Once);
@@ -378,6 +392,7 @@ public class GoodsReceiptFlowControllerTests : TestBase
         var reloaded = await _context.GoodsReceipts.FindAsync("PE-APPR-0002");
         Assert.Equal(DocumentApprovalStatus.Approved, reloaded!.ApprovalStatus);
         Assert.Equal(DocStatus.Posted, reloaded.Status);
+        await AssertEveryMovementHasSupplierAsync("PE-APPR-0002");
         // 簽核核准同步走簡化模式（Posted）→ 就地按明細收貨量認列（SeedReceipt 一明細、量 100）。
         _mockApInvoice.Verify(a => a.GenerateFromGoodsReceiptAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _mockApInvoice.Verify(a => a.AccrueForReceivedQtyAsync("PE-APPR-0002", 1, 100m, It.IsAny<CancellationToken>()), Times.Once);

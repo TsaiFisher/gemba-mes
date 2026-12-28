@@ -20,7 +20,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         public NcrDispositionFlowTests(UiTestFixture fixture) : base(fixture) { }
 
-        [Fact]
+        [UiFact]
         public async Task 報廢_執行後開出已過帳報廢單並扣庫存_結案_報廢單可作廢回沖()
         {
             await ResetFixtureAsync();
@@ -51,7 +51,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.Empty(JsErrors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 退貨_來源為進料檢驗_執行後開出追回原進貨單的採購退貨草稿()
         {
             await ResetFixtureAsync();
@@ -77,7 +77,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.Empty(JsErrors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 退件重工_執行後開出委外重工單草稿_預設廠商全責()
         {
             await ResetFixtureAsync();
@@ -98,7 +98,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.Empty(JsErrors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 特採_未核准先執行被擋_送審核准後才能執行()
         {
             await ResetFixtureAsync();
@@ -119,7 +119,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.Empty(JsErrors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 未處置的NCR可從明細面板刪除()
         {
             await ResetFixtureAsync();

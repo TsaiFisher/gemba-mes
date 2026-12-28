@@ -28,6 +28,7 @@
     <a href="inventory-balance.html" class="nav-link"><span lang="zh">庫存餘額查詢</span><span lang="en">Inventory Balance</span></a>
     <a href="stock-movement.html" class="nav-link"><span lang="zh">庫存異動明細</span><span lang="en">Stock Movements</span></a>
     <a href="stock-ledger.html" class="nav-link"><span lang="zh">庫存異動帳本</span><span lang="en">Inventory Ledger</span></a>
+    <a href="lot-trace.html" class="nav-link"><span lang="zh">批號追溯</span><span lang="en">Lot Traceability</span></a>
     <a href="warehouse-ops.html" class="nav-link"><span lang="zh">倉庫作業</span><span lang="en">Warehouse Operations</span></a>
     <a href="material-staging.html" class="nav-link"><span lang="zh">備料單</span><span lang="en">Material Staging</span></a>
     <a href="scrap-doc.html" class="nav-link"><span lang="zh">報廢單</span><span lang="en">Scrap Doc</span></a>
@@ -69,6 +70,9 @@
     <h3><span lang="zh">建立調撥單</span><span lang="en">Create transfer</span></h3>
     <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">點「新增」開啟側欄，填寫調撥單表頭與明細行後儲存（草稿）。</span><span lang="en">Click "Add" to open the panel, fill in the transfer header and lines, then save (as a draft).</span></div></div>
     <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">點「送審」進入簽核流程；核准後單據自動轉「已確認」。若免簽核，直接點「確認」。</span><span lang="en">Click "Submit" to start the approval flow; the document turns to "Confirmed" once approved. Where no approval is required, click "Confirm" directly.</span></div></div>
+    <div class="note-box"><i class="bi bi-exclamation-triangle-fill me-1 text-warning"></i>
+      <strong><span lang="zh">客供倉與其他倉庫之間不可調撥：</span><span lang="en">No transfers between a customer-supplied warehouse and any other warehouse:</span></strong><span lang="zh">客供倉的料不計價，調過去會讓存貨總帳對不起來、擋住月結，所以存檔與過帳時都會擋下。兩個客供倉之間可以調撥。
+      客供料要領去生產，請用發退料單直接從客供倉發料，或用備料單備到備料區。成本計算方式是移動加權平均的品號，若同時有自有料，請用發退料單：備到備料區後，客供料會以自有料的單價計價，並算進工單成本。</span><span lang="en"> Customer-supplied stock has no cost, so moving it would leave the inventory ledger out of balance with the general ledger and block period close. The transfer is rejected both when you save and when it posts. Transfers between two customer-supplied warehouses are allowed. To use the material in production, issue it directly from the customer-supplied warehouse with a material slip, or move it to the staging area with a staging order. For a product whose cost method is Moving Average and that you also hold as your own stock, use a material slip: once staged, the customer-supplied material is valued at the unit cost of your own stock and charged to the work order.</span></div>
     <h3><span lang="zh">後續作業</span><span lang="en">Follow-up actions</span></h3>
     <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">已確認/已過帳單據可點「列印」產生含 QR Code 的正式表單（新分頁開啟）。</span><span lang="en">Confirmed and posted documents can be printed with "Print", producing the official form with a QR code in a new tab.</span></div></div>
     <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">已過帳單據如需沖銷，點「作廢」並填寫原因；系統產生反向庫存/帳務異動。</span><span lang="en">To reverse a posted document, click "Void" and enter a reason; the system creates the reversing stock and accounting entries.</span></div></div>

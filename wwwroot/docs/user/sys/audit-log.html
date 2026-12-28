@@ -38,6 +38,7 @@
     <a href="system-param.html" class="nav-link"><span lang="zh">系統參數</span><span lang="en">System Parameters</span></a>
     <a href="user-settings.html" class="nav-link"><span lang="zh">個人設定</span><span lang="en">Personal Settings</span></a>
     <a href="qa-assistant.html" class="nav-link"><span lang="zh">手冊問答</span><span lang="en">Ask the Manual</span></a>
+    <a href="ai-usage.html" class="nav-link"><span lang="zh">AI 用量</span><span lang="en">AI Usage</span></a>
     <div class="sidebar-heading"><span lang="zh">相關模組</span><span lang="en">Related modules</span></div>
     <a href="../apr/index.html" class="nav-link"><span lang="zh">簽核管理（APR）</span><span lang="en">Approval Management (APR)</span></a>
     <a href="../bas/index.html" class="nav-link"><span lang="zh">基本資料（BAS）</span><span lang="en">Master Data (BAS)</span></a>
@@ -65,6 +66,10 @@
         <tr><td><span lang="zh">含無廠別記錄</span><span lang="en">Include unplanted records</span></td><td><span lang="zh">預設只看</span><span lang="en">By default you see only entries for the </span><b><span lang="zh">目前所在廠</span><span lang="en">plant you are currently in</span></b><span lang="zh">的紀錄。勾選後，額外納入不屬於任何廠的紀錄——使用者、角色、權限這類全公司共用的設定改動就屬於這一類。</span><span lang="en">. Tick it to additionally include entries that belong to no plant: changes to company-wide settings such as users, roles and permissions fall into this group.</span></td></tr>
       </tbody>
     </table>
+
+    <div class="tip-box"><i class="bi bi-lightbulb-fill me-1 text-primary"></i>
+      <strong><span lang="zh">誰查過某位使用者的 AI 用量：</span><span lang="en">Who looked up a user's AI usage:</span></strong><span lang="zh">資料表類型選「AI 用量・指定使用者查詢」（有人查過才會出現在下拉裡）。這是事件紀錄、不是資料異動，操作欄沿用「修改」；使用者欄是查詢者，資料ID 是被查的使用者代碼，期間與筆數在明細的變更內容裡。見</span><span lang="en"> choose the entity type "AI Usage · User Query" (it appears in the list once someone has made such a query). It is an event record, not a data change, and the Action column shows "Update"; the User column is who queried, the entity ID is the user code that was looked up, and the period and record count are in the changes on the details view. See </span><a href="ai-usage.html#user-query"><span lang="zh">AI 用量 → 指定使用者查詢</span><span lang="en">AI Usage → Query a specific user</span></a><span lang="zh">。</span><span lang="en">.</span>
+    </div>
 
     <div class="note-box"><i class="bi bi-exclamation-triangle-fill me-1 text-warning"></i>
       <strong><span lang="zh">查不到權限或使用者的異動？先勾「含無廠別記錄」：</span><span lang="en">Cannot find a change to a user or a permission? Tick "Include unplanted records" first:</span></strong><span lang="zh">這類設定不隸屬任何廠，預設的廠別篩選會把它們濾掉，畫面看起來就像「沒有人動過」。2026-10-21 起，本身沒有廠別的資料（單據明細行、使用者、角色、權限、共用主檔）改記</span><span lang="en"> settings like these belong to no plant, so the default plant filter hides them and the screen looks as though nobody ever touched them. From 21 October 2026, changes to records that have no plant of their own (document lines, users, roles, permissions, shared master data) are filed under </span><b><span lang="zh">操作者當時所在的廠</span><span lang="en">the plant the person making the change was in</span></b><span lang="zh">，預設就看得到；在此之前的舊紀錄仍要勾選才會出現。</span><span lang="en">, so they show by default; older entries still need the box ticked.</span>

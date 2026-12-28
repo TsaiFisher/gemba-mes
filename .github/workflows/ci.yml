@@ -54,7 +54,7 @@ jobs:
         env:
           EF_BUILD_CONFIG: Release
         run: |
-          dotnet tool install -g dotnet-ef --version 10.*
+          dotnet tool install -g dotnet-ef --version 10.0.15
           export PATH="$PATH:$HOME/.dotnet/tools"
           bash scripts/check-snapshot-drift.sh
 

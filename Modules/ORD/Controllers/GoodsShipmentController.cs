@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SmartFactory.MES.Modules._Shared.ReferenceValidation;
 using SmartFactory.MES.Data;
 using SmartFactory.MES.Models;
 using SmartFactory.MES.Modules.BAS.Services;
@@ -302,6 +303,7 @@ namespace SmartFactory.MES.Modules.ORD.Controllers
                         TypeCode     = doc.TypeCode,
                         TypeCategory = "Sales",
                         CreatedBy    = _userContext.UserId,
+                        PartnerCode  = doc.CompanyCode,   // 追溯鍵（lot-traceability-a1 §D3）：出貨對象＝客戶
                         Lines        = lines,
                         SetDocPosted = () => doc.Status = DocStatus.Posted,
                     });
@@ -566,6 +568,8 @@ namespace SmartFactory.MES.Modules.ORD.Controllers
 
         private async Task UpdateSalesOrderShippedQtyAsync(GoodsShipment doc)
         {
+            // 先核對訂單屬本廠：下面的超量訊息會寫出訂單的數量，不能等到存檔才擋
+            await ReferenceValidator.EnsureDocumentsAsync(_context, ReferenceMaster.SalesOrder, doc.Lines.Select(l => l.SalesOrderId));
             foreach (var line in doc.Lines.Where(l => !string.IsNullOrEmpty(l.SalesOrderId) && l.SoLineNo.HasValue))
             {
                 var soLine = await _context.SalesOrderLines.FindAsync(line.SalesOrderId, line.SoLineNo.Value);

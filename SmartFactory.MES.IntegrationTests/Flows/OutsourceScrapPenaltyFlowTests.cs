@@ -215,7 +215,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                     .SingleAsync(i => i.SourceDocType == "OutsourceReceipt" && i.SourceDocId == Rcpt);
 
                 // 扣款是發票負項，不另開折讓單
-                Assert.Equal(-expectedPenalty, Assert.Single(invoice.Lines.Where(l => l.LineAmount < 0)).LineAmount);
+                Assert.Equal(-expectedPenalty, Assert.Single(invoice.Lines, l => l.LineAmount < 0).LineAmount);
                 Assert.Equal(payable, invoice.TotalAmount);
             }
 

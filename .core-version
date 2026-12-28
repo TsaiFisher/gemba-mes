@@ -1,10 +1,16 @@
 CORE_VERSION=0.1.0
 CORE_REPO=https://github.com/TsaiFisher/SmartFactory.MES.git
-LAST_SYNC=2026-07-13
-LAST_SYNC_SHA=87a189172e3a2fec44d65cdd4222d5497aff16ea
+LAST_SYNC=2026-12-08
+LAST_SYNC_SHA=32d3df68bc0f3f972051da22f8476c05036f3f37
 MIN_SECURITY_DLL_VERSION=0.1.0
 
-# Selective adoption; LAST_SYNC above remains the last full synchronization.
-LAST_SECURITY_SYNC=2026-11-16
-LAST_SECURITY_SYNC_SHA=0c13aed11719c8a8ae38d35f4ce40bcaa8adda28
-LAST_SECURITY_SYNC_SCOPE=PR68,PR69,PR70,PR71,PR72,PR73,PR74,PR75,PR76,PR77,PR78,PR79,PR80
+# 2026-12-08 closure merge: upstream/main merged as a real merge commit (merge-base reset from
+# a3980fa6, 2026-05-19). Content had already been adopted selectively; differences that remain
+# are frozen in scripts/core-drift-baseline.txt.
+# Selective adoption since the closure merge (file-by-file sync, NOT a merge: LAST_SYNC_SHA above
+# stays the merge base; the next update-core.sh merge will see these files as already adopted):
+LAST_SECURITY_SYNC=2026-12-28
+LAST_SECURITY_SYNC_SHA=eba263fe59200f551a7a27aceb423ba6c813e432
+LAST_SECURITY_SYNC_SCOPE=PR89,PR90,PR91,PR92
+# Before the closure merge (superseded by it): 2026-11-16, 0c13aed11719c8a8ae38d35f4ce40bcaa8adda28,
+# PR68,PR69,PR70,PR71,PR72,PR73,PR74,PR75,PR76,PR77,PR78,PR79,PR80

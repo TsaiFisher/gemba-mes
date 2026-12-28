@@ -158,16 +158,17 @@ function showToast(message, type = 'info') {
     const container = document.getElementById('toast-container');
     if (!container) return;
 
-    const id = `toast-${Date.now()}`;
-    const html = `
-        <div id="${id}" class="toast align-items-center text-bg-${type} border-0" role="alert">
-            <div class="d-flex">
-                <div class="toast-body">${message}</div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-            </div>
+    const toastEl = document.createElement('div');
+    toastEl.className = `toast align-items-center text-bg-${type} border-0`;
+    toastEl.setAttribute('role', 'alert');
+    toastEl.innerHTML = `
+        <div class="d-flex">
+            <div class="toast-body"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
         </div>`;
-    container.insertAdjacentHTML('beforeend', html);
-    const toastEl = document.getElementById(id);
+    // 訊息會夾帶伺服器回傳的品號、批號，也可能是掃到的條碼內容：一律當純文字
+    toastEl.querySelector('.toast-body').textContent = message;
+    container.appendChild(toastEl);
     const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
     toast.show();
     toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());

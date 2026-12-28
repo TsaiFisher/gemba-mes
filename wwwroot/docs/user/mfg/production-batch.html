@@ -38,6 +38,7 @@
     <a href="../osp/outsource-quotation.html" class="nav-link"><span lang="zh">委外報價主檔</span><span lang="en">Outsource Quotation</span></a>
     <a href="schedule.html" class="nav-link"><span lang="zh">生產排程</span><span lang="en">Production Schedule</span></a>
     <a href="schedule-query.html" class="nav-link"><span lang="zh">排程查詢</span><span lang="en">Schedule Query</span></a>
+    <a href="delivery-what-if.html" class="nav-link"><span lang="zh">交期試算</span><span lang="en">Delivery What-if</span></a>
     <a href="preparation-board.html" class="nav-link"><span lang="zh">生產準備看板</span><span lang="en">Preparation Board</span></a>
     <a href="line-status.html" class="nav-link"><span lang="zh">產線即時看板</span><span lang="en">Production Line Status</span></a>
     <a href="dispatch.html" class="nav-link"><span lang="zh">派工作業</span><span lang="en">Dispatch Operations</span></a>
@@ -71,6 +72,7 @@
 
     <h2 id="search"><i class="bi bi-search me-2 text-primary"></i><span lang="zh">查詢</span><span lang="en">Search</span></h2>
     <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">查詢列輸入條件後點「查詢」；欄位標題可點擊排序，清單下方有分頁導航。</span><span lang="en">Enter your criteria on the query bar and click "Search"; column headers can be clicked to sort, and the paging controls sit below the list.</span></div></div>
+    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">每列與明細的「試算交期」開啟<a href="delivery-what-if.html">交期試算</a>並帶入該批，算出要加班、提高優先序或委外才趕得上（只試算、不改資料）；明細的按鈕在「預計延誤」標記旁。需要交期試算的查看權限才會顯示。</span><span lang="en">The "What-if" link on each row and in the details opens <a href="delivery-what-if.html">Delivery what-if</a> with that batch, to work out whether overtime, a higher priority or outsourcing would make the date (it only calculates and changes nothing); in the details it sits next to the predicted-late badge. It appears only if you can view Delivery what-if.</span></div></div>
         <h2 id="field-reference"><i class="bi bi-table me-2 text-primary"></i><span lang="zh">欄位說明</span><span lang="en">Field reference</span></h2>
     <h3><span lang="zh">查詢條件</span><span lang="en">Query criteria</span></h3>
     <table class="table table-sm field-table border">
@@ -78,6 +80,7 @@
       <tbody>
         <tr><td><span lang="zh">查詢</span><span lang="en">Search</span></td><td><span lang="zh">生產批號或品號的模糊比對</span><span lang="en">Partial match on the batch number or item</span></td></tr>
         <tr><td><span lang="zh">狀態</span><span lang="en">Status</span></td><td><span lang="zh">依生產批狀態篩選</span><span lang="en">Filters by production batch status</span></td></tr>
+        <tr><td><span lang="zh">只看預計延誤</span><span lang="en">Predicted late only</span></td><td><span lang="zh">只列排程預測會晚於須完成日的批（即帶「預計延誤」標記的批）</span><span lang="en">Lists only batches the schedule forecasts to finish after their due date (those with the predicted-late badge)</span></td></tr>
       </tbody>
     </table>
     <h3><span lang="zh">清單欄位</span><span lang="en">List columns</span></h3>

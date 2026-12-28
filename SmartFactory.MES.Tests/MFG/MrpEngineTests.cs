@@ -724,7 +724,7 @@ public class MrpEngineTests : TestBase
         var line = await _context.MrpRunLines.AsNoTracking().SingleAsync();
         Assert.Equal(50m, line.StockQty);
         Assert.Equal(0m, line.PurchaseQty);
-        Assert.Empty(result.PurchaseDemands.Where(d => d.ProductCode == "RM"));
+        Assert.DoesNotContain(result.PurchaseDemands, d => d.ProductCode == "RM");
     }
 
     [Fact]

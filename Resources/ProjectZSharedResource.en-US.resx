@@ -120,6 +120,7 @@
   <data name="InventoryBalance" xml:space="preserve"><value>Inventory Balance</value></data>
   <data name="StockMovement" xml:space="preserve"><value>Stock Movements</value></data>
   <data name="StockLedger" xml:space="preserve"><value>Inventory Ledger</value></data>
+  <data name="LotTrace" xml:space="preserve"><value>Lot Traceability</value></data>
   <data name="InventoryValuation" xml:space="preserve"><value>Inventory Valuation</value></data>
   <data name="LandedCostAllocation" xml:space="preserve"><value>Landed Cost Allocation</value></data>
   <data name="WarehouseOps" xml:space="preserve"><value>Warehouse Operations</value></data>
@@ -213,6 +214,21 @@
   <data name="GanttActualRowSuffix" xml:space="preserve"><value> Actual</value></data>
   <data name="PriorityOutOfRange" xml:space="preserve"><value>Priority must be between 1 and 9999.</value></data>
   <data name="ScheduleQuery" xml:space="preserve"><value>Schedule Query</value></data>
+  <data name="DeliveryWhatIf" xml:space="preserve"><value>Delivery What-if</value></data>
+  <data name="WhatIfErr_BatchNotFound" xml:space="preserve"><value>No batch to try: it is not in this plant, or has no released or in-progress work order.</value></data>
+  <data name="WhatIfErr_PriorityBelowOne" xml:space="preserve"><value>Priority cannot be below 1.</value></data>
+  <data name="WhatIfErr_OutsourceDays" xml:space="preserve"><value>Outsourcing days must be a whole number of at least 1.</value></data>
+  <data name="WhatIfErr_OutsourceNotInBatch" xml:space="preserve"><value>The operation to outsource does not belong to this batch.</value></data>
+  <data name="WhatIfErr_OutsourceNotPending" xml:space="preserve"><value>The operation to outsource has started or finished; only operations not yet started can be tried.</value></data>
+  <data name="WhatIfErr_OvertimeNoShift" xml:space="preserve"><value>Overtime can only go on days with a regular shift.</value></data>
+  <data name="WhatIfErr_OvertimeOverCap" xml:space="preserve"><value>Overtime exceeds the limit (regular + overtime at most 24 hours, not past midnight).</value></data>
+  <data name="WhatIfErr_OvertimeUnknownResource" xml:space="preserve"><value>The overtime machine is not among the schedulable machines.</value></data>
+  <data name="WhatIfGantt_Stale" xml:space="preserve"><value>Scheduling data changed after this run, so the preview no longer matches the plan; run it again.</value></data>
+  <data name="WhatIfGantt_Mismatch" xml:space="preserve"><value>Replaying the plan does not match this run; run it again.</value></data>
+  <data name="WhatIfGantt_Legacy" xml:space="preserve"><value>This run is older and lacks the data the preview needs; run it again.</value></data>
+  <data name="WhatIfGantt_NoPlan" xml:space="preserve"><value>There is no such plan.</value></data>
+  <data name="WhatIfGanttOutsourceRow" xml:space="preserve"><value>Outsourced</value></data>
+  <data name="WhatIfGanttOvertimeRowSuffix" xml:space="preserve"><value> (overtime)</value></data>
   <data name="PreparationBoard" xml:space="preserve"><value>Preparation Board</value></data>
   <data name="Dispatch" xml:space="preserve"><value>Dispatch Operations</value></data>
   <data name="LineStatus" xml:space="preserve"><value>Production Line Status</value></data>
@@ -1312,6 +1328,8 @@
   <data name="AuditEntity_ChartOfAccount" xml:space="preserve"><value>Chart of Accounts</value></data>
   <data name="AuditEntity_ChecklistItem" xml:space="preserve"><value>Month-end Checklist Item</value></data>
   <data name="AuditEntity_ClientTelemetryEvent" xml:space="preserve"><value>Device Telemetry Event</value></data>
+  <data name="AuditEntity_InferenceUsageRecord" xml:space="preserve"><value>Inference Usage Record</value></data>
+  <data name="AuditEntity_InferenceUsageDaily" xml:space="preserve"><value>Inference Usage Daily Summary</value></data>
   <data name="AuditEntity_Company" xml:space="preserve"><value>Company / Customer</value></data>
   <data name="AuditEntity_CompanyContact" xml:space="preserve"><value>Company / Customer Contact</value></data>
   <data name="AuditEntity_Container" xml:space="preserve"><value>Container</value></data>
@@ -1426,6 +1444,7 @@
   <data name="AuditEntity_SampleDocLocationDetail" xml:space="preserve"><value>Sample Document Location Detail</value></data>
   <data name="AuditEntity_ScheduleRunChange" xml:space="preserve"><value>Schedule Run Change</value></data>
   <data name="AuditEntity_ScheduleRunLog" xml:space="preserve"><value>Schedule Run Log</value></data>
+  <data name="AuditEntity_DeliveryWhatIfRun" xml:space="preserve"><value>Delivery What-if Run</value></data>
   <data name="AuditEntity_ScheduleRunState" xml:space="preserve"><value>Last Schedule Run</value></data>
   <data name="AuditEntity_ScheduledJobRun" xml:space="preserve"><value>Scheduled Job Run</value></data>
   <data name="AuditEntity_ScrapDoc" xml:space="preserve"><value>Scrap Document</value></data>
@@ -1460,4 +1479,16 @@
   <data name="AuditEntity_WorkOrderActualCost" xml:space="preserve"><value>Work Order Actual Cost</value></data>
   <data name="AuditEntity_WorkOrderMaterial" xml:space="preserve"><value>Work Order Material</value></data>
   <data name="AuditEntity_WorkOrderOperation" xml:space="preserve"><value>Work Order Operation</value></data>
+  <data name="BackupBanner_Never" xml:space="preserve"><value>No successful database backup has been recorded. Make sure the backup schedule (scripts/backup-db.sh) is set up and has run.</value></data>
+  <data name="BackupBanner_Stale" xml:space="preserve"><value>The database has not been backed up successfully for more than {0} hours (last: {1}). Check the backup schedule.</value></data>
+  <data name="BackupBanner_LastFailed" xml:space="preserve"><value>The last database backup failed ({0}): {1}</value></data>
+  <data name="BackupBanner_Unprotected" xml:space="preserve"><value>The last database backup ({0}) is neither encrypted nor stored off-site: it is lost together with the server, and can be read as is.</value></data>
+  <data name="BackupBanner_HowTo" xml:space="preserve"><value>How to fix</value></data>
+  <data name="AiUsage" xml:space="preserve"><value>AI usage</value></data>
+  <data name="AuditEntity_AiUsage.UserQuery" xml:space="preserve"><value>AI Usage · User Query</value></data>
+  <data name="WorkCalendar_MachineUnknownFmt" xml:space="preserve"><value>Machine {0} is not found in this plant (add it to a work center's machine list first).</value></data>
+  <data name="WorkCalendar_MachineAmbiguousFmt" xml:space="preserve"><value>Machine {0} belongs to several work centers ({1}); choose a work center.</value></data>
+  <data name="WorkCalendar_MachineNotInWorkCenterFmt" xml:space="preserve"><value>Machine {0} does not belong to work center {1} (belongs to: {2}).</value></data>
+  <data name="WorkCalendar_RepairNoPlant" xml:space="preserve"><value>Select a plant first.</value></data>
+  <data name="WorkCalendar_RepairDoneFmt" xml:space="preserve"><value>Work center filled in: {0} day row(s), {1} segment(s). Left unchanged: {2} day row(s) whose date already has data, {3} machine(s) not found or belonging to several work centers.</value></data>
 </root>

@@ -44,6 +44,11 @@
                     {
                         <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i>@Localizer["PredictedLate"]</span>
                     }
+                    @if (ViewBag.CanWhatIf == true)
+                    {
+                        <a class="btn btn-sm btn-outline-primary ms-1" href="@Url.Action("Index", "DeliveryWhatIf", new { batchId = Model.BatchId })"
+                           title="@Localizer["WhatIfHint"]"><i class="bi bi-calculator"></i> @Localizer["WhatIf"]</a>
+                    }
                 </div>
             </div>
             <div class="col-md-6"><span class="text-muted small">@Localizer["ProductCode"]</span><div>@Model.ProductCode</div></div>

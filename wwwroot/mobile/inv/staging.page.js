@@ -15,12 +15,12 @@ async function loadOrders() {
     const list = data?.data || [];
     if (list.length === 0) { box.innerHTML = `<div class="text-center text-muted py-3">${t('stg.none')}</div>`; return; }
     box.innerHTML = list.map(o => `
-        <div class="border rounded p-2 mb-2 slip-item" data-action="openOrder" data-id="${matEsc(o.stagingId)}">
+        <div class="border rounded p-2 mb-2 slip-item" data-action="openOrder" data-id="${escHtml(o.stagingId)}">
             <div class="d-flex justify-content-between">
-                <span class="fw-semibold">${matEsc(o.stagingId)}</span>
-                <span class="badge ${o.status === 'Confirmed' ? 'bg-primary' : 'bg-secondary'}">${t('stg.st.' + o.status)}</span>
+                <span class="fw-semibold">${escHtml(o.stagingId)}</span>
+                <span class="badge ${o.status === 'Confirmed' ? 'bg-primary' : 'bg-secondary'}">${escHtml(t('stg.st.' + o.status))}</span>
             </div>
-            <div class="small text-muted">${matEsc(o.sourceId || '—')} → ${matEsc(o.stagingWhCode || '—')} / ${matEsc(o.stagingLocationCode || '—')} · ${tf('mslip.lines', o.lineCount)}</div>
+            <div class="small text-muted">${escHtml(o.sourceId || '—')} → ${escHtml(o.stagingWhCode || '—')} / ${escHtml(o.stagingLocationCode || '—')} · ${escHtml(tf('mslip.lines', o.lineCount))}</div>
         </div>`).join('');
 }
 
@@ -49,8 +49,8 @@ function renderLines() {
     document.getElementById('lineRows').innerHTML = current.lines.map(l => `
         <div class="mat-line">
             <div class="d-flex justify-content-between">
-                <span class="mat-product">${matEsc(l.productCode)}</span>
-                <span class="small text-muted">${t('stg.required')} ${l.requiredQty} ${matEsc(l.uomCode || '')}</span>
+                <span class="mat-product">${escHtml(l.productCode)}</span>
+                <span class="small text-muted">${t('stg.required')} ${escHtml(l.requiredQty)} ${escHtml(l.uomCode || '')}</span>
             </div>
             ${confirmed ? `<div class="mt-1">${matStockChips(String(l.lineNo), l.stock, picks[l.lineNo].loc, null)}</div>` : ''}
         </div>`).join('');

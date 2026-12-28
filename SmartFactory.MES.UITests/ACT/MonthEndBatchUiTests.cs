@@ -28,9 +28,8 @@ namespace SmartFactory.MES.UITests.ACT
         private static Task<string?> PeriodStatusAsync() => Scalar(
             $"""SELECT "Status"::text FROM "AccountingPeriods" WHERE "PeriodId"='{Period}' AND "PlantId"='P1'""");
 
-        private async Task OpenMonthEndAsync(IPage page) =>
-            await page.GotoAsync($"{_fixture.BaseUrl}/MonthEnd?periodId={Period}",
-                new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        private Task OpenMonthEndAsync(IPage page) =>
+            PageNav.GotoAsync(page, $"{_fixture.BaseUrl}/MonthEnd?periodId={Period}");
 
         /// <summary>按下後輪詢直到 SQL 回傳非零、或紅色錯誤 toast 出現。</summary>
         private static async Task WaitDbAsync(IPage page, string countSql, string what)
@@ -54,7 +53,7 @@ namespace SmartFactory.MES.UITests.ACT
             await OpenMonthEndAsync(page);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 部門費用串到步驟4重估_外幣重評_NRV_跳過_取消月結_步驟9入帳()
         {
             await SeedFixture.ResetAsync();

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace SmartFactory.MES.Models
 {
@@ -24,7 +25,7 @@ namespace SmartFactory.MES.Models
     /// 檢驗規格：定義產品（或產品族）的 MIL-STD-1916 驗證等級與抽樣類型。
     /// 供 IQC（進料）與 IPQC（製程）共用。
     /// </summary>
-    public class InspectionSpec
+    public class InspectionSpec : IPlantEntity
     {
         public string SpecId { get; set; } = string.Empty;
 
@@ -33,7 +34,7 @@ namespace SmartFactory.MES.Models
 
         [Required, MaxLength(100)]
         public string SpecName { get; set; } = string.Empty;
-        public string? PlantId    { get; set; }
+        public string? PlantId { get; set; }
 
         /// <summary>適用品號（null = 全品號通用）</summary>
         public string? ProductCode   { get; set; }
@@ -89,15 +90,15 @@ namespace SmartFactory.MES.Models
         /// <summary>抽樣計數邊界（null = 舊資料，視同 SpecLevel）</summary>
         public SamplingScope? SamplingScope { get; set; }
 
-        // ── 執行狀態（由 SamplingPlanService 動態維護）─────────────────────
+        // ── 執行狀態（由 SamplingPlanService 動態維護，表單帶進來的不採用：自帶 SkipLot 就等於免驗）──
         /// <summary>現行抽樣狀態：Normal / Tightened / Reduced / SkipLot</summary>
-        public string SamplingState     { get; set; } = "Normal";
+        [BindNever] public string SamplingState { get; set; } = "Normal";
 
         /// <summary>目前連續合格批數</summary>
-        public int ConsecutivePasses    { get; set; } = 0;
+        [BindNever] public int ConsecutivePasses { get; set; } = 0;
 
         /// <summary>跳批模式下的批次計數器（每批 +1，符合頻率才抽）</summary>
-        public int LotCounter           { get; set; } = 0;
+        [BindNever] public int LotCounter { get; set; } = 0;
 
         public bool IsActive         { get; set; } = true;
 
@@ -146,8 +147,11 @@ namespace SmartFactory.MES.Models
     /// <summary>
     /// 檢驗單：IQC（進料）或 IPQC（製程）的一次抽樣記錄。
     /// 依 InspectionSpec 取得應抽樣數，執行後記錄結果。
+    ///
+    /// <para>2026-12-28 起與檢驗規格、手機進料檢驗紀錄一起實作 <see cref="IPlantEntity"/>：原本有廠別欄位卻不套用
+    /// 廠別過濾，廠別全靠每個動作自己寫條件；檢驗單的檢視、列印、登錄結果都漏了，拿單號就能改別廠的檢驗結果。</para>
     /// </summary>
-    public class InspectionOrder
+    public class InspectionOrder : IPlantEntity
     {
         public string InspectionOrderId { get; set; } = Guid.NewGuid().ToString("N");
         public string? PlantId           { get; set; }

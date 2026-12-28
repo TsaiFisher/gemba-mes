@@ -1,6 +1,6 @@
 {
   "sourcePath": ".claude/specifications/mfg-domain.md",
-  "sourceHash": "eec621e859afc141144697e3253a696a13ffb5684286a491d0ee094320bb9f7d",
+  "sourceHash": "92ed0acfb1cdcef8abdcc92a418df33a425ae325befa8fa213db514640f0708f",
   "entries": [
     {
       "slug": "mfg-domain-3fc9c69e",
@@ -99,14 +99,6 @@
       "sourceSectionHash": "5834f60b741c1a5f8919f49eddb69341eab2d157fc273a86e261d924d6b4a501"
     },
     {
-      "slug": "mfg-domain-3c5a0658",
-      "lang": "zh",
-      "headingPath": "MFG 模組領域模型草稿（mfg-domain.md） › 7. 排程演算法（WW02 邏輯抽煉） › 7.1 資料準備",
-      "text": "排程資料準備與機台可用性判斷｜系統在進行排程時，會優先考慮那些已經有派工但尚未滿足特定條件的生產任務，以及所有尚未安排任何派工的任務。此外，排程只會考慮目前狀態為「可使用」的設備，若設備處於維修或停機等非可用狀態，則不會納入排程計算。在計算機台工作時段時，系統也會排除已預定的計劃性停機時間。",
-      "approved": true,
-      "sourceSectionHash": "0ccb921d3934367cd043cc08808afd1e25618473aac9425755d8d54c193840c7"
-    },
-    {
       "slug": "mfg-domain-2372c81a",
       "lang": "zh",
       "headingPath": "MFG 模組領域模型草稿（mfg-domain.md） › 7. 排程演算法（WW02 邏輯抽煉） › 7.2 派工順序決定",
@@ -161,14 +153,6 @@
       "text": "流程推進時的建議時間規劃｜根據目前規劃，核心階段 A 到 F 的推進預計需要 12 到 14 週的時間；而包含緩衝和品質/成本擴充的後續階段 G 到 J，則保守估計為 15 到 22 週。實作排程請以前述的核心階段時間規劃為準。",
       "approved": false,
       "sourceSectionHash": "881a806f33a6fee8ece3208db16cf216fbf99e5d1751909708ec2f5c47bc8e1b"
-    },
-    {
-      "slug": "mfg-domain-e1c9f31e",
-      "lang": "zh",
-      "headingPath": "MFG 模組領域模型草稿（mfg-domain.md） › 9. 切片實作建議（呼應 Fisher 提出的業務先後順序） › Phase A：BAS 擴充（前置主檔）",
-      "text": "工時計算依層級範圍決定｜查詢工時時，系統會依照「機台」的設定、再看「工作中心」的設定，最後參考「全廠」的設定，取一個最小的適用範圍來判斷可用的工時。這樣設計可以避免為每一台設備都重複建立完整的日曆紀錄，只需在需要特殊工時限制的地方才進行額外設定。",
-      "approved": true,
-      "sourceSectionHash": "e6f777ea768a0ab500d497f187b40da7eaf39eeaba3c1e3508a0f6588b6e5c30"
     },
     {
       "slug": "mfg-domain-b0721e40",
@@ -841,14 +825,6 @@
       "text": "物料備齊狀態判斷規則｜系統會根據物料的可用性來判定訂單是否可以進入生產流程。當初建立時，此狀態預設為未執行確認。若所有需要的物料都已確認可以使用，則表示物料是全部可用的；如果發現有任何物料無法使用或數量不足，則會判斷為物料缺料的狀況。",
       "approved": true,
       "sourceSectionHash": "10ead08ee000fff4231a733c07ca99a537d405d328b0a40b3a0a78d64af15236"
-    },
-    {
-      "slug": "mfg-domain-68e268ce",
-      "lang": "zh",
-      "headingPath": "MFG 模組領域模型草稿（mfg-domain.md） › 21. 訂單↔MRP↔生產聯動管控規則（2026-05-29 定案） › 21.5 物料備齊確認閘口（定案規格，2026-06-10；Phase C/D 已完成可落地） › 新服務：`IWorkOrderMaterialReadinessService.CheckAsync(workOrderId, ct)`",
-      "text": "物料備齊判斷依據與邏輯｜工單的可用物料量，是計算廠區可用的自由數量加上該工單自身預留的總和，以此來判斷是否足夠滿足所需數量。若使用備料單確認物料時，系統會先將此數量加回工單的預留中，然後再從工單預留中扣除等額數量，這樣確保了同一批次物料不會重複鎖定，且完成備料後，該物料仍計入工單自身的預留量內。若備料單作廢，僅會釋放本單的預留，不會自動還原給工單。此外，如果此物料是自製半成品，則必須確認其子工單已經完成狀態才算備齊。",
-      "approved": true,
-      "sourceSectionHash": "79b9e80033e5d5dec817a5726b43920241eca73cddc3946b4571ddb6fea64540"
     },
     {
       "slug": "mfg-domain-4b28eb14",

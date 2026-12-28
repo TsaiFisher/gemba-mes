@@ -102,7 +102,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 {
                     PlantId = Plant, DocNo = grId, LineNo = 1,
                     ProductCode = Mat, LocationCode = Loc, LotNo = "",
-                    Qty = recvQty, TypeCode = "PI", TypeCategory = "Purchase",
+                    Qty = recvQty, TypeCode = "PI", TypeCategory = "Purchase", PartnerCode = Supplier,
                     MovementDate = RecvDate, UomCode = Uom, StockUomCode = Uom, UnitPrice = price,
                     UpdateQtyPutAwayAsync      = q => { line.QtyPutAway = q; return Task.CompletedTask; },
                     CheckAllLinesCompleteAsync = () => Task.FromResult(true),
@@ -129,7 +129,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 await Svc<IInventoryPostingService>(scope).PostDocSimplifiedAsync(new PostDocSimplifiedRequest
                 {
                     PlantId = Plant, DocNo = Grt, MovementDate = RtnDate,
-                    TypeCode = "PF", TypeCategory = "Purchase", CreatedBy = UserId,
+                    TypeCode = "PF", TypeCategory = "Purchase", CreatedBy = UserId, PartnerCode = Supplier,
                     Lines = new List<SimplifiedPostLine>
                     {
                         new()

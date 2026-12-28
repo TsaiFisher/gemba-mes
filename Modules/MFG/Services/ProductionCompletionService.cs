@@ -217,6 +217,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
                     MovementDate = today,
                     TypeCode     = TypeCodeBackflush,
                     TypeCategory = "Production",
+                    // 追溯鍵（lot-traceability-a1 §D3）：單號是「工單號-BF」，不能拿來當工單號用
+                    WorkOrderId  = workOrderId,
                     Lines        = backflushLines,
                     SetDocPosted = () => docPosted = true
                 }, ct);
@@ -286,6 +288,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 MovementDate = today,
                 TypeCode     = TypeCodeComplete,
                 TypeCategory = "Production",
+                WorkOrderId  = workOrderId,   // 追溯鍵（§D3）
                 // 不分箱＝一行；分箱＝一箱一行一個批號，單位成本相同，總量仍是 qtyDone
                 Lines        = (boxLots ?? new[] { (LotNo: lotNo ?? "", Qty: qtyDone) })
                     .Select((b, i) => new SimplifiedPostLine

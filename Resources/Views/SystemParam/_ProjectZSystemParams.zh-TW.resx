@@ -95,4 +95,15 @@
   <data name="Rule_SPT" xml:space="preserve"><value>最短工時</value></data>
   <data name="Rule_FIFO" xml:space="preserve"><value>先進先出</value></data>
   <data name="Rule_LIFO" xml:space="preserve"><value>後進先出</value></data>
+  <data name="AiCapacitySettings" xml:space="preserve"><value>AI 容量提示</value></data>
+  <data name="AiCapacityHint" xml:space="preserve"><value>AI 用量畫面頁首與每日彙總排程（寫一行警告日誌）依這三個門檻提示「名額不足」與「模型反覆載入」，只提示、不擋。全公司單一值（推論主機共用，不做廠別覆寫）。留空＝預設，0＝不提示該項；當天樣本少於 20 筆的指標不提示。</value></data>
+  <data name="AiCapacityBusyPct" xml:space="preserve"><value>忙碌拒絕比例門檻（%）</value></data>
+  <data name="AiCapacityBusyPctHint" xml:space="preserve"><value>互動請求被拒的比例，不含「本人已有一則」。預設 5。</value></data>
+  <data name="AiCapacityWaitP90Seconds" xml:space="preserve"><value>使用者等待 P90 門檻（秒）</value></data>
+  <data name="AiCapacityWaitP90SecondsHint" xml:space="preserve"><value>等候＋名額內時間的第 90 百分位數。預設 60。</value></data>
+  <data name="AiCapacityLoadPct" xml:space="preserve"><value>模型載入時間比例門檻（%）</value></data>
+  <data name="AiCapacityLoadPctHint" xml:space="preserve"><value>模型載入時間佔服務端總時間的比例。預設 20。</value></data>
+  <data name="AiPromptDataSettings" xml:space="preserve"><value>AI 提示資料保護</value></data>
+  <data name="AiPromptCellMaxChars" xml:space="preserve"><value>每格長度上限（字）</value></data>
+  <data name="AiPromptCellMaxCharsHint" xml:space="preserve"><value>送進 AI 的業務資料（品名、備註等）每一格最多保留的字數，超過截斷並標示「…（截斷）」。可設 50–5000，空白或範圍外＝預設 500。</value></data>
 </root>

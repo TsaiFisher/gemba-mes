@@ -25,6 +25,8 @@ namespace SmartFactory.MES.Modules.Shared
         public void RegisterServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddScoped<IJobRunRecorder, JobRunRecorder>();
+            // 備份監控：讀 scripts/backup-db.sh 寫進 ScheduledJobRun 的紀錄（管理員橫幅用）
+            services.AddScoped<IBackupStatusService, BackupStatusService>();
         }
 
         public void Configure(WebApplication app) { }

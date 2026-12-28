@@ -48,7 +48,7 @@ namespace SmartFactory.MES.UITests.ACT
             return page;
         }
 
-        [Fact]
+        [UiFact]
         public async Task 沒選期間時_畫面給的是提示而不是一張空表格()
         {
             var page = await OpenAsync();
@@ -69,7 +69,7 @@ namespace SmartFactory.MES.UITests.ACT
             Assert.Empty(jsErrors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 選了期間之後_十個步驟一列不少地渲染出來()
         {
             var (page, periodId) = await OpenFirstPeriodWithChecklistAsync();
@@ -99,7 +99,7 @@ namespace SmartFactory.MES.UITests.ACT
         /// <para>ⓘ 這支測試**不按**那顆按鈕。按下去會在多 session 共用的資料庫裡
         /// 新增一份清單與十列步驟，而且沒有還原路徑。</para>
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 初始化按鈕只在這一期還沒有清單時才出現()
         {
             var (page, withChecklist) = await OpenFirstPeriodWithChecklistAsync();
@@ -116,10 +116,10 @@ namespace SmartFactory.MES.UITests.ACT
                 .GetAttributeAsync("data-period-id"));
         }
 
-        [Fact]
+        [UiFact]
         public async Task 動作失敗時_紅色toast要出現而且訊息說得出哪裡不對()
         {
-            var (page, _) = await OpenFirstPeriodWithChecklistAsync();
+            var page = await OpenE2EPeriodWithPendingStepAsync();
 
             var button = page.Locator("[data-action='completeStep']").First;
             Assert.True(await button.CountAsync() > 0,
@@ -155,6 +155,48 @@ namespace SmartFactory.MES.UITests.ACT
         }
 
         // ── 共用 ────────────────────────────────────────────────────────────
+
+        private const string E2EPeriod    = "209001";
+        private const string E2EChecklist = "209001-P1";
+
+        /// <summary>
+        /// 開 E2E 專屬期間 2090-01，並確保清單上至少有一顆「完成步驟」按鈕。
+        ///
+        /// <para>原本挑「第一個有清單的期間」，有沒有按鈕全看別支測試留下什麼：CI 庫沒有任何種子建清單，
+        /// 只有 PeriodCloseUiTests／MonthEndBatchUiTests 會在 2090-01 建。PeriodClose 先跑且十步走完時
+        /// 就沒有按鈕可按（2026-12-08 nightly）；12/6 綠只因 PeriodClose 卡在步驟 10、湊巧留下一步。</para>
+        ///
+        /// <para>只動 2090-01：E2E 專屬、遠在任何真實日期之後，種子重置（seed-e2e-fixture.sql）會清掉它的清單，
+        /// 所以不違反本檔「不改共用資料」的原則——那條原則守的是真實期間。</para>
+        /// </summary>
+        private async Task<IPage> OpenE2EPeriodWithPendingStepAsync()
+        {
+            var url = $"{_fixture.BaseUrl}/MonthEnd?periodId={E2EPeriod}";
+            var page = await OpenAsync();
+            await PageNav.GotoAsync(page, url);
+
+            if (await page.Locator("table tbody tr").CountAsync() == 0)
+            {
+                await page.ClickAsync("[data-action='initChecklist']");
+                for (var waited = 0; waited < 15_000 && await SeedFixture.ScalarAsync<long>(
+                         $"""SELECT count(*) FROM "ChecklistItems" WHERE "ChecklistId"='{E2EChecklist}'""") < ExpectedStepCount; waited += 250)
+                    await Task.Delay(250);
+                await PageNav.GotoAsync(page, url);
+            }
+
+            if (await page.Locator("[data-action='completeStep']").CountAsync() == 0)
+            {
+                // 十步都完成了（PeriodClose 走完）：把最後一步退回待處理，讓按鈕重新出現。
+                await SeedFixture.ExecAsync($"""
+                    UPDATE "ChecklistItems" SET "Status"=0, "CompletedAt"=NULL, "CompletedBy"=NULL
+                     WHERE "ChecklistId"='{E2EChecklist}' AND "StepNo"={ExpectedStepCount};
+                    UPDATE "MonthEndChecklists" SET "IsCompleted"=false, "CompletedAt"=NULL, "CompletedBy"=NULL
+                     WHERE "ChecklistId"='{E2EChecklist}';
+                    """);
+                await PageNav.GotoAsync(page, url);
+            }
+            return page;
+        }
 
         /// <summary>
         /// 逐一試期間下拉的選項，停在**第一個真的渲染得出步驟表格**的期間。

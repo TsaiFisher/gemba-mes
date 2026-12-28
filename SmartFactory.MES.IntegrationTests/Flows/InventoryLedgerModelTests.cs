@@ -9,7 +9,9 @@ namespace SmartFactory.MES.IntegrationTests.Flows
 {
     /// <summary>
     /// 庫存帳的隨機操作序列測試（model-based）：入庫（進貨／銷退／調增）、出庫（報廢／退貨／出貨）、作廢（含作廢已被扣用的進貨、同一張作廢兩次）隨機交錯，
-    /// 每一步都跟一個簡單的參考模型對照。
+    /// 每一步都跟一個簡單的參考模型對照。每張單隨機走逐行過帳或簡化模式——兩條路徑的結果必須一樣；
+    /// 儲位有一個在客供倉，客供料與自有料用同一個品號交錯進出（2026-12-28：客供倉的判斷原本只加在逐行那條，
+    /// 簡化模式的客供料照單價取得成本、FIFO 品過不了帳，見檢測 F2）。
     ///
     /// <para><b>為什麼</b>：流程測試只驗得到「有人寫出來的那幾條」順序，期望值也是寫測試的人自己算的。
     /// 帳錯最常藏在沒人想到的先後順序裡——後面已經扣用了才作廢前面那張、作廢兩次、出庫剛好扣光一層……
@@ -17,7 +19,8 @@ namespace SmartFactory.MES.IntegrationTests.Flows
     ///
     /// <para><b>每一步都檢查</b>：
     /// ①每個儲位的在手量＝參考模型（Σ入−Σ出，被拒絕的操作不得留下任何變動）；
-    /// ②移動平均品的單價＝依文件公式自算的均價（全廠一個）；FIFO 成本層價值＝模型自己模擬的成本層價值；
+    /// ②移動平均品的單價＝依文件公式自算的均價（全廠一個，不含客供倉）；FIFO 成本層價值＝模型自己模擬的成本層價值；
+    /// 客供倉的單價恆為 0、沒有成本層；
     /// ③總帳存貨科目淨額＝明細帳存貨價值（FIFO 成本層價值＋移動平均 數量×單價）——金額只要有一邊漏記就現形；
     /// ④FlowTestBase 的十項帳務不變量（傳票平衡、庫存滾動、成本層＝在手……）。</para>
     ///
@@ -32,6 +35,8 @@ namespace SmartFactory.MES.IntegrationTests.Flows
         private const string FifoMat = "FLOW-IM-FIFO";
         private const string FifoCat = "FLOW-IM-CAT-FIFO";
         private string Loc2 => $"{Plant}-LOC2";
+        private string WhCs => $"{Plant}-WHCS";
+        private string LocCs => $"{Plant}-LOCCS";
         private static readonly DateOnly D = new(2096, 6, 10);
 
         private readonly ITestOutputHelper _out;
@@ -52,6 +57,9 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 db.Products.Add(new Product { ProductCode = FifoMat, ProductName = "隨機序列－FIFO 料", CategoryCode = FifoCat, PurchaseUom = Uom, StockUom = Uom, SalesUom = Uom, IsActive = true });
             if (!await db.StorageLocations.IgnoreQueryFilters().AnyAsync(l => l.WhCode == Wh && l.LocationCode == Loc2))
                 db.StorageLocations.Add(new StorageLocation { WhCode = Wh, LocationCode = Loc2, LocationName = "隨機序列儲位2" });
+            // 倉庫由 ResetAsync 整廠清掉（儲位隨倉庫連帶刪除），每次都要重建
+            db.Warehouses.Add(new Warehouse { WhCode = WhCs, WhName = "隨機序列客供倉", PlantId = Plant, WarehouseType = WarehouseType.CustomerSupplied });
+            db.StorageLocations.Add(new StorageLocation { WhCode = WhCs, LocationCode = LocCs, LocationName = "隨機序列客供儲位" });
             await db.SaveChangesAsync();
         }
 
@@ -61,9 +69,9 @@ namespace SmartFactory.MES.IntegrationTests.Flows
         // ── 參考模型 ─────────────────────────────────────────────────────
 
         private sealed record Op(string Kind, string Doc, string Product, string Loc, decimal Qty, decimal? Price,
-            string TypeCode = "", string Category = "")
+            string TypeCode = "", string Category = "", bool Simplified = false)
         {
-            public override string ToString() => $"{Kind}{(TypeCode != "" ? $"({TypeCode})" : "")} {Doc} {Product}@{Loc} ×{Qty}{(Price is { } p ? $" @{p}" : "")}";
+            public override string ToString() => $"{Kind}{(TypeCode != "" ? $"({TypeCode}{(Simplified ? "，簡化" : "")})" : "")} {Doc} {Product}@{Loc} ×{Qty}{(Price is { } p ? $" @{p}" : "")}";
         }
 
         /// <summary>
@@ -75,6 +83,12 @@ namespace SmartFactory.MES.IntegrationTests.Flows
             { ("PI", "Purchase"), ("GR", "Sales"), ("IA", "Adjustment") };
         private static readonly (string Code, string Category)[] OutboundTypes =
             { ("IJ", "Scrap"), ("PF", "Purchase"), ("GS", "Sales") };
+        /// <summary>
+        /// 客供倉的異動。成本恆為 0，哪一種都不該產生分錄，所以生產領料（IO）在這裡可以用。
+        /// </summary>
+        private static readonly (string Code, string Category)[] CsInboundTypes = { ("CI", "Sample") };
+        private static readonly (string Code, string Category)[] CsOutboundTypes =
+            { ("CR", "Sample"), ("IO", "Production"), ("IJ", "Scrap") };
 
         private sealed class Layer(string doc, decimal qty, decimal cost)
         {
@@ -101,8 +115,8 @@ namespace SmartFactory.MES.IntegrationTests.Flows
             public decimal FifoValue => Fifo.Values.SelectMany(x => x).Sum(x => x.Remaining * x.Cost);
 
             public decimal QtyAt(string p, string l) => Qty.GetValueOrDefault((p, l));
-            /// <summary>全廠在手（移動平均以它為分母）。</summary>
-            public decimal QtyTotal(string p) => Qty.Where(k => k.Key.Product == p).Sum(k => k.Value);
+            /// <summary>全廠自有料在手（移動平均以它為分母；客供倉是別人的料，不算）。</summary>
+            public decimal QtyTotal(string p, string csLoc) => Qty.Where(k => k.Key.Product == p && k.Key.Loc != csLoc).Sum(k => k.Value);
         }
 
         [Fact]
@@ -126,27 +140,34 @@ namespace SmartFactory.MES.IntegrationTests.Flows
             var history = new List<string>();
             string? inventoryAccount = null;
             var products = new[] { MaMat, FifoMat };
-            var locs = new[] { Loc, Loc2 };
+            var locs = new[] { Loc, Loc2, LocCs };
 
             for (var step = 1; step <= steps; step++)
             {
                 var p = products[rng.Next(products.Length)];
                 var l = locs[rng.Next(locs.Length)];
+                var cs = l == LocCs;
+                var simplified = rng.Next(2) == 0;
                 var avail = model.QtyAt(p, l);
                 var roll = rng.NextDouble();
                 Op op;
                 if (roll < 0.40 || model.Posted.Count == 0)
                 {
-                    var t = InboundTypes[rng.Next(InboundTypes.Length)];
-                    op = new Op("進貨", $"FLOW-IM-{seed}-{step}", p, l, rng.Next(1, 40), rng.Next(1, 20) * 5m, t.Code, t.Category);
+                    var types = cs ? CsInboundTypes : InboundTypes;
+                    var t = types[rng.Next(types.Length)];
+                    // 客供進貨有填單價也有不填的，兩種都不計價；偶爾故意落在一般倉，必須被拒絕
+                    decimal? price = cs && rng.Next(2) == 0 ? null : rng.Next(1, 20) * 5m;
+                    if (cs && rng.NextDouble() < 0.15) l = Loc;
+                    op = new Op("進貨", $"FLOW-IM-{seed}-{step}", p, l, rng.Next(1, 40), price, t.Code, t.Category, simplified);
                 }
                 else if (roll < 0.70)
                 {
                     // 偶爾故意出超過可用量：必須被拒絕，而且不留任何變動
-                    var t = OutboundTypes[rng.Next(OutboundTypes.Length)];
+                    var types = cs ? CsOutboundTypes : OutboundTypes;
+                    var t = types[rng.Next(types.Length)];
                     op = new Op("領料", $"FLOW-IM-{seed}-{step}", p, l,
                         rng.NextDouble() < 0.15 ? avail + rng.Next(1, 10) : Math.Max(1, Math.Floor(avail * (decimal)rng.NextDouble())), null,
-                        t.Code, t.Category);
+                        t.Code, t.Category, simplified);
                 }
                 else if (roll < 0.93)
                 {
@@ -164,7 +185,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 var (accepted, rejectReason) = await ApplyAsync(op);
                 var expect = Expect(model, op);
                 history.Add($"{step,2}. {op} → {(accepted ? "接受" : $"拒絕：{rejectReason}")}");
-                var key = $"{op.Kind}{(accepted ? "" : "(拒絕)")}";
+                var key = $"{(op.Loc == LocCs || op.TypeCode is "CI" or "CR" ? "客供" : "")}{op.Kind}{(accepted ? "" : "(拒絕)")}";
                 stats[key] = stats.GetValueOrDefault(key) + 1;
 
                 string Fail(string why) =>
@@ -187,14 +208,18 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                             Assert.True(actual == model.QtyAt(pp, ll), Fail($"{pp}@{ll} 在手 {actual}，模型 {model.QtyAt(pp, ll)}"));
                         }
 
-                    // ② 移動平均單價（容許 6 位小數的捨入）
+                    // ② 移動平均單價（容許 6 位小數的捨入）；客供倉兩種計價都是 0，也沒有成本層
                     foreach (var ll in locs)
                     {
                         var row = rows.FirstOrDefault(r => r.ProductCode == MaMat && r.LocationCode == ll);
                         if (row == null || row.QtyOnHand == 0) continue;
-                        var exp = model.MaCost.GetValueOrDefault(MaMat);
+                        var exp = ll == LocCs ? 0m : model.MaCost.GetValueOrDefault(MaMat);
                         Assert.True(Math.Abs(row.UnitCost - exp) <= 0.0001m, Fail($"{MaMat}@{ll} 均價 {row.UnitCost}，模型 {exp}"));
                     }
+                    Assert.False(await db.InventoryCostLayers.IgnoreQueryFilters().AnyAsync(x => x.PlantId == Plant && x.LocationCode == LocCs),
+                        Fail("客供倉不該有成本層"));
+                    Assert.False(await db.StockMovements.IgnoreQueryFilters().AnyAsync(x => x.PlantId == Plant && x.LocationCode == LocCs && x.UnitCost != 0m),
+                        Fail("客供倉的異動不該有單位成本"));
 
                     // ③ 總帳存貨科目＝明細帳存貨價值
                     inventoryAccount ??= await InventoryAccountAsync(db);
@@ -225,7 +250,11 @@ namespace SmartFactory.MES.IntegrationTests.Flows
             {
                 case "進貨":
                 {
-                    var q = m.QtyTotal(op.Product);
+                    if (op.TypeCode == "CI")
+                        return op.Loc == LocCs
+                            ? new(true, "客供料進客供倉，不動自有料的均價", m.MaCost.GetValueOrDefault(op.Product))
+                            : new(false, "客供料不得落在一般倉");
+                    var q = m.QtyTotal(op.Product, LocCs);
                     var c = m.MaCost.GetValueOrDefault(op.Product);
                     var newCost = (q * c + op.Qty * op.Price!.Value) / (q + op.Qty);
                     return new(true, "進貨一律接受", newCost);
@@ -238,8 +267,12 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 {
                     var (orig, unitCost) = m.Posted[op.Doc];
                     var atLoc = m.QtyAt(orig.Product, orig.Loc);
-                    var q = m.QtyTotal(orig.Product);
+                    var q = m.QtyTotal(orig.Product, LocCs);
                     var c = m.MaCost.GetValueOrDefault(orig.Product);
+                    if (orig.Loc == LocCs)
+                        return orig.Kind == "進貨" && atLoc < orig.Qty
+                            ? new(false, $"作廢客供進貨要收回 {orig.Qty}，儲位只剩 {atLoc}")
+                            : new(true, "客供料沒有成本要沖，只看數量", c);
                     if (orig.Kind == "進貨")
                     {
                         if (atLoc < orig.Qty) return new(false, $"作廢進貨要收回 {orig.Qty}，儲位只剩 {atLoc}");
@@ -271,14 +304,14 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 case "進貨":
                     m.Qty[(op.Product, op.Loc)] = m.QtyAt(op.Product, op.Loc) + op.Qty;
                     if (op.Product == MaMat) m.MaCost[op.Product] = e.NewMaCost;
-                    m.Posted[op.Doc] = (op, op.Price!.Value);
-                    if (op.Product == FifoMat) m.LayersAt(op.Loc).Add(new Layer(op.Doc, op.Qty, op.Price!.Value));
+                    m.Posted[op.Doc] = (op, op.Loc == LocCs ? 0m : op.Price!.Value);
+                    if (op.Product == FifoMat && op.Loc != LocCs) m.LayersAt(op.Loc).Add(new Layer(op.Doc, op.Qty, op.Price!.Value));
                     break;
                 case "領料":
                     m.Qty[(op.Product, op.Loc)] = m.QtyAt(op.Product, op.Loc) - op.Qty;
                     // 領料的凍結單價：移動平均＝當下均價；FIFO 不追（作廢時看系統的成本層）
                     m.Posted[op.Doc] = (op, m.MaCost.GetValueOrDefault(op.Product));
-                    if (op.Product == FifoMat)
+                    if (op.Product == FifoMat && op.Loc != LocCs)
                     {
                         var need = op.Qty;
                         var takes = new List<(Layer, decimal)>();
@@ -298,7 +331,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                     var sign = orig.Kind == "進貨" ? -1 : 1;
                     m.Qty[(orig.Product, orig.Loc)] = m.QtyAt(orig.Product, orig.Loc) + sign * orig.Qty;
                     if (orig.Product == MaMat) m.MaCost[orig.Product] = e.NewMaCost;
-                    if (orig.Product == FifoMat)
+                    if (orig.Product == FifoMat && orig.Loc != LocCs)
                     {
                         if (orig.Kind == "進貨") m.LayersAt(orig.Loc).RemoveAll(x => x.Doc == op.Doc);
                         else foreach (var (layer, take) in m.Consumed[op.Doc]) layer.Remaining += take;
@@ -321,8 +354,22 @@ namespace SmartFactory.MES.IntegrationTests.Flows
             {
                 switch (op.Kind)
                 {
-                    case "進貨":
-                    case "領料":
+                    case "進貨" or "領料" when op.Simplified:
+                        await svc.PostDocSimplifiedAsync(new PostDocSimplifiedRequest
+                        {
+                            PlantId = Plant, DocNo = op.Doc, MovementDate = D, TypeCode = op.TypeCode, TypeCategory = op.Category,
+                            SetDocPosted = () => { },
+                            Lines =
+                            [
+                                new()
+                                {
+                                    LineNo = 1, ProductCode = op.Product, LocationCode = op.Loc, WhCode = "", Qty = op.Qty,
+                                    UomCode = Uom, StockUomCode = Uom, UnitPrice = op.Price, SetQtyPutAway = _ => { },
+                                },
+                            ],
+                        });
+                        break;
+                    case "進貨" or "領料":
                         await svc.PostLineDetailAsync(new PostLineDetailRequest
                         {
                             PlantId = Plant, DocNo = op.Doc, LineNo = 1, ProductCode = op.Product, LocationCode = op.Loc, LotNo = "",

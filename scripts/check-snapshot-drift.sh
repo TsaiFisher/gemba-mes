@@ -1,7 +1,8 @@
 #!/bin/bash
 # EF snapshot 漂移檢查（merge=ours 地雷守門）。
 #
-# 背景：.gitattributes 對 ApplicationDbContextModelSnapshot.cs 設 merge=ours，
+# 背景：ApplicationDbContextModelSnapshot.cs 與 Core 分歧（含 BAS 等模組表），合併時保留本專案版本；
+# （2026-12-08 前是 .gitattributes 的 merge=ours，之後改為以衝突出現，保留哪邊由人決定）
 # merge upstream（Core）後若 Core 帶入新 entity/欄位，snapshot 不含該變更；
 # 下一次 `dotnet ef migrations add` 會把 Core 已套用過的 DDL「重新」生成一次
 # （重複/衝突 DDL，或誤生虛假欄位增刪）。

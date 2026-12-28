@@ -41,10 +41,6 @@
     // 預設明日
     document.getElementById('inputPrepDate').value = isoDate(tomorrow);
 
-    function esc(s) {
-        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
     function fmtTime(iso) {
         if (!iso) return '—';
         const d = new Date(iso);
@@ -80,7 +76,7 @@
         Object.entries(byMachine).forEach(([machine, items]) => {
             const sec = document.createElement('div');
             sec.className = 'machine-section';
-            sec.innerHTML = `<span class="machine-label"><i class="bi bi-gear me-1"></i>${esc(machine)}</span>`;
+            sec.innerHTML = `<span class="machine-label"><i class="bi bi-gear me-1"></i>${escHtml(machine)}</span>`;
 
             items.forEach(r => {
                 const conflict = r.toolingConflict;
@@ -89,7 +85,7 @@
                 const cls      = conflict ? 'conflict' : late ? 'flag-late' : mat ? 'flag-mat' : '';
 
                 const toolingHtml = r.toolingCode
-                    ? `<div class="mt-1"><span class="tooling-chip ${conflict ? 'conflict' : ''}"><i class="bi bi-tools me-1"></i>${esc(r.toolingCode)}</span></div>`
+                    ? `<div class="mt-1"><span class="tooling-chip ${conflict ? 'conflict' : ''}"><i class="bi bi-tools me-1"></i>${escHtml(r.toolingCode)}</span></div>`
                     : '';
 
                 let flags = '';
@@ -106,15 +102,15 @@
                 card.innerHTML = `
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
-                            <div class="fw-semibold">${esc(r.workOrderId)}</div>
-                            <div class="text-muted small">${esc(r.operationName || String(r.operationSeq))}</div>
+                            <div class="fw-semibold">${escHtml(r.workOrderId)}</div>
+                            <div class="text-muted small">${escHtml(r.operationName || String(r.operationSeq))}</div>
                         </div>
                         <div class="text-end ms-2 small">
-                            <div class="fw-semibold">${r.qty}</div>
+                            <div class="fw-semibold">${escHtml(r.qty)}</div>
                             <div class="text-muted">${t('prep.qty')}</div>
                         </div>
                     </div>
-                    <div class="time-range mt-1">${setupTxt}${fmtTime(r.scheduledStart)} → ${fmtTime(r.scheduledEnd)}</div>
+                    <div class="time-range mt-1">${escHtml(setupTxt)}${fmtTime(r.scheduledStart)} → ${fmtTime(r.scheduledEnd)}</div>
                     ${toolingHtml}
                     ${flags ? `<div class="mt-1 d-flex flex-wrap gap-1">${flags}</div>` : ''}
                 `;

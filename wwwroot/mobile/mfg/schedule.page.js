@@ -49,12 +49,12 @@
 
         filtered.forEach(wc => {
             const wcDiv = document.createElement('div');
-            wcDiv.innerHTML = `<div class="wc-header"><i class="bi bi-cpu me-1"></i>${wc.group || t('sched.unknown_wc')}</div>`;
+            wcDiv.innerHTML = `<div class="wc-header"><i class="bi bi-cpu me-1"></i>${escHtml(wc.group || t('sched.unknown_wc'))}</div>`;
 
             wc.data.forEach(machine => {
                 const machineDiv = document.createElement('div');
                 machineDiv.className = 'machine-section';
-                machineDiv.innerHTML = `<span class="machine-label"><i class="bi bi-gear me-1"></i>${machine.label}</span>`;
+                machineDiv.innerHTML = `<span class="machine-label"><i class="bi bi-gear me-1"></i>${escHtml(machine.label)}</span>`;
 
                 machine.data.forEach(d => {
                     const progPct = d.qty > 0 ? Math.min(100, Math.round(d.done / d.qty * 100)) : 0;
@@ -70,18 +70,18 @@
                     card.innerHTML = `
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
-                                <div class="fw-semibold">${d.wo}</div>
+                                <div class="fw-semibold">${escHtml(d.wo)}</div>
                                 <div class="time-range">${fmtTime(d.timeRange?.[0])} → ${fmtTime(d.timeRange?.[1])}</div>
                             </div>
                             <div class="text-end ms-2">
-                                <div class="small">${statusLabel(d.st)}</div>
-                                <div class="text-muted small">${d.wh} min</div>
+                                <div class="small">${escHtml(statusLabel(d.st))}</div>
+                                <div class="text-muted small">${escHtml(d.wh)} min</div>
                             </div>
                         </div>
                         ${flags ? `<div class="mt-1">${flags}</div>` : ''}
                         ${d.qty > 0 ? `
                         <div class="d-flex justify-content-between small text-muted mt-1">
-                            <span>${t('sched.done')} ${d.done}/${d.qty}</span>
+                            <span>${t('sched.done')} ${escHtml(d.done)}/${escHtml(d.qty)}</span>
                             <span>${progPct}%</span>
                         </div>
                         <div class="prog-bar"><div class="prog-fill" data-pct-width="${progPct}"></div></div>` : ''}

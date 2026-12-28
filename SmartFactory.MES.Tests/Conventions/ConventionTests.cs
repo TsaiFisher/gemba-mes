@@ -289,6 +289,9 @@ namespace SmartFactory.MES.Tests.Conventions
                 //    事件由 /api/telemetry/events 經 ClientTelemetryService 以 SQL 寫入，**沒有任何表單繫結它**；
                 //    儀表板的 VM／Row 只在唯讀檢視渲染，欄位標題全部來自該檢視自己的 resx。
                 //    Count／Hours／ErrorCount 等不會經由驗證訊息的 {0} 呈現，補 resx 鍵等於造假欄位名。
+                //  - 推論用量（B6 的 InferenceUsageRecord／InferenceUsageDaily）：與現場遙測同一個通則。
+                //    明細由推論出口經 InferenceUsageRecorder、彙總由每日排程，都以 SQL 寫入，**沒有任何表單繫結它們**；
+                //    「AI 用量」畫面（AiUsageReportVm）是唯讀檢視，欄位標題來自該檢視自己的 resx。補 resx 鍵等於造假欄位名。
                 //  - 累計欄位自動修正的預覽與結果（DerivedFieldRepairProposal／Result）：服務的回傳值，
                 //    資料稽核畫面只唯讀渲染、勾選送出的是字串鍵，沒有任何模型繫結它們。
                 //  - 排程執行紀錄（ScheduledJobRun）：與 PasswordHistory／QaTurn 同一個通則。
@@ -296,6 +299,23 @@ namespace SmartFactory.MES.Tests.Conventions
                 //    DailyJobServiceBase 自己的去重判定，**沒有任何 Razor 檢視繫結它**，
                 //    也沒有任何表單寫得到它——JobDate／StartedAtUtc／CompletedAtUtc／Succeeded
                 //    全部由基底在執行前後填入。補 resx 鍵等於造假欄位名。
+                //  - 排程引擎的輸入快照與規劃結果（ScheduleSnapshot／SchedulePlan／PlannedSlot，B3 第 1 步拆引擎）：
+                //    讀取段從資料庫組出、規劃段（純函式）產出、寫回段與交期試算讀取，**沒有任何表單或檢視繫結它們**。
+                //    Today／WindowFrom／OperationSeq 等不會經由驗證訊息的 {0} 呈現，補 resx 鍵等於造假欄位名。
+                //  - 交期試算的輸入與結果（DeliveryWhatIf*／WhatIfLevers／OvertimeGrant／WhatIfPlanResult／AffectedBatch／
+                //    CriticalStep，及 DeliveryWhatIfPlanner 內部的 Evaluation；B3 第 2 步）：同上，純函式的輸入輸出。
+                //    第 3 步的試算畫面要另立 ViewModel 繫結表單（欄位名走 resx），不得直接繫結這幾個型別——
+                //    到時若改成直接繫結，要把它們從這裡拿掉。
+                //  - 交期試算紀錄與指令（DeliveryWhatIfRun／DeliveryWhatIfCommand／DeliveryWhatIfRunOutcome，B3 第 3 步）：
+                //    與 ScheduleRunLog 同一個通則。紀錄由試算服務寫入、畫面只唯讀渲染（欄位標題來自檢視自己的 resx）；
+                //    指令是控制器由表單 ViewModel 組出來交給服務的參數物件。**表單繫結的是 DeliveryWhatIfFormVm**，
+                //    它不在這裡、照常受 R5b 檢查。
+                //  - 套用後比對的結果（WhatIfComparison／WhatIfBatchCompare／WhatIfItemCompare，及方案記下的 OvertimeWindow；
+                //    B3 第 4 步）：比對服務與純函式產出、_Compare 檢視唯讀渲染（欄位標題來自檢視自己的 resx），
+                //    比對是 GET、沒有任何表單繫結它們，欄位名不經驗證訊息的 {0}。
+                //  - 工作日曆展開、機台範疇與修補的結果（WorkCalendarGenerateResult／MachineOnlyCalendar／
+                //    MachineScopeRepairResult，2026-12-23 由 WorkCalendarController 搬出）：控制器把它們組成 JSON 訊息、
+                //    畫面橫幅逐項以 resx 格式字串呈現，**沒有任何表單繫結它們**，欄位名不經驗證訊息的 {0}。
                 if (t.Name is "PasswordHistory" or "DocChunk" or "DocChunkHit" or "DocChunkVector"
                     or "ExtractManifest" or "ExtractEntry" or "ExtractChunkVm"
                     or "PlantParamDef" or "PlantParamFieldModel"
@@ -304,7 +324,16 @@ namespace SmartFactory.MES.Tests.Conventions
                     or "ScheduledJobRun"
                     or "ClientTelemetryEvent" or "FieldTelemetryReportVm" or "FieldTelemetryErrorRow"
                     or "FieldTelemetryEndpointRow" or "FieldTelemetryDeviceRow"
-                    or "DerivedFieldRepairProposal" or "DerivedFieldRepairResult") continue;
+                    or "DerivedFieldRepairProposal" or "DerivedFieldRepairResult"
+                    or "InferenceUsageRecord" or "InferenceUsageDaily"
+                    or "AiUsageReportVm" or "AiUsageUserRecordsVm"
+                    or "ScheduleSnapshot" or "SchedulePlan" or "PlannedSlot"
+                    or "DeliveryWhatIfOptions" or "DeliveryWhatIfRequest" or "DeliveryWhatIfResult"
+                    or "WhatIfLevers" or "OvertimeGrant" or "WhatIfPlanResult" or "AffectedBatch" or "CriticalStep"
+                    or "WorkCalendarGenerateResult" or "MachineOnlyCalendar" or "MachineScopeRepairResult"
+                    or "DeliveryWhatIfRun" or "DeliveryWhatIfCommand" or "DeliveryWhatIfRunOutcome"
+                    or "WhatIfComparison" or "WhatIfBatchCompare" or "WhatIfItemCompare" or "OvertimeWindow") continue;
+                if (t.DeclaringType?.Name == "DeliveryWhatIfPlanner") continue;
                 var derivesIdentityUser = false;
                 for (var b = t.BaseType; b != null; b = b.BaseType)
                     if (b.Name == "IdentityUser") { derivesIdentityUser = true; break; }
@@ -3312,17 +3341,32 @@ namespace SmartFactory.MES.Tests.Conventions
             AssertRule("R41", violations);
         }
 
-        // R42：Razor 塞進 JS 的值不得手刻引號字串（`'@Html.Raw(x)'`、`"@Html.Raw(x)"`、`.Replace("'", "\\'")`），
-        //   一律 `@Html.Raw(JsonSerializer.Serialize(x))`——跳脫交給序列化器（引號、反斜線、`</script>`、換行全包）。
+        // R42：Razor 塞進 JS 的值不得放在引號裡，一律 `@Json.Serialize(x)`（或 `@Html.Raw(JsonSerializer.Serialize(x))`）
+        //   輸出在程式碼位置——跳脫交給序列化器（引號、反斜線、`</script>`、換行全包）。擋三種寫法：
+        //     ① `'@Html.Raw(x)'`　② 手刻跳脫 `.Replace("'", "\\'")`
+        //     ③ 任何寫在 JS 字串（單引號、雙引號、反引號）裡的 Razor 值，例如 `'@x'`、`` `<option>@p.Name</option>` ``
+        //   ③ 只放行三種不含使用者資料的寫法：鍵與參數都是常數的資源字串、Url.Action（路由值會百分號編碼）、列舉轉數字。
+        //   要組 HTML 時，資料先以 JSON 輸出，再由 wwwroot/js/html-escape.js 的 optionsHtml／escHtml 轉義。
         //
         //   為什麼要守：2026-11-24 外部評估查出 MaterialSlip/_Form 把品號／倉庫／儲位代碼包在單引號裡，
         //   只把 `'` 換成 `\'`、沒先處理反斜線——代碼裡有 `\'` 就變成 `\\'`，字串提前結束、後面當程式執行；
         //   而那個 script 區塊帶 CSP nonce，CSP 擋不住。品號是使用者維護的主檔、沒有格式限制。
         //   多語字串同理：英文資源本來就有撇號（definition's），哪天某個鍵被這樣用，英文版該頁 script 直接語法錯誤，
         //   而中文版測不出來。
+        //   ③ 是 2026-12-26 白箱檢測找到的：12 張單據表單把品名、客戶名稱用 `@p.ProductName` 直接寫進反引號字串。
+        //   Razor 只做 HTML 編碼，擋不住 `${…}`（會被當程式執行）也不轉義反斜線（會吃掉收尾引號），
+        //   改個品名就能在別人開單時跑程式。① 的樣式只認 Html.Raw，所以當時沒抓到。
         //
-        //   以「檔案 + 寫法」為鍵。baseline 只放 Core 畫面（Core 已修，等同步）——同步後逐行刪除。
+        //   ①② 以「檔案 + 寫法」為鍵、③ 以行為鍵。**不設 baseline**：這類違規一律當場改掉。
         private static readonly Regex RazorComment = new(@"@\*.*?\*@", RegexOptions.Compiled | RegexOptions.Singleline);
+
+        // 資源字串的變數名稱（Localizer、SL…）取自各檔的 @inject，不寫死
+        private static readonly Regex LocalizerInject =
+            new(@"@inject\s+[\w.]*Localizer(?:<[\w.]+>)?\s+(\w+)", RegexOptions.Compiled);
+        private static readonly Regex ConstantLookup =
+            new(@"^\(?\s*(\w+)\[\s*""[^""]*""(?:\s*,\s*""[^""]*"")*\s*\](?:\.Value)?\s*\)?$", RegexOptions.Compiled);
+        private static readonly Regex UrlOrEnumNumber =
+            new(@"^(?:Url\.Action\(.*\)|\(\(int\)[\w.]+\))$", RegexOptions.Compiled | RegexOptions.Singleline);
 
         [Fact]
         public void R42_JsLiterals_SerializedNotHandQuoted()
@@ -3336,18 +3380,40 @@ namespace SmartFactory.MES.Tests.Conventions
             var files = ConventionScan.Files("Modules", "*.cshtml")
                 .Concat(ConventionScan.Files("Views", "*.cshtml"))
                 .Concat(ConventionScan.Files("Pages", "*.cshtml"))
+                .Concat(ConventionScan.Files("Areas", "*.cshtml"))
+                .Select(f => (Path: f, Text: File.ReadAllText(f)))
                 .ToList();
             Assert.True(files.Count >= 300, $"R42 只掃到 {files.Count} 個 .cshtml（預期 ≥300）——掃描範圍已失效");
+            var localizers = files.SelectMany(f => LocalizerInject.Matches(f.Text).Select(m => m.Groups[1].Value))
+                .ToHashSet(StringComparer.Ordinal);
 
             var violations = new List<string>();
-            foreach (var file in files)
+            int scripts = 0, resourceStrings = 0;
+            foreach (var (file, raw) in files)
             {
                 // 剝掉 Razor 註解 @* … *@：說明文字裡用反引號寫出 `@Html.Raw(x)` 不是程式
-                var text = RazorComment.Replace(File.ReadAllText(file), "");
+                var text = RazorComment.Replace(raw, "");
                 foreach (var (name, rx) in patterns)
                     if (rx.IsMatch(text))
                         violations.Add($"{ConventionScan.Rel(file)}: {name}，應改用 @Html.Raw(JsonSerializer.Serialize(值))");
+
+                var scan = RazorScriptScanner.Scan(raw);
+                scripts += scan.Scripts;
+                foreach (var hit in scan.Hits)
+                {
+                    var lookup = ConstantLookup.Match(hit.Expression);
+                    if (lookup.Success && localizers.Contains(lookup.Groups[1].Value)) { resourceStrings++; continue; }
+                    if (UrlOrEnumNumber.IsMatch(hit.Expression)) continue;
+                    violations.Add($"{ConventionScan.Rel(file)}:{hit.Line}: JS 字串裡放了 Razor 值 @{hit.Expression}，" +
+                                   "應改成不加引號的 @Json.Serialize(值)，要組 HTML 時用 optionsHtml／escHtml");
+                }
+                violations.AddRange(scan.LostAtLines.Select(line =>
+                    $"{ConventionScan.Rel(file)}:{line}: 字串沒有收尾，或 RazorScriptScanner 跟不上這段寫法（之後的內容等於沒檢查）"));
             }
+
+            // 自我檢查：一段 script、一個資源字串都沒看到＝剖析已失效（2026-12-28 為 117 段、416 處）
+            Assert.True(scripts >= 90, $"R42 只剖析到 {scripts} 段 script（預期 ≥90）");
+            Assert.True(resourceStrings >= 300, $"R42 只看到 {resourceStrings} 處 JS 字串內的資源字串（預期 ≥300）");
 
             // 自我檢查：樣式寫錯會永遠比對不到而恆綠
             Assert.Matches(patterns[0].Rx, "var a = '@Html.Raw(L[\"X\"].Value)';");
@@ -3355,6 +3421,570 @@ namespace SmartFactory.MES.Tests.Conventions
             Assert.DoesNotMatch(patterns[0].Rx, "var a = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(x));");
 
             AssertRule("R42", violations);
+        }
+
+        // R43：不帶引數的 `.IgnoreQueryFilters()` 只准減、不准增（棘輪，以檔案為鍵記次數）。
+        //
+        //   為什麼要守：廠別與資料權限原本合成一個過濾，`IgnoreQueryFilters()` 只能兩個一起拿掉——
+        //   為了「跨廠查代碼有沒有被用過」而解除過濾，順手連組織層級資料權限也失效，而且看不出是不是故意的。
+        //   Core 已拆成兩個具名過濾（Data/QueryFilterNames.cs），呼叫端可以只解除需要的那一個：
+        //     · 跨廠存在檢查、跨廠單據對方廠 → `.IgnorePlantFilter()`（資料權限照舊）
+        //     · 只要繞過資料權限 → `.IgnoreDataAuthFilter()`（廠別照舊）
+        //     · 真的兩個都要解（背景作業沒有使用者：廠別是空的、資料權限只剩 CreatedByRoleId == null 的列）→
+        //       寫成 `.IgnoreQueryFilters([QueryFilterNames.Plant, QueryFilterNames.DataAuth])`，表明是刻意的。
+        //   既有一百多個檔、五百多處裸呼叫不強迫一次改完：baseline 記每個檔目前的次數，
+        //   增加或新檔出現就紅；減少也紅——要求順手把 baseline 調降，棘輪才會往下走、不會留下空額讓之後再長回來。
+        //
+        //   只掃產品程式（測試專案、Migrations 不掃：測試本來就常為了斷言而跨過濾）。
+        //   .cs 先剝註解（說明「為什麼不要用」本來就得寫出它）；.cshtml 只剝 Razor 註解（StripComments 是 C# 語法）。
+        //   Core 檔也在範圍內：同步帶進來的次數若增加，先在 Core 改成具名過濾再同步。
+        internal static readonly Regex BareIgnoreQueryFilters =
+            new(@"\.IgnoreQueryFilters\(\s*\)", RegexOptions.Compiled);
+
+        private static readonly string[] ProductCodeScanDirs =
+            { "Api", "Areas", "Controllers", "Data", "Filters", "Middleware", "Models",
+              "Modules", "Pages", "Services", "ViewComponents", "Views" };
+
+        [Fact]
+        public void R43_BareIgnoreQueryFilters_Ratchet()
+        {
+            static bool Excluded(string rel) =>
+                rel.Contains("/Migrations/") || rel.Contains("/bin/") || rel.Contains("/obj/");
+
+            var files = ProductCodeScanDirs
+                .SelectMany(d => ConventionScan.Files(d, "*.cs").Concat(ConventionScan.Files(d, "*.cshtml")))
+                .Where(f => !Excluded(ConventionScan.Rel(f)))
+                .ToList();
+            Assert.True(files.Count >= 1000, $"R43 只掃到 {files.Count} 個檔（預期 ≥1000）——掃描範圍已失效");
+
+            var current = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            foreach (var file in files)
+            {
+                var raw = File.ReadAllText(file);
+                var text = file.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase)
+                    ? RazorComment.Replace(raw, "")
+                    : ConventionScan.StripComments(raw);
+                var n = BareIgnoreQueryFilters.Matches(text).Count;
+                if (n > 0) current[ConventionScan.Rel(file)] = n;
+            }
+
+            // 自我檢查：樣式寫錯會永遠比對不到而恆綠
+            Assert.Matches(BareIgnoreQueryFilters, "_context.Plants.IgnoreQueryFilters().AnyAsync()");
+            Assert.Matches(BareIgnoreQueryFilters, "db.Set<X>()\n    .IgnoreQueryFilters( )");
+            Assert.DoesNotMatch(BareIgnoreQueryFilters, "q.IgnoreQueryFilters([QueryFilterNames.Plant])");
+            Assert.DoesNotMatch(BareIgnoreQueryFilters, "q.IgnorePlantFilter()");
+            Assert.True(current.Count >= 1, "R43 一處裸呼叫都沒找到——若已全部改完，請刪除本規則與 baseline 並更新規則索引");
+
+            var baselineFile = Path.Combine(ConventionScan.RepoRoot(),
+                "SmartFactory.MES.Tests", "Conventions", "baseline-R43.txt");
+            if (!File.Exists(baselineFile))
+            {
+                var header =
+                    "# R43 baseline — 每個檔目前「不帶引數 .IgnoreQueryFilters()」的次數（棘輪：只准減）。\n" +
+                    "# 格式：路徑<空白>次數。次數增加或新檔出現會讓建置失敗；改掉幾處就把數字調降（降到 0 刪整行）。\n";
+                File.WriteAllText(baselineFile,
+                    header + string.Join('\n', current.Select(kv => $"{kv.Key} {kv.Value}")) + "\n",
+                    new UTF8Encoding(false));
+                return;
+            }
+
+            var baseline = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var line in File.ReadAllLines(baselineFile).Select(l => l.Trim()))
+            {
+                if (line.Length == 0 || line.StartsWith('#')) continue;
+                var sp = line.LastIndexOf(' ');
+                Assert.True(sp > 0 && int.TryParse(line[(sp + 1)..], out _),
+                    $"R43 baseline 格式錯誤（應為「路徑 次數」）：{line}");
+                baseline[line[..sp]] = int.Parse(line[(sp + 1)..]);
+            }
+
+            var grew = current
+                .Where(kv => kv.Value > baseline.GetValueOrDefault(kv.Key))
+                .Select(kv => $"{kv.Key}：{baseline.GetValueOrDefault(kv.Key)} → {kv.Value}")
+                .ToList();
+            var shrank = baseline
+                .Where(kv => current.GetValueOrDefault(kv.Key) < kv.Value)
+                .Select(kv => $"{kv.Key} {current.GetValueOrDefault(kv.Key)}（原 {kv.Value}）")
+                .ToList();
+
+            Assert.True(grew.Count == 0,
+                $"R43：不帶引數的 .IgnoreQueryFilters() 增加了（會同時解除廠別與資料權限過濾）：\n  " +
+                string.Join("\n  ", grew) +
+                "\n→ 只要跨廠：.IgnorePlantFilter()；只要繞過資料權限：.IgnoreDataAuthFilter()；" +
+                "兩個都要（如背景作業）：.IgnoreQueryFilters([QueryFilterNames.Plant, QueryFilterNames.DataAuth])。" +
+                "Core 檔請先在 Core 修再同步。");
+            Assert.True(shrank.Count == 0,
+                $"R43：以下檔案的裸呼叫減少了，請把 baseline-R43.txt 調降成（降到 0 刪整行）：\n  " +
+                string.Join("\n  ", shrank));
+        }
+
+        // R44：產品程式不得同步等待非同步呼叫（`.GetAwaiter().GetResult()`、`.Wait()`）。
+        //
+        //   為什麼要守：請求處理在 ASP.NET Core 執行緒池上跑，同步卡住一條執行緒等 DB IO，
+        //   同時有幾個這種請求就把池子吃光，整站變慢卻看不出原因（2026-11-23 UserController 匯出全部使用者時
+        //   逐筆 GetRolesAsync(...).GetAwaiter().GetResult() 即是一例；WorkOrderReleaseService 取號也曾如此）。
+        //   呼叫端本來就在 async 流程裡時，改成 await；需要同步回呼的演算法（如 WorkingTimeWalker）先把資料預載好再呼叫。
+        //
+        //   以「檔案 + 寫法」為鍵。baseline 只剩 ReferenceValidationModule —— EF 同步攔截器 SavingChanges 只能同步；
+        //   應用程式碼沒有同步 SaveChanges，實際不會走到。WorkingTimeWalker 的同步回呼改用 CalendarSegmentPreloader（2026-12-08）。
+        //   `.Result` 不掃：與 ActionExecutedContext.Result 等同名屬性無法單靠原始碼區分，誤報太多。
+        internal static readonly (string Name, Regex Rx)[] SyncOverAsyncPatterns =
+        {
+            (".GetAwaiter().GetResult()", new Regex(@"\.GetAwaiter\(\s*\)\s*\.GetResult\(\s*\)", RegexOptions.Compiled)),
+            (".Wait()", new Regex(@"\.Wait\(\s*\)", RegexOptions.Compiled)),
+        };
+
+        [Fact]
+        public void R44_NoSyncOverAsync()
+        {
+            static bool Excluded(string rel) =>
+                rel.Contains("/Migrations/") || rel.Contains("/bin/") || rel.Contains("/obj/");
+
+            var files = ProductCodeScanDirs
+                .SelectMany(d => ConventionScan.Files(d, "*.cs").Concat(ConventionScan.Files(d, "*.cshtml")))
+                .Where(f => !Excluded(ConventionScan.Rel(f)))
+                .ToList();
+            Assert.True(files.Count >= 1000, $"R44 只掃到 {files.Count} 個檔（預期 ≥1000）——掃描範圍已失效");
+
+            var violations = new List<string>();
+            foreach (var file in files)
+            {
+                var raw = File.ReadAllText(file);
+                var text = file.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase)
+                    ? RazorComment.Replace(raw, "")
+                    : ConventionScan.StripComments(raw);
+                foreach (var (name, rx) in SyncOverAsyncPatterns)
+                    if (rx.IsMatch(text))
+                        violations.Add($"{ConventionScan.Rel(file)}: {name}，應改為 await（同步回呼先預載資料）");
+            }
+
+            // 自我檢查：樣式寫錯會永遠比對不到而恆綠；註解內的說明不算
+            Assert.Matches(SyncOverAsyncPatterns[0].Rx, "var x = svc.GetAsync(id)\n    .GetAwaiter().GetResult();");
+            Assert.Matches(SyncOverAsyncPatterns[1].Rx, "task.Wait();");
+            Assert.DoesNotMatch(SyncOverAsyncPatterns[1].Rx, "await semaphore.WaitAsync();");
+            Assert.DoesNotMatch(SyncOverAsyncPatterns[0].Rx,
+                ConventionScan.StripComments("// 原本 .GetAwaiter().GetResult() 同步卡住\nvar a = await b;"));
+
+            AssertRule("R44", violations);
+        }
+
+        // R45：產品程式每一個建立對外連線的位置，都必須登錄在公開的對外連線清單
+        //      （deploy/outbound-connections.md 的機器可讀區塊；C7 vendor-independence-c7.md D1）。
+        //
+        //   為什麼要守：2026-12-22 盤點時對外連線有六處，說明卻分散在四份文件，公開的只有授權那三處；
+        //   給客戶 IT 設防火牆用的完整清單不存在，新增連線時也沒有任何東西會攔下來。
+        //   清單是給人看的，這條規則讓它不會悄悄過期：
+        //     - 程式多出沒登錄的寫法、同一寫法次數變多或變少 → 紅；
+        //     - 清單裡有、程式已經沒有（過期列）→ 紅；
+        //     - 清單用到的代碼不在〈連線點一覽〉表、或表上的執行期代碼沒有任何程式位置 → 紅。
+        //   掃描範圍含根目錄的 Program.cs（ProductCodeScanDirs 不含根目錄，而授權與資安警示的 client 註冊在那裡），
+        //   以及從 Core 同步來的檔案——Core 帶進新的對外連線時，同步當下就會被攔下。
+        //   不用 baseline：清單本身就是登錄處，不另立第二份。
+        internal static readonly Regex[] OutboundPatterns =
+        {
+            // AddHttpClient<T>(...) → "AddHttpClient<T>"；AddHttpClient(arg) → "AddHttpClient(arg)"
+            new(@"\bAddHttpClient\s*(?:<\s*(?<generic>[\w.]+)\s*>)?\s*\(\s*(?<arg>[^,)\s]*)", RegexOptions.Compiled),
+            new(@"\bnew\s+(?:global::)?(?:\w+\.)*(?<type>HttpClient|SocketsHttpHandler|HttpClientHandler|TcpClient|UdpClient|SmtpClient|WebClient|ClientWebSocket|Socket)\s*[({]", RegexOptions.Compiled),
+            // 目標型別 new()：HttpClient x = new(...)
+            new(@"\bHttpClient\s+\w+\s*=\s*new\s*\(", RegexOptions.Compiled),
+            new(@"\.CreateClient\s*\(\s*(?<arg>[^)]*?)\s*\)", RegexOptions.Compiled),
+            new(@"\b(?:WebRequest\.Create(?:Http)?|GrpcChannel\.ForAddress)\s*\(", RegexOptions.Compiled),
+        };
+
+        internal static string OutboundKey(Match m)
+        {
+            var text = m.Value;
+            if (text.StartsWith("AddHttpClient", StringComparison.Ordinal))
+                return m.Groups["generic"].Success
+                    ? $"AddHttpClient<{m.Groups["generic"].Value}>"
+                    : $"AddHttpClient({m.Groups["arg"].Value})";
+            if (m.Groups["type"].Success) return "new " + m.Groups["type"].Value;
+            if (text.StartsWith("HttpClient", StringComparison.Ordinal)) return "new HttpClient";
+            if (text.StartsWith(".CreateClient", StringComparison.Ordinal))
+                return $".CreateClient({m.Groups["arg"].Value})";
+            return Regex.Replace(text, @"\s*\($", "");
+        }
+
+        internal static Dictionary<(string File, string Key), int> ScanOutbound(
+            IEnumerable<(string Rel, string Code)> files)
+        {
+            var found = new Dictionary<(string, string), int>();
+            foreach (var (rel, code) in files)
+            {
+                var text = ConventionScan.StripComments(code);
+                foreach (var rx in OutboundPatterns)
+                    foreach (Match m in rx.Matches(text))
+                    {
+                        var k = (rel, OutboundKey(m));
+                        found[k] = found.GetValueOrDefault(k) + 1;
+                    }
+            }
+            return found;
+        }
+
+        [Fact]
+        public void R45_OutboundConnections_Registered()
+        {
+            static bool Excluded(string rel) =>
+                rel.Contains("/Migrations/") || rel.Contains("/bin/") || rel.Contains("/obj/");
+
+            var root = ConventionScan.RepoRoot();
+            var files = ProductCodeScanDirs
+                .SelectMany(d => ConventionScan.Files(d, "*.cs"))
+                .Concat(Directory.EnumerateFiles(root, "*.cs", SearchOption.TopDirectoryOnly))
+                .Where(f => !Excluded(ConventionScan.Rel(f)))
+                .ToList();
+            Assert.True(files.Count >= 800, $"R45 只掃到 {files.Count} 個 .cs 檔（2026-12-22 有 885 個，預期 ≥800）——掃描範圍已失效");
+            Assert.Contains(files, f => ConventionScan.Rel(f) == "Program.cs");
+
+            var found = ScanOutbound(files.Select(f => (ConventionScan.Rel(f), File.ReadAllText(f))));
+            Assert.True(found.Count >= 6,
+                $"R45 只找到 {found.Count} 處對外連線寫法（2026-12-22 盤點有 9 處）——掃描樣式已失效");
+
+            // 自我檢查：樣式寫錯會永遠比對不到而恆綠；註解內的說明不算
+            static Dictionary<(string File, string Key), int> One(string code) =>
+                ScanOutbound(new[] { ("X.cs", code) });
+            Assert.Contains(("X.cs", "new HttpClient"), One("var c = new HttpClient();").Keys);
+            Assert.Contains(("X.cs", "new HttpClient"), One("private readonly HttpClient _h = new();").Keys);
+            Assert.Contains(("X.cs", "new HttpClient"), One("static readonly HttpClient H = new System.Net.Http.HttpClient();").Keys);
+            Assert.Contains(("X.cs", "AddHttpClient<Foo>"), One("services.AddHttpClient<Foo>();").Keys);
+            Assert.Contains(("X.cs", "AddHttpClient(\"n\")"), One("services.AddHttpClient(\"n\", c => {});").Keys);
+            Assert.Contains(("X.cs", ".CreateClient()"), One("var c = _f.CreateClient();").Keys);
+            Assert.Contains(("X.cs", "new SocketsHttpHandler"), One("new(new SocketsHttpHandler\n{ UseProxy = false })").Keys);
+            Assert.Empty(One("var c = CreateClient(); // 不自行 new HttpClient()"));
+            Assert.Equal(2, One("x = a ? new HttpClient() : new HttpClient(h);")[("X.cs", "new HttpClient")]);
+
+            var doc = Path.Combine(root, "deploy", "outbound-connections.md");
+            Assert.True(File.Exists(doc), "deploy/outbound-connections.md 不存在");
+            var lines = File.ReadAllLines(doc);
+            var begin = Array.FindIndex(lines, l => l.Contains("<!-- outbound-registry:begin -->"));
+            var end = Array.FindIndex(lines, l => l.Contains("<!-- outbound-registry:end -->"));
+            Assert.True(begin >= 0 && end > begin, "對外連線清單缺少機器可讀區塊的起訖標記");
+
+            var violations = new List<string>();
+            var registered = new Dictionary<(string File, string Key), (string Code, int Count)>();
+            foreach (var line in lines[(begin + 1)..end])
+            {
+                var t = line.Trim();
+                if (t.Length == 0 || t.StartsWith("```") || t.StartsWith("#")) continue;
+                var cells = t.Split('|').Select(c => c.Trim()).ToArray();
+                if (cells.Length != 4 || !int.TryParse(cells[3], out var n))
+                {
+                    violations.Add($"機器可讀區塊格式錯誤（應為 代碼 | 檔案 | 寫法 | 次數）：{t}");
+                    continue;
+                }
+                registered[(cells[1], cells[2])] = (cells[0], n);
+            }
+
+            foreach (var (k, n) in found)
+            {
+                if (!registered.TryGetValue(k, out var r))
+                    violations.Add($"{k.File}: `{k.Key}` ×{n} 是對外連線，但沒有登錄在 deploy/outbound-connections.md——" +
+                                   "請在〈連線點一覽〉寫明連到哪裡、送出什麼、怎麼關，並登錄到機器可讀區塊");
+                else if (r.Count != n)
+                    violations.Add($"{k.File}: `{k.Key}` 程式裡有 {n} 處，清單登錄 {r.Count} 處——次數要一致");
+            }
+            foreach (var (k, r) in registered)
+                if (!found.ContainsKey(k))
+                    violations.Add($"{k.File}: `{k.Key}`（{r.Code}）登錄在清單，但程式裡已經沒有——請刪掉過期列");
+
+            // 文件一致：機器可讀區塊的代碼 ↔ 〈連線點一覽〉表
+            var tableCodes = lines
+                .Select(l => Regex.Match(l, @"^\|\s*`(?<c>[a-z][a-z0-9-]*)`\s*\|"))
+                .Where(m => m.Success).Select(m => m.Groups["c"].Value).ToHashSet();
+            var registryCodes = registered.Values.Select(v => v.Code).ToHashSet();
+            foreach (var c in registryCodes.Where(c => !tableCodes.Contains(c)))
+                violations.Add($"機器可讀區塊用了代碼 `{c}`，但〈連線點一覽〉表沒有這一列");
+            // 只在安裝時連線、執行期沒有程式位置的列
+            var installOnly = new HashSet<string> { "model-download" };
+            foreach (var c in tableCodes.Where(c => !registryCodes.Contains(c) && !installOnly.Contains(c)))
+                violations.Add($"〈連線點一覽〉表有 `{c}`，但機器可讀區塊沒有任何程式位置——連線已移除就刪掉該列");
+
+            Assert.True(violations.Count == 0,
+                "R45 對外連線清單與程式不一致：\n" + string.Join("\n", violations));
+        }
+
+        // R46：產品不得內建雲端 AI 供應商——主程式不得引用雲端 AI 的 SDK 套件，產品程式與組態不得出現它們的 API 網域
+        //      （C7 vendor-independence-c7.md D3；QA 規格定案 #49「產品功能不接外部 LLM」）。
+        //
+        //   為什麼要守：#49 的理由（全本地部署承諾、沒有金鑰管理、關閉思考在相容層沒有對應、失敗形狀變成時好時壞）
+        //   原本只寫在文件裡；C7 查證時發現文件自己就出現過違反 #24 的評測範例，可見只靠文字守不住。
+        //   範圍：主專案的套件參考、產品 .cs（含根目錄）／.cshtml、wwwroot/js、appsettings.json。
+        //   **整合測試專案的評測 client（EvalLlmClients）不在範圍**：#49 明文允許開發期評測用外部 API。
+        //   把 OllamaUrl 指到外部主機仍做得到——#49 管的是「產品不內建外部供應商」，組態由客戶決定。
+        //   若日後重議 #49，先滿足 C7 D3 的九項條件，再改這條規則。
+        internal static readonly Regex CloudAiDomain = new(
+            @"api\.openai\.com|\.openai\.azure\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|" +
+            @"aiplatform\.googleapis\.com|bedrock(?:-runtime)?\.[a-z0-9-]+\.amazonaws\.com|api\.mistral\.ai|" +
+            @"api\.cohere\.(?:ai|com)|api\.deepseek\.com|dashscope\.aliyuncs\.com|api\.groq\.com|openrouter\.ai|" +
+            @"api\.together\.xyz|api\.moonshot\.cn|open\.bigmodel\.cn|qianfan\.baidubce\.com",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        internal static readonly Regex CloudAiPackage = new(
+            @"^(?:OpenAI|Azure\.AI\.OpenAI|Anthropic(?:\.SDK)?|Claude\..*|AWSSDK\.Bedrock.*|Google\.Cloud\.AIPlatform.*|" +
+            @"Google\.Cloud\.VertexAI.*|Mscc\.GenerativeAI.*|Google_GenerativeAI.*|Microsoft\.SemanticKernel\.Connectors\.(?!Ollama).*|" +
+            @"Microsoft\.Extensions\.AI\.(?:OpenAI|AzureAIInference)|Mistral.*|Cohere.*|DeepSeek.*|DashScope.*)$",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        [Fact]
+        public void R46_NoCloudAiProvider()
+        {
+            // 自我檢查
+            Assert.Matches(CloudAiDomain, "var u = \"https://api.openai.com/v1/chat/completions\";");
+            Assert.Matches(CloudAiDomain, "https://x.openai.azure.com/openai/deployments");
+            Assert.Matches(CloudAiDomain, "https://bedrock-runtime.us-east-1.amazonaws.com");
+            Assert.DoesNotMatch(CloudAiDomain, "http://localhost:11434/api/chat");
+            Assert.Matches(CloudAiPackage, "Azure.AI.OpenAI");
+            Assert.Matches(CloudAiPackage, "Microsoft.SemanticKernel.Connectors.OpenAI");
+            Assert.DoesNotMatch(CloudAiPackage, "Microsoft.SemanticKernel.Connectors.Ollama");
+            Assert.DoesNotMatch(CloudAiPackage, "Npgsql.EntityFrameworkCore.PostgreSQL");
+
+            var root = ConventionScan.RepoRoot();
+            var violations = new List<string>();
+
+            var csproj = File.ReadAllText(Path.Combine(root, "SmartFactory.MES.csproj"));
+            var packages = Regex.Matches(csproj, @"<PackageReference\s+Include=""([^""]+)""")
+                .Select(m => m.Groups[1].Value).ToList();
+            Assert.True(packages.Count >= 5, $"R46 只讀到 {packages.Count} 個套件參考——解析已失效");
+            violations.AddRange(packages.Where(p => CloudAiPackage.IsMatch(p))
+                .Select(p => $"SmartFactory.MES.csproj: 套件 {p} 是雲端 AI 的 SDK（定案 #49：產品功能不接外部 LLM）"));
+
+            static bool Excluded(string rel) =>
+                rel.Contains("/Migrations/") || rel.Contains("/bin/") || rel.Contains("/obj/") || rel.Contains("/lib/");
+            var files = ProductCodeScanDirs
+                .SelectMany(d => ConventionScan.Files(d, "*.cs").Concat(ConventionScan.Files(d, "*.cshtml")))
+                .Concat(Directory.EnumerateFiles(root, "*.cs", SearchOption.TopDirectoryOnly))
+                .Concat(ConventionScan.Files(Path.Combine("wwwroot", "js"), "*.js"))
+                .Append(Path.Combine(root, "appsettings.json"))
+                .Where(f => !Excluded(ConventionScan.Rel(f)))
+                .ToList();
+            Assert.True(files.Count >= 1000, $"R46 只掃到 {files.Count} 個檔（預期 ≥1000）——掃描範圍已失效");
+            foreach (var f in files)
+            {
+                var raw = File.ReadAllText(f);
+                var text = f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ? ConventionScan.StripComments(raw) : raw;
+                var m = CloudAiDomain.Match(text);
+                if (m.Success)
+                    violations.Add($"{ConventionScan.Rel(f)}: 出現雲端 AI 的 API 網域 {m.Value}（定案 #49：產品功能不接外部 LLM；" +
+                                   "開發期評測請放整合測試專案）");
+            }
+
+            Assert.True(violations.Count == 0, "R46 產品引用了雲端 AI：\n" + string.Join("\n", violations));
+        }
+
+        // ── R47：模型預設值只能是允許列（C7 D4）──────────────────────────────
+        // 安裝腳本的預設模型就是客戶「什麼都不改」時裝下去的模型；appsettings.json 的預設值是
+        // 「什麼都不設」時用的模型。兩處若不是允許列，允許清單在最常見的路徑上就形同虛設。
+        // 用途也要對：生成的預設不能是嵌入模型，反之亦然（安裝腳本的嵌入測試抓得到，但那已是安裝現場）。
+        private static readonly Regex ScriptModelDefault = new(
+            @"^(?<var>CHAT_MODEL|EMBED_MODEL)=""\$\{\k<var>:-(?<model>[^}]*)\}""\s*$",
+            RegexOptions.Compiled | RegexOptions.Multiline);
+
+        [Fact]
+        public void R47_ModelDefaults_Allowlisted()
+        {
+            var root = ConventionScan.RepoRoot();
+            var entries = SmartFactory.MES.Modules.QA.Services.ModelAllowlist.Parse(
+                File.ReadAllText(Path.Combine(root, "deploy", "model-allowlist.md")));
+            static string Family(string m) => SmartFactory.MES.Modules.QA.Services.ModelAllowlist.Split(m).Name;
+            var violations = new List<string>();
+
+            void Check(string where, string model, string purpose, bool emptyOk)
+            {
+                if (model.Length == 0)
+                {
+                    if (!emptyOk) violations.Add($"{where}: 預設模型是空的");
+                    return;
+                }
+                var v = SmartFactory.MES.Modules.QA.Services.ModelAllowlist.Evaluate(model, entries);
+                if (v != SmartFactory.MES.Modules.QA.Services.ModelAllowlistVerdict.Allowed)
+                    violations.Add($"{where}: 預設模型 {model} 的比對結果是 {v}，只能是允許列（deploy/model-allowlist.md）");
+                else if (entries.Single(e => e.Family == Family(model)).Purpose != purpose)
+                    violations.Add($"{where}: 預設模型 {model} 在清單上的用途不是「{purpose}」");
+            }
+
+            // 自我檢查
+            Assert.Matches(ScriptModelDefault, "CHAT_MODEL=\"${CHAT_MODEL:-gemma4:latest}\"");
+            Assert.DoesNotMatch(ScriptModelDefault, "CHAT_MODEL=\"${EMBED_MODEL:-gemma4:latest}\"");
+            Assert.Equal(SmartFactory.MES.Modules.QA.Services.ModelAllowlistVerdict.Forbidden,
+                SmartFactory.MES.Modules.QA.Services.ModelAllowlist.Evaluate("qwen2.5:14b", entries));
+
+            var script = File.ReadAllText(Path.Combine(root, "scripts", "setup-qa-assistant.sh"));
+            var defaults = ScriptModelDefault.Matches(script).ToList();
+            Assert.True(defaults.Count == 2 && defaults.Select(m => m.Groups["var"].Value).Distinct().Count() == 2,
+                $"R47 在 setup-qa-assistant.sh 找到 {defaults.Count} 個預設模型宣告（預期 CHAT_MODEL、EMBED_MODEL 各一）——解析已失效");
+            foreach (var m in defaults)
+                Check($"scripts/setup-qa-assistant.sh {m.Groups["var"].Value}", m.Groups["model"].Value,
+                      m.Groups["var"].Value == "CHAT_MODEL" ? "生成" : "嵌入", emptyOk: false);
+
+            using var json = System.Text.Json.JsonDocument.Parse(
+                File.ReadAllText(Path.Combine(root, "appsettings.json")),
+                new System.Text.Json.JsonDocumentOptions
+                {
+                    CommentHandling = System.Text.Json.JsonCommentHandling.Skip,
+                    AllowTrailingCommas = true,
+                });
+            var qa = json.RootElement.GetProperty("Features").GetProperty("QaAssistant");
+            Check("appsettings.json Features:QaAssistant:ChatModel", qa.GetProperty("ChatModel").GetString() ?? "", "生成", emptyOk: true);
+            Check("appsettings.json Features:QaAssistant:EmbeddingModel", qa.GetProperty("EmbeddingModel").GetString() ?? "", "嵌入", emptyOk: true);
+
+            Assert.True(violations.Count == 0, "R47 模型預設值不是允許列：\n" + string.Join("\n", violations));
+        }
+
+        // ── R48：AI 端點都要有功能名稱，名稱表不留過期的鍵（B6 §6）──────────────
+        // 推論用量的功能歸屬是自動判定的（{Controller}.{Action}），新的 AI 端點不登錄也照樣有用量，
+        // 只是畫面上顯示成原始鍵加「未登錄」。新的 AI 端點一定會掛 AI 類限流，所以用限流找端點：
+        // 掛了就必須在 AiFeatureCatalog 裡；反過來，表裡的端點鍵必須對得到真正存在的動作（別名除外），
+        // 背景工作鍵必須對得到真正會設定工作範圍的工作，否則改名後舊鍵就靜靜留在表裡。
+        [Fact]
+        public void R48_AiFeatureCatalog_MatchesAiEndpoints()
+        {
+            var asm = typeof(SmartFactory.MES.SharedResource).Assembly;
+            var policies = SmartFactory.MES.Modules.RPT.Services.AiUsage.AiFeatureCatalog.AiRateLimitPolicies.ToHashSet();
+            bool AiLimited(System.Reflection.MemberInfo m) =>
+                m.GetCustomAttributes(typeof(Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute), true)
+                 .Cast<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>()
+                 .Any(a => a.PolicyName is not null && policies.Contains(a.PolicyName));
+            static string ActionName(System.Reflection.MethodInfo m)
+            {
+                var named = m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.ActionNameAttribute), true)
+                    .Cast<Microsoft.AspNetCore.Mvc.ActionNameAttribute>().FirstOrDefault()?.Name;
+                if (named is not null) return named;
+                // MVC 預設把 Async 字尾拿掉（SuppressAsyncSuffixInActionNames），記錄器拿到的動作名也是如此
+                return m.Name.EndsWith("Async", StringComparison.Ordinal) ? m.Name[..^5] : m.Name;
+            }
+
+            var actions = asm.GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract && typeof(Microsoft.AspNetCore.Mvc.ControllerBase).IsAssignableFrom(t)
+                            && t.Name.EndsWith("Controller", StringComparison.Ordinal))
+                .SelectMany(c => c.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance |
+                                              System.Reflection.BindingFlags.DeclaredOnly)
+                    .Where(m => !m.IsSpecialName &&
+                                m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.NonActionAttribute), true).Length == 0)
+                    .Select(m => (Key: $"{c.Name[..^"Controller".Length]}.{ActionName(m)}",
+                                  Limited: AiLimited(m) || AiLimited(c))))
+                .ToList();
+            var actionKeys = actions.Select(a => a.Key).ToHashSet(StringComparer.Ordinal);
+            var limited = actions.Where(a => a.Limited).Select(a => a.Key).Distinct().ToList();
+
+            // 自我檢查：手冊問答的四個提問端點都掛了限流；一支都找不到＝反射或屬性名稱已失效
+            Assert.True(limited.Count >= 4, $"R48 只找到 {limited.Count} 個掛 AI 限流的動作（預期至少 4 個）——解析已失效");
+            Assert.Contains("QaAssistant.AskStream", limited);
+
+            var jobKeys = asm.GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract && typeof(SmartFactory.MES.Services.Jobs.DailyJobServiceBase).IsAssignableFrom(t))
+                .Select(t => SmartFactory.MES.Services.Ai.InferenceUsageScope.JobPrefix + t.Name)
+                .Append(SmartFactory.MES.Services.Ai.InferenceUsageScope.JobPrefix +
+                        SmartFactory.MES.Modules.QA.Services.DocIndexBackgroundService.UsageJobKey)
+                .ToHashSet(StringComparer.Ordinal);
+
+            var violations = new List<string>();
+            foreach (var key in limited.Where(k => SmartFactory.MES.Modules.RPT.Services.AiUsage.AiFeatureCatalog.Find(k) is null))
+                violations.Add($"{key}: 掛了 AI 類限流，卻不在 AiFeatureCatalog（AI 用量畫面會顯示成「未登錄」）");
+            foreach (var e in SmartFactory.MES.Modules.RPT.Services.AiUsage.AiFeatureCatalog.Entries)
+            {
+                var ok = e.Kind switch
+                {
+                    SmartFactory.MES.Modules.RPT.Services.AiUsage.AiFeatureKind.Endpoint => actionKeys.Contains(e.Key),
+                    SmartFactory.MES.Modules.RPT.Services.AiUsage.AiFeatureKind.Job => jobKeys.Contains(e.Key),
+                    _ => e.Key == SmartFactory.MES.Modules.RPT.Services.InferenceUsageRecorder.UnattributedFeature,
+                };
+                if (!ok) violations.Add($"{e.Key}（{e.Kind}）: 對不到真正存在的{(e.Kind == SmartFactory.MES.Modules.RPT.Services.AiUsage.AiFeatureKind.Job ? "背景工作" : "動作")}——" +
+                                        "改名了就把舊鍵移到新鍵的 Aliases，刪掉了就移除這一列");
+            }
+
+            Assert.True(violations.Count == 0, "R48 AI 功能名稱表與端點不一致：\n" + string.Join("\n", violations));
+        }
+
+        // R50：有 PlantId 欄位的資料表要實作 IPlantEntity；不實作的要在這裡登記理由。
+        //   全域廠別過濾與「新增時自動帶廠別」都只認這個介面。欄位有、介面沒有，看起來像有廠別隔離，
+        //   實際上每個動作都得自己記得寫條件——檢驗單的檢視、列印、登錄結果就漏了，拿單號能改別廠的檢驗結果；
+        //   手機進料檢驗紀錄漏了，A 廠替 B 廠的收貨單記一筆合格，B 廠沒驗過的貨就進得了一般倉（2026-12-28）。
+        private static readonly Dictionary<string, string> UnfilteredByDesign = new(StringComparer.Ordinal)
+        {
+            ["RolePlantAssignment"]  = "角色可用哪些廠的對照表本身",
+            ["PlantParam"]           = "各廠參數覆寫，服務一次載入全部廠再依廠別取用；寫入一律帶明確廠別",
+            ["DocNumberConfig"]      = "編號規則的「適用廠別」是清單，一條規則可給多廠共用",
+            ["DocNumberSequence"]    = "編號流水，範圍由編號規則決定，不等於使用者的廠別",
+            ["ScheduleRunLog"]       = "背景自動排程沒有登入者，讀寫一律帶明確廠別（見類別註解）",
+            ["ScheduleRunState"]     = "同上",
+            ["ReportDefinition"]     = "派工器要掃全部廠的到期排程（見類別註解）；排程維護是管理視角，看得到全部廠",
+            ["DataAuditRun"]         = "帳務稽核可跨廠執行，廠別空白＝全公司",
+            ["DataAuditFinding"]     = "同上",
+            ["InferenceUsageRecord"] = "AI 用量由背景服務寫入與彙整，畫面只給系統管理員看彙總",
+            ["InferenceUsageDaily"]  = "同上",
+        };
+
+        [Fact]
+        public void R50_TablesWithPlantId_ArePlantFiltered()
+        {
+            var unfiltered = PlantScopeScan.Unfiltered().ToList();
+            var missing = unfiltered.Where(n => !UnfilteredByDesign.ContainsKey(n)).ToList();
+            Assert.True(missing.Count == 0,
+                "R50 這些資料表有 PlantId 欄位卻沒有實作 IPlantEntity，查詢不會限本廠、新增也不會自動帶廠別：\n  " +
+                string.Join("\n  ", missing) + "\n確定不能套用全域過濾，才登記到 UnfilteredByDesign 並寫理由。");
+            var stale = UnfilteredByDesign.Keys.Where(k => !unfiltered.Contains(k)).ToList();
+            Assert.True(stale.Count == 0, "R50 登記的例外已經不需要，請移除：" + string.Join("、", stale));
+        }
+
+        // R51：直接查明細時，同一個方法裡要看得到廠別依據。
+        //   明細（儲位、班制每日設定、盤點明細、月結步驟、各單據明細…）沒有廠別欄位，廠別只記在單頭；
+        //   直接查明細拿到的是全公司的資料，而鍵值通常就是請求帶來的。2026-12-28 查到：只授權 A 廠的人
+        //   可以增刪 B 廠的儲位、改 B 廠的上班時段、略過 B 廠月結的「產生期末調整分錄」、看 B 廠的委外單價。
+        //   R30 管儲位，但它把「WhCode ==」與 FindAsync 當成已指定廠——倉庫代碼來自請求時並不成立，由本條補上。
+        //   合格寫法（掃描細節見 PlantScopeScan）：
+        //     ① 從單頭查：_db.Orders.Where(o => o.Id == id).SelectMany(o => o.Lines)
+        //     ② 先確認單頭存在再查明細（同檔案的輔助方法也算，例如 IsOwnWarehouseAsync）
+        //     ③ 條件經過單頭：Where(l => l.Order!.Status == …)，或自己寫 PlantId 條件
+        //     ④ IgnoreQueryFilters()：明示本來就要跨廠
+        //   baseline 是逐一看過呼叫端的既有位置，依理由分組；新增請先改用上面的寫法。
+        [Fact]
+        public void R51_ChildRowQueries_ShowPlantEvidence()
+        {
+            var (probed, violations) = PlantScopeScan.ChildQueries();
+            // 自我檢查：掃得到明細查詢，而且推導出來的明細清單沒有漏掉這幾種關聯形式
+            Assert.True(probed > 300, $"R51 只掃到 {probed} 處明細查詢（預期 300 以上）——掃描條件已失效");
+            var sets = PlantScopeScan.Children().Select(c => c.Set).ToHashSet();
+            Assert.Superset(new HashSet<string> { "StorageLocations", "ShiftGroupDays", "ChecklistItems", "ApprovalSteps", "GoodsReceiptLocationDetails" }, sets);
+
+            AssertRule("R51", violations);
+        }
+
+        // R52：每個「指向另一張單據」的欄位（來源單號、所屬工單…）都要在 ReferenceRules 登錄規則或豁免（附理由）。
+        //   R41 管主檔代碼，這條管單號：明細表沒有廠別欄位、全域過濾對它不生效，而來源單號多半由請求帶入——
+        //   沒核對的話，甲廠存一張單就能改掉乙廠採購單的已收量、訂單的已出量（security-findings-20261226 #11）。
+        //   掃 EF snapshot 的 *Id／*DocNo 字串欄位；不算的有三種：自己的主鍵、收在單頭集合裡的父鍵、使用者／角色／廠別與簽核申請單號。
+        //   反向（登錄到不存在的欄位）由 R41 檢查。沒有 baseline：新增欄位時當場歸類。
+        [Fact]
+        public void R52_DocumentReferences_AreRegisteredForValidation()
+        {
+            var docName = new Regex(@"(Id|DocNo)$");
+            var notDocument = new Regex(@"(UserId|RoleId|PlantId|ApproverId|RequesterId|DelegateId|DelegatorId|OperatorId|InspectorId|SalesPersonId|CustodianId|TimeZoneId|DeviceId|LineId|ApprovalRequestId)$");
+
+            var snapshot = Path.Combine(ConventionScan.RepoRoot(), "Migrations", "ApplicationDbContextModelSnapshot.cs");
+            var fields = new List<string>();
+            foreach (var block in File.ReadAllText(snapshot).Split("modelBuilder.Entity(\"").Skip(1).GroupBy(b => b[..b.IndexOf('"', StringComparison.Ordinal)]))
+            {
+                var text = string.Concat(block);
+                static HashSet<string> Names(string list) => Regex.Matches(list, "\"(\\w+)\"").Select(m => m.Groups[1].Value).ToHashSet();
+                var keys = Names(Regex.Match(text, @"b\.HasKey\(([^)]*)\)").Groups[1].Value);
+                // 收在單頭集合裡（WithMany 有名字）的外鍵＝父鍵；同時掛在兩張單下的（付款核銷）不算，兩欄都要登錄
+                var parents = Regex.Matches(text, @"\.WithMany\(""\w+""\)\s*\.HasForeignKey\(([^)]*)\)").Select(m => Names(m.Groups[1].Value)).ToList();
+                var parentKey = parents.Count == 1 ? parents[0] : [];
+                fields.AddRange(Regex.Matches(text, @"b\.Property<string>\(""(\w+)""\)").Select(m => m.Groups[1].Value)
+                    .Where(p => docName.IsMatch(p) && !notDocument.IsMatch(p) && !keys.Contains(p) && !parentKey.Contains(p))
+                    .Select(p => $"{block.Key}.{p}"));
+            }
+            Assert.True(fields.Count >= 90, $"R52 只探測到 {fields.Count} 個單據欄位（預期 90 以上）——掃描條件已失效");
+            Assert.Contains("SmartFactory.MES.Modules.PUR.Models.GoodsReceiptLine.PurchaseOrderId", fields);
+            Assert.Contains("SmartFactory.MES.Modules.FIN.Models.APPaymentAllocation.APInvoiceId", fields);
+
+            var registered = SmartFactory.MES.Modules._Shared.ReferenceValidation.ReferenceRules.Rules.Select(r => $"{r.Entity.FullName}.{r.Property}")
+                .Concat(SmartFactory.MES.Modules._Shared.ReferenceValidation.ReferenceRules.Exemptions.Select(e => $"{e.Entity.FullName}.{e.Property}"))
+                .ToHashSet(StringComparer.Ordinal);
+            var violations = fields.Where(f => !registered.Contains(f))
+                .Select(f => f + "：指向單據的欄位未在 ReferenceRules 登錄規則或豁免").ToList();
+            Assert.True(violations.Count == 0, "R52 違規：\n  " + string.Join("\n  ", violations));
         }
 
         private static void AssertRule(string ruleId, IEnumerable<string> violations)

@@ -92,7 +92,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 Assert.All(from.Where(l => l.QtyRemaining > 0m), l => Assert.Equal(NewCost, l.UnitCost));
 
                 // 目的儲位：一層，數量與價值都等於被搬走的那批
-                var to = Assert.Single(layers.Where(l => l.LocationCode == Loc2));
+                var to = Assert.Single(layers, l => l.LocationCode == Loc2);
                 Assert.Equal(MoveQty, to.QtyRemaining);
                 Assert.Equal(MovedUnitCost, to.UnitCost);
                 Assert.Equal(TransferDate, to.ReceiptDate);   // 層齡跟著單據日，不是建層當天
@@ -131,7 +131,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 Assert.Equal(0m, await db.Inventories.IgnoreQueryFilters().AsNoTracking()
                     .Where(i => i.PlantId == Plant && i.ProductCode == Mat && i.LocationCode == Loc2)
                     .SumAsync(i => (decimal?)i.QtyOnHand) ?? 0m);
-                Assert.Empty((await LayersAsync(db)).Where(l => l.LocationCode == Loc2 && l.QtyRemaining > 0));
+                Assert.DoesNotContain(await LayersAsync(db), l => l.LocationCode == Loc2 && l.QtyRemaining > 0);
                 Assert.Empty(await Svc<IDataAuditService>(scope).AuditFifoLayerBalanceAsync(Plant));
             }
         }

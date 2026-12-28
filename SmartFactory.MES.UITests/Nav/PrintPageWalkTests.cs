@@ -47,7 +47,7 @@ namespace SmartFactory.MES.UITests.Nav
 
         private static readonly Regex KeyLikeToken = new(@"\b[A-Z][a-z0-9]+(?:[A-Z][A-Za-z0-9]*|_[A-Za-z0-9]+)+\b", RegexOptions.Compiled);
 
-        [Theory]
+        [UiTheory]
         [InlineData("zh-TW")]
         [InlineData("en-US")]
         public async Task 每一張列印頁都打得開_沒有JS錯誤_沒有印出資源鍵(string culture)

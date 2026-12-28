@@ -23,7 +23,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── W-15 ─────────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task W15_非簡化模式_委外收回品_待驗倉品檢合格才進一般倉並累計派工_收滿工單入庫完成_完工入庫被拒()
         {
             const string id = "E2E-W15", fg = "E2E-W15FG";
@@ -86,7 +86,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             }
         }
 
-        [Fact]
+        [UiFact]
         public async Task W15_非簡化模式_收回品類別沒有預設倉儲_手機收料擋下並點名品號()
         {
             // 原本照收：之後品檢判「合格」卻沒有地方放，料靜默留在待驗倉、派工不累計（2026-10-14 驗收發現）
@@ -113,7 +113,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── W-14 廠內超量 ─────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task W14_廠內超量_容許率5趴_超過擋下且訊息寫出累計計畫上限容許率_容許內照收()
         {
             const string id = "E2E-W14R";
@@ -141,7 +141,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             }
         }
 
-        [Fact]
+        [UiFact]
         public async Task W14_廠內超量_需主管確認_沒有超量核准權限擋下_手機模組權限勾選後照收()
         {
             const string id = "E2E-W14S";
@@ -172,7 +172,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── W-14 委外超收 ─────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task W14_委外超收_容許10趴_超過拒收_容許內照收_設不付時應付只算到訂購量且備註記合約單價與計費量()
         {
             const string id = "E2E-W14O", fg = "E2E-W14OFG";

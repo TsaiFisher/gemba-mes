@@ -1,0 +1,243 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@using SmartFactory.MES.Modules.MFG.Controllers
+@using SmartFactory.MES.Modules.MFG.Services
+@inject IViewLocalizer Localizer
+@model PaginatedList<DeliveryWhatIfRun>
+
+@{
+    ViewData["Title"] = Localizer["PageTitle"].Value;
+    var batchOptions = ViewBag.BatchOptions as IReadOnlyList<WhatIfBatchOption> ?? Array.Empty<WhatIfBatchOption>();
+    var stale = ViewBag.StaleRunIds as IReadOnlySet<long> ?? new HashSet<long>();
+    string searchBatch = ViewBag.SearchBatch as string ?? "";
+    string sortOrder = ViewBag.CurrentSort as string ?? "created_desc";
+    int pageSize = ViewBag.CurrentPageSize as int? ?? 20;
+    string? autoOpen = ViewBag.AutoOpenBatch as string;
+    string SortIcon(string col) => sortOrder == col ? "bi-sort-up" : sortOrder == col + "_desc" ? "bi-sort-down" : "bi-arrow-down-up text-muted";
+    string NextSort(string col) => sortOrder == col ? col + "_desc" : col;
+}
+
+<div class="container-fluid">
+    <div class="row mb-3 align-items-center">
+        <div class="col">
+            <h1>@ViewData["Title"]</h1>
+            <div class="text-muted small">@Localizer["PageHint"]</div>
+        </div>
+        <div class="col-auto">
+            <button type="button" class="btn btn-primary" id="newWhatIfBtn"
+                    data-url="@Url.Action("Create")"
+                    data-label="@Localizer["NewTitle"]"
+                    data-action="openPanel">
+                <i class="bi bi-calculator"></i> @Localizer["New"]
+            </button>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="get" action="@Url.Action("Index")" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">@Localizer["SearchBatch"]</label>
+                    <select name="searchBatch" class="form-select form-select-sm select2-enable w-100"
+                            data-placeholder="@Localizer["All"]" data-allow-clear="true">
+                        <option value=""></option>
+                        @foreach (var b in batchOptions)
+                        {
+                            <option value="@b.BatchId" selected="@(searchBatch == b.BatchId)">@b.BatchId — @b.ProductCode</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-auto d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-search"></i> @Localizer["Search"]
+                    </button>
+                    <a class="btn btn-outline-secondary ms-2" href="@Url.Action("Index")">@Localizer["Clear"]</a>
+                </div>
+                @await Html.PartialAsync("_PageSizeSelect")
+                <input type="hidden" name="searched" value="true" />
+                <input type="hidden" name="sortOrder" value="@sortOrder" />
+            </form>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">@Localizer["NoData"]</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover table-sm align-middle" id="whatIfRuns">
+                <thead class="table-light">
+                    <tr>
+                        <th><a class="text-decoration-none" href="@Url.Action("Index", new { searchBatch, sortOrder = sortOrder == "created_desc" ? "created" : "created_desc", searched = true, pageSize })">@Localizer["ColCreatedAt"] <i class="bi @(sortOrder == "created" ? "bi-sort-up" : sortOrder == "created_desc" ? "bi-sort-down" : "bi-arrow-down-up text-muted")"></i></a></th>
+                        <th><a class="text-decoration-none" href="@Url.Action("Index", new { searchBatch, sortOrder = NextSort("batch"), searched = true, pageSize })">@Localizer["ColBatch"] <i class="bi @SortIcon("batch")"></i></a></th>
+                        <th><a class="text-decoration-none" href="@Url.Action("Index", new { searchBatch, sortOrder = NextSort("due"), searched = true, pageSize })">@Localizer["ColDueBy"] <i class="bi @SortIcon("due")"></i></a></th>
+                        <th>@Localizer["ColBaseline"]</th>
+                        <th>@Localizer["ColBest"]</th>
+                        <th>@Localizer["ColPlans"]</th>
+                        <th>@Localizer["ColStatus"]</th>
+                        <th>@Localizer["ColActions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr data-run-id="@r.RunId">
+                            <td>@DateTimeSvc.ToLocalTime(r.CreatedAt).ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@r.BatchId</td>
+                            <td>@r.DueBy.ToString("yyyy-MM-dd")</td>
+                            <td>@(r.BaselineCompletion is { } bc ? DeliveryWhatIfPresenter.Time(bc) : Localizer["Unschedulable"].Value)</td>
+                            <td>@(r.BestCompletion is { } best ? DeliveryWhatIfPresenter.Time(best) : "—")</td>
+                            <td>@r.PlanCount</td>
+                            <td>
+                                @if (r.BaselineMeetsDue)
+                                {
+                                    <span class="badge text-bg-success">@Localizer["StatusOnTime"]</span>
+                                }
+                                else if (r.AnyPlanMeetsDue)
+                                {
+                                    <span class="badge text-bg-primary">@Localizer["StatusPlanMeets"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-danger">@Localizer["StatusCannotMeet"]</span>
+                                }
+                                @if (stale.Contains(r.RunId))
+                                {
+                                    <span class="badge text-bg-warning" title="@Localizer["StaleHint"]">@Localizer["Stale"]</span>
+                                }
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        data-url="@Url.Action("Details", new { id = r.RunId })"
+                                        data-label="@Localizer["DetailsTitle", r.BatchId]"
+                                        data-action="openPanel"><i class="bi bi-eye"></i> @Localizer["View"]</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @await Html.PartialAsync("_Pagination", Model)
+    }
+</div>
+
+<div class="offcanvas offcanvas-end u-min-width-860px u-max-width-95vw" tabindex="-1" id="sidePanel">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title" id="sidePanelLabel"></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body" id="sidePanelBody"></div>
+</div>
+
+<!-- Success Toast -->
+<div class="position-fixed bottom-0 end-0 p-3 u-z-index-1100">
+    <div id="successToast" class="toast align-items-center text-bg-success border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body"><i class="bi bi-check-circle me-2"></i>@Localizer["SaveSuccess"]</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<span id="whatIfConfig" hidden
+      data-create-url="@Url.Action("Create")"
+      data-new-label="@Localizer["NewTitle"]"
+      data-auto-open="@(autoOpen ?? "")"
+      data-gantt-target="@Localizer["GanttTarget"]"
+      data-gantt-affected="@Localizer["GanttAffected"]"
+      data-gantt-other="@Localizer["GanttOther"]"
+      data-gantt-overtime="@Localizer["GanttOvertime"]"
+      data-gantt-loading="@Localizer["GanttLoading"]"
+      data-gantt-empty="@Localizer["GanttEmpty"]"
+      data-gantt-fail="@Localizer["GanttFail"]"
+      data-compare-loading="@Localizer["CompareLoading"]"
+      data-compare-fail="@Localizer["CompareFail"]"></span>
+
+<!-- timelines-chart 執行期注入的 <style> 在 CSP style-src 'self' 下會被擋，改以靜態 <link> 載入（與排程頁相同） -->
+<link rel="stylesheet" href="~/lib/timelines-chart/timelines-chart.css" />
+<link rel="stylesheet" href="~/css/gantt-overrides.css" />
+
+@section Scripts {
+    @await Html.PartialAsync("_CrudPanelScripts")
+    <script src="~/lib/timelines-chart/timelines-chart.min.js" asp-append-version="true"></script>
+    <script nonce="@(Context.Items[SmartFactory.MES.Middleware.CspNonceMiddleware.ItemKey] as string)">
+        (function () {
+            var cfg = document.getElementById('whatIfConfig').dataset;
+            function openForm(batchId) {
+                openPanel(cfg.createUrl + (batchId ? '?batchId=' + encodeURIComponent(batchId) : ''), cfg.newLabel);
+            }
+            // 表單換生產批：重新載入表單，帶出該批的目標交期預設值與可試算委外的工序
+            window.reloadWhatIfForm = function (e, el) { openForm(el.value); };
+            // ── 方案甘特預覽（B3 第 3 步之三）────────────────────────────────────────
+            // 沿用排程頁的 timelines-chart 與它踩過的坑（見 Schedule/Index.cshtml）：工廠寫法建構、
+            // zQualitative 要在 zColorScale 之前、色階函式要補 domain()、額外欄位在 d.data。
+            // 每個方案各一張圖，只在第一次展開時抓資料（重播一次整廠規劃，不要每次切換都重算）。
+            var GANTT_COLORS = { target: '#dc3545', affected: '#fd7e14', other: '#adb5bd', overtime: '#6f42c1' };
+            var GANTT_LABELS = { target: cfg.ganttTarget, affected: cfg.ganttAffected, other: cfg.ganttOther, overtime: cfg.ganttOvertime };
+            function note(box, cls, text) {
+                var div = document.createElement('div');
+                div.className = cls;
+                div.textContent = text;
+                box.replaceChildren(div);
+            }
+            window.toggleWhatIfGantt = function (e, el) {
+                var box = document.getElementById(el.dataset.target);
+                if (!box) return;
+                var show = box.classList.contains('d-none');
+                box.classList.toggle('d-none', !show);
+                if (!show || box.dataset.loaded === '1') return;
+                box.dataset.loaded = '1';
+                note(box, 'text-muted small', cfg.ganttLoading);
+                fetch(el.dataset.url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' })
+                    .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+                    .then(function (res) {
+                        if (!res.ok) { note(box, 'alert alert-warning small mb-0', res.message); return; }
+                        if (!res.data || res.data.length === 0) { note(box, 'text-muted small', cfg.ganttEmpty); return; }
+                        var colors = {};
+                        res.data.forEach(function (g) { g.data.forEach(function (row) { row.data.forEach(function (seg) {
+                            var cat = seg.val;
+                            seg.val = GANTT_LABELS[cat] || cat;
+                            colors[seg.val] = GANTT_COLORS[cat] || GANTT_COLORS.other;
+                        }); }); });
+                        var scale = function (v) { return colors[v] || GANTT_COLORS.other; };
+                        scale.domain = function () { return Object.keys(colors); };
+                        var area = document.createElement('div');
+                        box.replaceChildren(area);
+                        TimelinesChart()(area)
+                            .width(Math.max(box.clientWidth, 600))
+                            .maxLineHeight(24)   // 預設 12px：預覽只有幾列，太扁看不清
+                            .data(ganttNames(res.data))
+                            .timeFormat('%Y-%m-%d %H:%M')
+                            .minSegmentWidth(3)
+                            .zQualitative(true)
+                            .zColorScale(scale)
+                            .segmentTooltipContent(function (d) {
+                                var x = (d && typeof d.data === 'object' && d.data) || {};
+                                var title = x.batch ? escHtml(x.batch) + (x.workOrder ? ' / ' + escHtml(x.workOrder) + ' / ' + escHtml(x.seq) : '') : escHtml(d.val);
+                                return title + '<br>' + d.timeRange[0].toLocaleString() + ' ~ ' + d.timeRange[1].toLocaleString();
+                            });
+                    })
+                    .catch(function () { box.dataset.loaded = ''; note(box, 'alert alert-danger small mb-0', cfg.ganttFail); });
+            };
+
+            // ── 套用後比對（B3 第 4 步，D6）────────────────────────────────────────
+            // 比的是「目前」排程，每次展開都重抓（人可能剛重跑排程）；伺服器回 Razor 已編碼的唯讀片段，與側欄面板同樣以 innerHTML 放入。
+            window.toggleWhatIfCompare = function (e, el) {
+                var box = document.getElementById(el.dataset.target);
+                if (!box) return;
+                var show = box.classList.contains('d-none');
+                box.classList.toggle('d-none', !show);
+                if (!show) return;
+                note(box, 'text-muted small', cfg.compareLoading);
+                fetch(el.dataset.url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' })
+                    .then(function (r) { if (!r.ok) throw r.status; return r.text(); })
+                    .then(function (html) { box.innerHTML = html; })
+                    .catch(function () { note(box, 'alert alert-danger small mb-0', cfg.compareFail); });
+            };
+
+            // 從生產批、排程甘特、延誤清單進來（?batchId=）：直接開啟試算面板
+            if (cfg.autoOpen) document.addEventListener('DOMContentLoaded', function () { openForm(cfg.autoOpen); });
+        })();
+    </script>
+}

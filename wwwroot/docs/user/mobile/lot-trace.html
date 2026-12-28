@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-doc-lang="zh" data-title-en="Lot Traceability (mobile) — SmartFactory MES User Manual">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>批號追溯（手機）— SmartFactory MES 使用手冊</title>
+<link rel="stylesheet" href="../../../lib/bootstrap/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="../../../lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="screen.page.css">
+    <link rel="stylesheet" href="../doc-i18n.css">
+    <script src="../doc-i18n.js"></script>
+    <link rel="stylesheet" href="../doc-search.css">
+    <script src="../doc-search.js" defer></script>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark px-3 u-height-56px">
+  <span class="navbar-brand fw-bold fs-6"><i class="bi bi-book me-2"></i><span lang="zh">SmartFactory MES — 使用手冊</span><span lang="en">SmartFactory MES — User Manual</span></span>
+  <div class="d-flex gap-2">
+    <button type="button" id="docLangToggle" class="btn btn-sm btn-outline-light"><span lang="zh">English</span><span lang="en">中文</span></button>
+    <a href="index.html" class="btn btn-sm btn-outline-light"><span lang="zh">手機版目錄</span><span lang="en">Mobile index</span></a>
+    <a href="../index.html" class="btn btn-sm btn-outline-light"><span lang="zh">使用手冊首頁</span><span lang="en">User manual home</span></a>
+    <a href="/" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left me-1"></i><span lang="zh">返回系統</span><span lang="en">Back to the system</span></a>
+  </div>
+</nav>
+<div class="d-flex">
+  <nav class="sidebar">
+    <div class="sidebar-heading"><span lang="zh">手機版</span><span lang="en">Mobile</span></div>
+    <a href="index.html" class="nav-link"><span lang="zh">概覽</span><span lang="en">Overview</span></a>
+    <a href="approval.html" class="nav-link"><span lang="zh">待我簽核</span><span lang="en">My Approvals</span></a>
+    <div class="sidebar-heading"><span lang="zh">生產現場（MFG）</span><span lang="en">Shop floor (MFG)</span></div>
+    <a href="dispatch-list.html" class="nav-link"><span lang="zh">投產報工</span><span lang="en">Production</span></a>
+    <a href="work-session.html" class="nav-link"><span lang="zh">開工作業</span><span lang="en">Production session</span></a>
+    <a href="production-report.html" class="nav-link"><span lang="zh">報工</span><span lang="en">Production report</span></a>
+    <a href="requisition.html" class="nav-link"><span lang="zh">領料／退料</span><span lang="en">Requisition / Return</span></a>
+    <a href="schedule.html" class="nav-link"><span lang="zh">生產排程</span><span lang="en">Production Schedule</span></a>
+    <a href="preparation.html" class="nav-link"><span lang="zh">生產準備看板</span><span lang="en">Preparation Board</span></a>
+    <a href="fpi.html" class="nav-link"><span lang="zh">首件檢查 FPI</span><span lang="en">First Article (FPI)</span></a>
+    <a href="ipqc.html" class="nav-link"><span lang="zh">製程檢驗 IPQC</span><span lang="en">In-Process QC (IPQC)</span></a>
+    <a href="machine-status.html" class="nav-link"><span lang="zh">機台狀態異動</span><span lang="en">Machine Status</span></a>
+    <div class="sidebar-heading"><span lang="zh">倉儲作業（INV）</span><span lang="en">Warehouse (INV)</span></div>
+    <a href="putaway.html" class="nav-link"><span lang="zh">入庫上架</span><span lang="en">Putaway</span></a>
+    <a href="pick.html" class="nav-link"><span lang="zh">出庫下架</span><span lang="en">Pick</span></a>
+    <a href="stockcount.html" class="nav-link"><span lang="zh">庫存盤點</span><span lang="en">Stock Count</span></a>
+    <a href="stock.html" class="nav-link"><span lang="zh">庫存查詢</span><span lang="en">Stock Query</span></a>
+    <a href="lot-trace.html" class="nav-link active"><span lang="zh">批號追溯</span><span lang="en">Lot Traceability</span></a>
+    <a href="iqc.html" class="nav-link"><span lang="zh">進料檢驗 IQC</span><span lang="en">Incoming Inspection (IQC)</span></a>
+    <a href="issue.html" class="nav-link"><span lang="zh">工單發退料</span><span lang="en">WO Material Issue/Return</span></a>
+    <a href="staging.html" class="nav-link"><span lang="zh">備料作業</span><span lang="en">Material Staging</span></a>
+    <a href="outsource-receive.html" class="nav-link"><span lang="zh">委外收料</span><span lang="en">Outsource Receiving</span></a>
+  </nav>
+  <main class="content">
+    <div class="doc-header">
+      <h1 class="h4 fw-bold mb-0"><i class="bi bi-diagram-3 me-2 text-primary"></i><span lang="zh">批號追溯（手機）</span><span lang="en">Lot Traceability (mobile)</span></h1>
+      <div class="text-muted small mt-1"><span lang="zh">路徑：/mobile/inv/lot-trace.html &nbsp;|&nbsp; 在現場掃箱號或批號，看它從哪裡來、流到哪裡去</span><span lang="en">Path: /mobile/inv/lot-trace.html &nbsp;|&nbsp; Scanning a box or lot on the floor to see where it came from and where it went</span></div>
+    </div>
+
+    <p><span lang="zh">從倉儲作業首頁的<strong>「批號追溯」</strong>卡片進入。這是桌機<a href="../inv/lot-trace.html">批號追溯</a>的現場精簡版：手上拿著一箱料或一張標籤，掃一下就能回答兩件事——<strong>這一批直接從哪裡來</strong>，以及<strong>出問題時要召回多大範圍</strong>。畫面只顯示來源的第一層與召回範圍的筆數；完整的追溯樹、逐張單據與列印都在桌機。</span><span lang="en">Opened from the <strong>"Lot Traceability"</strong> card on the warehouse operations home page. It is a floor-side summary of the desktop <a href="../inv/lot-trace.html">Lot Traceability</a> screen: with a box or a label in hand, one scan answers two questions — <strong>where this lot came from directly</strong>, and <strong>how far a recall would reach</strong>. The screen shows only the first level of sources and the recall-scope counts; the full trace tree, every document and printing are on the desktop.</span></p>
+
+    <img class="screen-shot" src="img/lot-trace.png" data-src-en="img/en/lot-trace.png" alt="手機批號追溯畫面截圖" data-alt-en="Mobile lot traceability screen screenshot" loading="lazy">
+    <div class="screen-shot-caption"><span lang="zh">掃描成品箱號後的結果（示意）：來源是一張工單與它投入的料，下方是召回範圍的筆數</span><span lang="en">The result after scanning a finished-goods box (illustrative): the source is a work order and the material it used, with the recall-scope counts below</span></div>
+
+    <h2 id="search"><i class="bi bi-upc-scan me-2 text-primary"></i><span lang="zh">查詢</span><span lang="en">Search</span></h2>
+
+    <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">點<strong>「掃描」</strong>用相機掃箱號或批號條碼，或直接在<strong>「箱號或批號」</strong>輸入後點<strong>「查詢」</strong>（按 Enter 也可以）。空白會提示<strong>「請掃描箱號或輸入批號」</strong>。</span><span lang="en">Tap <strong>"Scan"</strong> to read a box or lot barcode with the camera, or type it into <strong>"Box or lot number"</strong> and tap <strong>"Search"</strong> (Enter works too). Leaving it blank warns <strong>"Scan a box or enter a lot number"</strong>.</span></div></div>
+
+    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">系統先把輸入當<a href="../bas/container-unit.html">箱號</a>找；是箱號就追溯它裝的批（箱子已清空時取最後一次裝進去的批），結果上方會多一個<strong>「箱號」</strong>標記。不是箱號時，再當批號在<strong>目前的廠別</strong>裡找。找不到會顯示查無資料。</span><span lang="en">The system first looks the input up as a <a href="../bas/container-unit.html">box</a>; if it is a box, the lot in it is traced (for an emptied box, the last lot put into it) and a <strong>"Box"</strong> tag appears at the top of the result. Otherwise the input is looked up as a lot number in <strong>the current plant</strong>. If nothing matches, a not-found message is shown.</span></div></div>
+
+    <div class="step-row"><span class="step-badge">3</span><div><span lang="zh">同一個批號被好幾個品號用到時，畫面先列出<strong>「這個批號有好幾個品號，請選一個」</strong>，點其中一個品號才開始追溯。最多列 20 個；更多時請到桌機用品號＋批號查。</span><span lang="en">When the same lot number is used by several items, the screen first lists them under <strong>"This lot number belongs to several items; pick one"</strong>; tap an item to start the trace. Up to 20 are listed; if there are more, search by item and lot on the desktop.</span></div></div>
+
+    <h2 id="sources"><i class="bi bi-arrow-up-left me-2 text-primary"></i><span lang="zh">來源（反向一層）</span><span lang="en">Sources (one level back)</span></h2>
+
+    <p><span lang="zh">結果上方是起點：品號、品名、批號與廠別；收貨時登記過<a href="putaway.html">供應商批號</a>的批會再標<strong>「供應商批號」</strong>。下面列出這一批的<strong>直接來源</strong>，每列顯示來源種類、關係與數量：</span><span lang="en">The top of the result is the starting point: item, name, lot and plant; a lot received with a recorded <a href="putaway.html">supplier lot</a> also shows a <strong>"Supplier lot"</strong> tag. Below it are the lot's <strong>direct sources</strong>, each with the kind of source, the relation and the quantity:</span></p>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-20pct"><span lang="zh">來源</span><span lang="en">Source</span></th><th><span lang="zh">說明</span><span lang="en">Meaning</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">供應商</span><span lang="en">Supplier</span></td><td><span lang="zh">採購收進來的量（淨收進＝收貨減退貨），附收貨單號。</span><span lang="en">Quantity bought in (net received = receipts less returns to the supplier), with the receipt numbers.</span></td></tr>
+        <tr><td><span lang="zh">客戶（銷退）</span><span lang="en">Customer (sales return)</span></td><td><span lang="zh">客戶退回來的量。</span><span lang="en">Quantity returned by a customer.</span></td></tr>
+        <tr><td><span lang="zh">工單</span><span lang="en">Work order</span></td><td><span lang="zh">由這張工單生產出來（工單淨產出）。下面接著列出<strong>「這張工單投入的料」</strong>：品號、批號與淨投入量，未管控批號的料會標出來——這就是「再往前一層」，現場最常要問的「用了哪一批料」在這裡就能看到。</span><span lang="en">Produced by this work order (work order net output). Below it, <strong>"Materials this work order used"</strong> lists each item, lot and net quantity used, with items that are not lot-controlled marked — the one extra step back that answers the usual floor question, "which material lot went into this".</span></td></tr>
+        <tr><td><span lang="zh">批號</span><span lang="en">Lot</span></td><td><span lang="zh">由另一個批號換批或跨廠調撥而來。</span><span lang="en">Came from another lot through a lot change or a cross-plant transfer.</span></td></tr>
+        <tr><td><span lang="zh">其他廠（無權限）</span><span lang="en">Other plant (no access)</span></td><td><span lang="zh">來自你沒有權限的廠：只顯示數量，不顯示該廠的批號、單號與往來對象。</span><span lang="en">Came from a plant you have no access to: only the quantity is shown, not that plant's lots, documents or partners.</span></td></tr>
+      </tbody>
+    </table>
+    <p><span lang="zh">來源合計不等於這一批的總量時，下方會註明差額的去處：<strong>「另有…來源不在追溯範圍內」</strong>（調整、盤盈、借入等沒有追溯關係的入庫），或<strong>「另有…是追溯起始時間以前就有的量」</strong>。</span><span lang="en">When the sources do not add up to the lot's total, a note below explains the difference: <strong>"Another … came from outside the trace"</strong> (adjustments, count gains, borrowing and other receipts with no trace link), or <strong>"Another … was already there before the trace start"</strong>.</span></p>
+
+    <h2 id="recall"><i class="bi bi-megaphone me-2 text-primary"></i><span lang="zh">召回範圍（正向）</span><span lang="en">Recall scope (forward)</span></h2>
+
+    <p><span lang="zh">從這一批往下游一路追到底（與桌機的正向追溯相同深度），彙總成五個數字，分區定義與桌機<a href="../inv/lot-trace.html#recall-scope">召回範圍</a>一致：</span><span lang="en">The lot is followed downstream all the way (to the same depth as the desktop forward trace) and summarised as five numbers; the sections are defined exactly as in the desktop <a href="../inv/lot-trace.html#recall-scope">recall scope</a>:</span></p>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-20pct"><span lang="zh">數字</span><span lang="en">Figure</span></th><th><span lang="zh">怎麼算</span><span lang="en">How it is counted</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">已出貨客戶</span><span lang="en">Customers shipped to</span></td><td><span lang="zh">扣掉銷退後仍持有數量的客戶數；下方附出貨單張數（不含銷退單）。全數退回的客戶不算。</span><span lang="en">The number of customers still holding a quantity after sales returns, with the number of shipment documents below it (sales returns not counted). A customer who returned everything is not counted.</span></td></tr>
+        <tr><td><span lang="zh">仍在庫（儲位）</span><span lang="en">In stock (locations)</span></td><td><span lang="zh">還有現存量的儲位數；下方附涉及幾個批。</span><span lang="en">The number of locations still holding stock, with how many lots that covers below it.</span></td></tr>
+        <tr><td><span lang="zh">仍在製工單</span><span lang="en">Work orders in process</span></td><td><span lang="zh">投入了這一批（或其下游批）、還沒結案的工單數。</span><span lang="en">The number of work orders not yet closed that used this lot (or a lot made from it).</span></td></tr>
+        <tr><td><span lang="zh">已離開</span><span lang="en">Left the company</span></td><td><span lang="zh">報廢、退回供應商、結案卻沒有產出的投入等筆數。</span><span lang="en">The number of entries for scrap, returns to suppliers, input to work orders closed with no output, and so on.</span></td></tr>
+        <tr><td><span lang="zh">另列待確認</span><span lang="en">To be checked</span></td><td><span lang="zh">系統無法精確界定去向、需要人工確認的筆數。不是 0 時務必到桌機看明細。</span><span lang="en">The number of entries whose destination the system cannot pin down and that need a manual check. When it is not zero, always look at the details on the desktop.</span></td></tr>
+      </tbody>
+    </table>
+    <div class="note-box"><i class="bi bi-exclamation-triangle me-1"></i><span lang="zh">追溯到達深度上限時會顯示<strong>「召回範圍可能不完整」</strong>，這時數字只是下限，請以桌機結果為準。</span><span lang="en">When the trace reaches the depth limit, the screen says <strong>"the recall scope may be incomplete"</strong>; the figures are then only a lower bound, so rely on the desktop result.</span></div>
+
+    <h2 id="desktop"><i class="bi bi-display me-2 text-primary"></i><span lang="zh">到桌機看明細</span><span lang="en">Details on the desktop</span></h2>
+    <p><span lang="zh">畫面最下方兩個按鈕直接開啟桌機的批號追溯並帶好條件：<strong>「在桌機看完整來源」</strong>（反向）與<strong>「在桌機看召回範圍明細」</strong>（正向）。要列印召回演練紀錄、看逐張出貨單與客戶名稱，都在那裡。</span><span lang="en">The two buttons at the bottom open the desktop Lot Traceability screen with the criteria already filled in: <strong>"Full sources on the desktop"</strong> (backward) and <strong>"Recall scope details on the desktop"</strong> (forward). Printing a recall drill record, and seeing each shipment and customer name, are done there.</span></p>
+
+    <h2 id="permissions"><i class="bi bi-shield-lock me-2 text-primary"></i><span lang="zh">權限與連線</span><span lang="en">Permissions and connection</span></h2>
+    <p><span lang="zh">要同時有兩個權限才看得到結果：<a href="../sys/mobile-permission.html">手機權限</a>「倉儲作業 &gt; 批號追溯摘要」，以及桌機<a href="../inv/lot-trace.html#permissions">批號追溯</a>的讀取權。後者預設不給作業人員，因為結果會列出客戶與供應商；只勾手機權限的角色會看到<strong>「權限不足，無法執行此操作」</strong>。</span><span lang="en">Seeing a result needs both permissions: the <a href="../sys/mobile-permission.html">mobile permission</a> "Warehouse operations &gt; Lot trace summary", and read access to the desktop <a href="../inv/lot-trace.html#permissions">Lot Traceability</a> screen. The latter is not given to operators by default, because the result lists customers and suppliers; a role with only the mobile permission ticked gets <strong>"You do not have permission for this action."</strong></span></p>
+    <p><span lang="zh">這是唯讀查詢，需要連線才能使用；斷線時不會暫存或顯示舊資料。</span><span lang="en">This is a read-only enquiry and needs a connection; nothing is saved or shown from old data when offline.</span></p>
+
+    <hr class="mt-4" />
+    <div class="text-muted small text-end"><span lang="zh">SmartFactory MES 系統使用手冊 &nbsp;|&nbsp; 如需協助請聯繫系統管理者</span><span lang="en">SmartFactory MES User Manual &nbsp;|&nbsp; Contact your system administrator if you need help</span></div>
+  </main>
+</div>
+</body>
+</html>

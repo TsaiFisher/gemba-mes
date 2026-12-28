@@ -37,7 +37,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         public OutsourceIqcFlowTests(UiTestFixture fixture) : base(fixture) { }
 
-        [Fact]
+        [UiFact]
         public async Task 未品檢不得上架一般倉_上架待驗倉後品檢合格_系統轉入一般倉_派工結案_整品委外工單入庫完成()
         {
             await ResetFixtureAsync();
@@ -85,7 +85,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.True(JsErrors.Count == 0, $"流程中出現 JS 錯誤：\n{string.Join("\n", JsErrors)}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task 先品檢後上架_合格即可直接上架一般倉_部分收回派工與工單轉生產中()
         {
             await ResetFixtureAsync();
@@ -110,7 +110,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.True(JsErrors.Count == 0, $"流程中出現 JS 錯誤：\n{string.Join("\n", JsErrors)}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task 品檢不合格_貨留在待驗倉_不回寫派工也不推進工單()
         {
             await ResetFixtureAsync();

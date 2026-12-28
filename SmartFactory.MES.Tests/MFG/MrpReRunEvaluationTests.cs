@@ -333,7 +333,7 @@ public class MrpReRunEvaluationTests : TestBase
 
         await _engine.EvaluateReRunAsync(runId);
 
-        Assert.Empty(_context.ChangeTracker.Entries().Where(e => e.State != EntityState.Unchanged));
+        Assert.DoesNotContain(_context.ChangeTracker.Entries(), e => e.State != EntityState.Unchanged);
         Assert.Equal(woBefore, await _context.WorkOrders.AsNoTracking().CountAsync());
         Assert.Equal(batchBefore, await _context.ProductionBatches.AsNoTracking().CountAsync());
         Assert.Equal(MrpRunStatus.Executed,

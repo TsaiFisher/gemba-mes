@@ -225,6 +225,6 @@ public class ReportToolExportRowsTests : TestBase
         var result = await Runner(currentPlantId: "SOMEWHERE-ELSE").RunAsync(
             "InventoryValuation", ParamsFor(), user: null, timeZoneId: null);
 
-        Assert.NotNull(result);
+        Assert.NotEmpty(result.Headers);   // 失敗會擲 ReportParamsInvalidException；結果是值型別，NotNull 恆真
     }
 }

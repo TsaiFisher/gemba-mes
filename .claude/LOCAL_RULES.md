@@ -24,8 +24,9 @@ git remote add upstream <SmartFactory.MES-github-url>
 # 每次 Core 有更新時執行——在同步分支上做，經 PR 合併，不直接推 main
 git switch -c chore/sync-core-YYYYMMDD origin/main
 ./update-core.sh                 # fetch → merge → 建置 → 測試 → snapshot → 漂移守門 → 記錄 .core-version
-# .gitattributes 會自動保留 ProjectZ 版本的衝突檔案（merge=ours）——它會靜默丟掉 Core 的改動，
-# 逐檔確認被保留的檔案是否漏掉 Core 的安全修正
+# .gitattributes 的 merge=ours 會自動保留 ProjectZ 版本——它會靜默丟掉 Core 的改動，逐檔確認。
+# 2026-12-08 起與 Core 分歧的檔（Program.cs、ci.yml、snapshot、手機頁…）已不設 merge=ours，
+# Core 改了它們會以衝突出現：逐段看 Core 改了什麼、要不要收（安全修正一定要收）
 git push -u origin chore/sync-core-YYYYMMDD
 gh pr create --repo TsaiFisher/ProjectZ ...   # CI 通過後以 scripts/safe-merge.sh 合併
 
@@ -83,8 +84,10 @@ git push origin main
 
 ## 🚨 merge=ours 會靜默丟掉對方的改動（2026-09-08 實際踩到）
 
-`.gitattributes` 裡標了 `merge=ours` 的檔（22 個，含 `Program.cs`、`ci.yml`、
-`wwwroot/mobile/home.html`、各 `.md` 規格、EF snapshot…），在**兩邊都改過同一個檔**時
+`.gitattributes` 裡標了 `merge=ours` 的檔（當時 22 個，含 `Program.cs`、`ci.yml`、
+`wwwroot/mobile/home.html`、各 `.md` 規格、EF snapshot…；**2026-12-08 收口 merge 後只剩
+`.claude/` 專屬檔、`appsettings.Development.json`、`.sln`、SystemParam resx 共 18 個**，
+登錄在 drift baseline 的 21 支一律移除，見 `.gitattributes` 檔頭），在**兩邊都改過同一個檔**時
 會呼叫 ours driver，結果是**完整保留我們這側、把對方的改動整個丟掉**——
 不列入衝突、不印警告，git 甚至照樣印 `Auto-merging <file>`，看起來一切正常。
 

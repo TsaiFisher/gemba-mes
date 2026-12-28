@@ -60,11 +60,6 @@
 //   - 用 jQuery 委派：品號下拉多半是 select2，它觸發的是 jQuery 事件，原生監聽收不到。
 (function () {
     var cache = {};
-    function esc(s) {
-        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-        });
-    }
 
     window.fetchProductUoms = function (productCode) {
         if (!productCode) return Promise.resolve(null);
@@ -101,7 +96,7 @@
         var texts = {};
         Array.prototype.forEach.call(uomSel.options, function (o) { texts[o.value] = o.textContent; });
         uomSel.innerHTML = list.map(function (u) {
-            return '<option value="' + esc(u) + '">' + esc(texts[u] || u) + '</option>';
+            return '<option value="' + escHtml(u) + '">' + escHtml(texts[u] || u) + '</option>';
         }).join('');
 
         var next = opts.keepCurrent && cur ? cur : preferred;
@@ -132,8 +127,10 @@
         (root || document).querySelectorAll(PRODUCT_SEL).forEach(function (p) {
             if (!p.value) return;
             var uomSel = uomOf(rowOf(p));
-            if (!uomSel || uomSel.dataset.uomRestricted === p.value) return;
-            uomSel.dataset.uomRestricted = p.value;
+            if (!uomSel || uomSel.dataset.uomRestricted === p.value || uomSel.dataset.uomSweep === p.value) return;
+            // 去重用另一個標記：uomRestricted 只在清單真的限縮完才寫（restrictUomToProduct 結尾），
+            // 先寫會讓「已限縮」的訊號早於取回單位——畫面測試據此讀到尚未限縮的完整單位清單。
+            uomSel.dataset.uomSweep = p.value;
             window.restrictUomToProduct(uomSel, p.value, { keepCurrent: true });
         });
     }

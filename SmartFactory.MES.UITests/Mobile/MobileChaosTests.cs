@@ -58,7 +58,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 1. 伺服器處理完了，回應在路上掉了 ───────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 回應在路上遺失_手機轉排隊重送_伺服器只處理一次_畫面不報失敗()
         {
             await using var h = await OpenAsync();
@@ -78,7 +78,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 2. 訊號弱到請求送出去卻永遠等不到回應 ──────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 送出後一直等不到回應_逾時轉排隊_按鈕不會一直轉圈_恢復後補送()
         {
             await using var h = await OpenAsync();
@@ -95,7 +95,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 補送時卡在某一筆不回_逾時後放下_下一輪照常送完_不會整個佇列停擺()
         {
             await using var h = await OpenAsync();
@@ -116,7 +116,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 3. 補送途中時好時壞 ───────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 補送途中網路時好時壞_五筆最後各處理一次_沒有遺失沒有重複()
         {
             await using var h = await OpenAsync();
@@ -137,7 +137,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 4. 補送途中工作階段過期 ─────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 補送途中工作階段過期_項目留在手機不丟_重新登入後補送完成()
         {
             await using var h = await OpenAsync();
@@ -161,7 +161,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 5. 同一支手機兩個分頁一起補送 ────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 兩個分頁同時補送同一批_伺服器各處理一次_兩邊都不顯示失敗()
         {
             await using var h = await OpenAsync();

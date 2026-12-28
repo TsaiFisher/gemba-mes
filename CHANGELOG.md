@@ -28,6 +28,11 @@
 - **AuditLog 保留清理排程**（`Modules/ACT` `AuditLogRetentionJobService`，每日 03:00，預設保留 730 天）。
 - **安全事件告警**（`Services/Security/SecurityAlertService`）：速率限制器拒絕＝暴力破解信號 → 結構化 `SECURITY_ALERT` 日誌＋可選 webhook，`(kind:ip)` 冷卻去重。
 - **備份加密/異地**（`scripts/backup-db.sh`）：可選 gpg 公鑰加密＋rclone 異地同步。
+- **ASP.NET Core／EF Core 套件升至 10.0.16**（CVE-2026-136581，ASP.NET Core 阻斷服務；隨 Core 同步，因涉及部署動作在此註記）：重新發布之外，**主機的 ASP.NET Core 執行環境也要升到 10.0.16**（Linux `apt upgrade`、Windows Hosting Bundle、容器重建映像）。
+- **app 改以非超級使用者 `mes_app` 連線資料庫**（隨 Core #91 同步，因涉及部署動作在此註記）：`docker-compose.yml` 新增 `DB_APP_PASSWORD`、`deploy/db-init/10-mes-app-role.sh` 初始化掛載與健康檢查；`dev` 只留給初始化、備份、還原。
+  - **全新安裝**：`.env` 須設 `DB_APP_PASSWORD`；部署目錄須含 `deploy/db-init/`；加密的連線字串改用 `Username=mes_app`（`deploy/encrypted-connection-string.md` §2）。
+  - **既有部署**：更新 compose 不影響運作（未設 `DB_APP_PASSWORD` 時健康檢查與原本相同）；一次性轉換（備份 → 建角色 → 重建資料庫並以 `mes_app` 身分還原 → 重新加密連線字串）見 `CONSULTANT-ONBOARDING.md`。
+- **全站預設要登入、容器基底映像釘 digest**（隨 Core #92 同步，因涉及部署動作在此註記）：忘了標授權的端點不再公開，`/health` 維持公開；基底映像不會自己拿到安全修補，**升 .NET 修補版時 `Dockerfile` 的映像要一起換**（`SupplyChainPinningTests` 會擋漏換）。
 
 ### Fixed
 - **倉庫／儲位預設值在多廠環境指向他廠（`plant-scoped-system-params.md` §2 ① / §5 P1）**：
@@ -40,6 +45,7 @@
   被改到別廠時改為往下一層找。倉庫可用而儲位不可用時只清儲位、保留倉庫。
 
 ### Docs
+- 部署文件對齊 compose 必填變數（`DB_PASSWORD`／`ALLOWED_HOSTS`／`TRUSTED_PROXY_IP`／`DB_ENCRYPTED`）：INSTALL.md、`deploy/encrypted-connection-string.md` 的資料庫與工具指令、README 快速開始（`docker compose up -d db` 必定報錯，改直接起 PostgreSQL 容器）；DEVELOPMENT.md 的速率限制、權限屬性、Docker、AI 工具等過期段落隨 Core 更新，DataProtection「上線前 checklist」改為現況說明。
 - 清理規格/評估文件過期「待實作/待補」標記（2026-07-09 複查，均已落地）。
 - 新增 [`plant-scoped-system-params.md`](.claude/specifications/plant-scoped-system-params.md)：
   系統參數廠別化設計與盤點（26 個參數逐項裁決、`SystemParam` 複合 PK 與三層 fallback、Core 上送邊界）。

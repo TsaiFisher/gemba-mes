@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace SmartFactory.MES.Models
 {
@@ -73,18 +74,22 @@ namespace SmartFactory.MES.Models
         // ── 執行結果（Execute 後填入）──────────────────────────────────────
         /// <summary>Scrap 時自動建立的報廢單號</summary>
         [MaxLength(30)]
+        [BindNever]
         public string? ScrapDocId { get; set; }
 
         /// <summary>Rework 時自動建立的重工工單號</summary>
         [MaxLength(40)]
+        [BindNever]
         public string? ReworkWorkOrderId { get; set; }
 
         /// <summary>Return（退貨）時自動建立的採購退貨單號（與退貨單雙向連結）</summary>
         [MaxLength(30)]
+        [BindNever]
         public string? GoodsReturnId { get; set; }
 
         /// <summary>ReturnRework（退件重工）時自動建立的委外重工單號（pur-domain.md §4.2 觸發時機）</summary>
         [MaxLength(30)]
+        [BindNever]
         public string? OutsourceReworkId { get; set; }
 
         // ── 狀態機 ───────────────────────────────────────────────────────
@@ -102,10 +107,13 @@ namespace SmartFactory.MES.Models
 
         // ── 執行記錄 ─────────────────────────────────────────────────────
         [MaxLength(450)]
+        [BindNever]
         public string? ExecutedBy { get; set; }
 
+        [BindNever]
         public DateTime? ExecutedAt { get; set; }
 
+        [BindNever]
         public DateTime? ClosedAt { get; set; }
 
         [MaxLength(500)]

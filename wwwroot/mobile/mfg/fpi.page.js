@@ -34,11 +34,11 @@
         el.innerHTML = items.map((d, i) => `
             <div class="card dispatch-item mb-2 px-3 py-2" data-action="openProcess" data-idx="${allDispatches.indexOf(d)}">
                 <div class="d-flex justify-content-between small">
-                    <span class="fw-semibold">${d.workOrderId}</span>
+                    <span class="fw-semibold">${escHtml(d.workOrderId)}</span>
                     <span class="badge bg-primary">${t('dispatch.status.pendingfpi')}</span>
                 </div>
                 <div class="small text-muted">
-                    ${t('ipqc.op_seq')} ${d.operationSeq ?? '—'} &nbsp;|&nbsp; ${t('ipqc.machine')}：${d.machineCode ?? '—'}
+                    ${t('ipqc.op_seq')} ${escHtml(d.operationSeq ?? '—')} &nbsp;|&nbsp; ${t('ipqc.machine')}：${escHtml(d.machineCode ?? '—')}
                 </div>
                 <div class="mt-1">
                     <span class="badge bg-primary-subtle text-primary small">

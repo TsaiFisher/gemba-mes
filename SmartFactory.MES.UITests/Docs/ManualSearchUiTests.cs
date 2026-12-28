@@ -53,7 +53,7 @@ namespace SmartFactory.MES.UITests.Docs
 
         // ── 測試 ─────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 每頁的導覽列都注入搜尋框()
         {
             var page = await _browser.NewPageAsync();
@@ -68,7 +68,7 @@ namespace SmartFactory.MES.UITests.Docs
             }
         }
 
-        [Fact]
+        [UiFact]
         public async Task 搜尋中文詞會列出結果且連結指向對應頁()
         {
             var page = await _browser.NewPageAsync();
@@ -86,7 +86,7 @@ namespace SmartFactory.MES.UITests.Docs
             Assert.Contains(hrefs, h => h.Contains("bas/product.html", StringComparison.Ordinal));
         }
 
-        [Fact]
+        [UiFact]
         public async Task 點擊結果會跳到段落錨點並高亮命中詞()
         {
             var page = await _browser.NewPageAsync();
@@ -129,7 +129,7 @@ namespace SmartFactory.MES.UITests.Docs
                 "多半是延遲載入的截圖在捲動之後才撐開版面");
         }
 
-        [Fact]
+        [UiFact]
         public async Task 英文模式只會搜到英文內容()
         {
             var page = await _browser.NewPageAsync();
@@ -148,7 +148,7 @@ namespace SmartFactory.MES.UITests.Docs
                 $"英文模式出現 {chinese.Count} 筆中文結果：{string.Join(" / ", chinese.Take(3))}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task 結果連結在英文模式會帶著語系參數()
         {
             var page = await _browser.NewPageAsync();

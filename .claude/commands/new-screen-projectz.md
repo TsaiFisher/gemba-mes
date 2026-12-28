@@ -441,6 +441,8 @@ Currency 小數點套用（含金額欄位的畫面必核對）：
 | 權限 | Index 用 `await PrepareIndexPermissionsAsync(MenuKey)` 一行帶入四旗標 | 基底方法 |
 | JSON 回傳 | 成功 `return JsonOk(...)`、失敗 `return JsonFail(msg)`（不取名 Ok/Fail 以免遮蔽 `ControllerBase.Ok`）；驗證失敗 `return ValidationPartial("_Form", model)` | 基底方法 |
 | 動態子表 | 凡用 JS `append` 新增 input 列（`addLine` 等），插入 DOM 後**必須**呼叫 `window.armValidation(form)` 重註冊 unobtrusive 驗證（否則動態列僅靠伺服端兜底、缺即時前端紅字）；建置期 R6c 把關（Phase F） | `wwwroot/js/crud-panel.js` |
+| JS 裡的資料 | 資料一律 `@Json.Serialize(值)` 輸出在程式碼位置，**禁止**放進任何引號（單引號、雙引號、反引號）——Razor 只做 HTML 編碼，品名含 `${…}` 或反斜線就會被當程式執行。組下拉用 `optionsHtml(items, { placeholder })`，其他要進 `innerHTML` 的值用 `escHtml(值)`，數字與代碼也一樣；餵給 `timelines-chart` 的資料先過 `ganttNames(groups)`。不要自己寫轉義函式；只是顯示文字時用 `textContent` 最簡單。手機頁要先載入 `/js/html-escape.js`。**R42**（`dotnet test`）與 **R49**（`npm test`）把關 | `wwwroot/js/html-escape.js` |
+| 表單不能帶的欄位 | 廠別、資料範圍、簽核欄位與關聯（單筆與明細）不從請求綁定，不必自己處理。模組裡其他**只能由系統寫**的欄位（餘額、資格、執行人與執行時間、系統產生的單號）在模型標 `[BindNever]`；表單以 `Lines[0].X` 送明細的，在明細屬性標 `[BindingBehavior(BindingBehavior.Optional)]`，沒標的話存檔後沒有明細。API（`[FromBody]`）不受保護，**禁止**直接收實體，一律用專屬的請求型別。動作收 `plantId` 時要自己核對這個人能不能用那個廠。整合測試 `RequestBindingSurfaceTests`、`RequestFormCoverageTests` 把關 | `Services/ServerManagedFieldBinding.cs` |
 | resx 欄位名 key | 通用欄位名優先**重用**既有顯示名（驗證訊息由 Core 的鏈式 provider 解析 `SharedResource` → `ProjectZValidationResource`，**R5b** 把關其存在）；Core 的 `SharedResource` **唯讀**，顧問模組新欄位一律加在 `ProjectZValidationResource`（❌ 不是 `ProjectZSharedResource`，那是選單／畫面用語，會撞名）。勿新造近義重複（如 `CreatedDate` vs `CreateDate`）。view 標籤仍各自放 per-view resx（與全域同名屬正常、非重複） | `Resources/ProjectZValidationResource.*.resx` |
 
 > 既有畫面分批回補；新畫面一律直接套框架。

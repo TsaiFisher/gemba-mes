@@ -65,4 +65,12 @@
   <data name="JsRunGenerate" xml:space="preserve"><value>Run</value></data>
   <data name="Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="MachineOnlyTitle" xml:space="preserve"><value>{0} machine(s) have work calendar rows with a machine but no work center; scheduling cannot see them</value></data>
+  <data name="MachineOnlyExplain" xml:space="preserve"><value>Scheduling reads a machine-level calendar only when both the work center and the machine match. Rows with only a machine (including their overtime) are ignored, and scheduling uses the work-center or plant calendar instead.</value></data>
+  <data name="MachineOnlyItem" xml:space="preserve"><value>{0} ({1} ~ {2}, {3} day row(s), {4} segment(s))</value></data>
+  <data name="MachineOnlyUnknown" xml:space="preserve"><value>Machine not found; edit or delete these rows manually</value></data>
+  <data name="MachineOnlyAmbiguous" xml:space="preserve"><value>Machine belongs to several work centers ({0}); edit each row to choose one</value></data>
+  <data name="RepairMachineScope" xml:space="preserve"><value>Fill in work center</value></data>
+  <data name="JsRepairConfirm" xml:space="preserve"><value>Fill in the work center from the machine master for these rows and rebuild their available time segments? Rows whose date already has a calendar for the same machine under that work center are left unchanged for you to resolve.</value></data>
+  <data name="MachineScopeHint" xml:space="preserve"><value>When a machine is entered, its work center is filled in from the machine master; choose one if the machine belongs to several work centers.</value></data>
 </root>

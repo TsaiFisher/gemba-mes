@@ -24,7 +24,7 @@ namespace SmartFactory.MES.Tests
         private static readonly string RepoRoot = FindRepoRoot();
 
         private static readonly Regex JournalCall = new(
-            @"\b(CreateAutoEntryAsync|CreateManualEntryAsync|ReverseManualEntryAsync)\s*\(", RegexOptions.Compiled);
+            @"\b(CreateAutoEntryAsync|CreateAdjustmentEntryAsync|CreateManualEntryAsync|ReverseManualEntryAsync)\s*\(", RegexOptions.Compiled);
 
         private static readonly Regex MethodSignature = new(
             @"(?<vis>public|private|internal|protected)\s+(?:static\s+)?(?:async\s+)?Task(?:<[^>]+>)?\s+(?<name>\w+)\s*\(",

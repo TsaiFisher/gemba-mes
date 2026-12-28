@@ -27,12 +27,12 @@ async function loadSlips() {
     const list = data?.data || [];
     if (list.length === 0) { box.innerHTML = `<div class="text-center text-muted py-3">${t('mslip.none')}</div>`; return; }
     box.innerHTML = list.map(s => `
-        <div class="border rounded p-2 mb-2 slip-item" data-action="openSlip" data-id="${matEsc(s.slipId)}">
+        <div class="border rounded p-2 mb-2 slip-item" data-action="openSlip" data-id="${escHtml(s.slipId)}">
             <div class="d-flex justify-content-between">
-                <span class="fw-semibold">${matEsc(s.slipId)}</span>
-                <span class="badge bg-secondary">${t('mslip.cat.' + s.category)}</span>
+                <span class="fw-semibold">${escHtml(s.slipId)}</span>
+                <span class="badge bg-secondary">${escHtml(t('mslip.cat.' + s.category))}</span>
             </div>
-            <div class="small text-muted">${matEsc(s.sourceDocId || '—')} · ${tf('mslip.lines', s.lineCount)}${s.targetSupplierCode ? ' · ' + matEsc(s.targetSupplierCode) : ''}</div>
+            <div class="small text-muted">${escHtml(s.sourceDocId || '—')} · ${escHtml(tf('mslip.lines', s.lineCount))}${s.targetSupplierCode ? ' · ' + escHtml(s.targetSupplierCode) : ''}</div>
         </div>`).join('');
 }
 
@@ -80,37 +80,37 @@ function renderLines() {
             const key = keyOf(l.lineNo, idx);
             const where = current.isReturn
                 ? `<div class="input-group input-group-sm mt-1">
-                       <input type="text" class="form-control" value="${matEsc(p.loc)}" placeholder="${t('mslip.return_loc_ph')}"
-                              data-action-change="onLocInput" data-line="${key}">
-                       <button class="btn btn-outline-secondary" data-action="openLocScanner" data-line="${key}"><i class="bi bi-upc-scan"></i></button>
+                       <input type="text" class="form-control" value="${escHtml(p.loc)}" placeholder="${t('mslip.return_loc_ph')}"
+                              data-action-change="onLocInput" data-line="${escHtml(key)}">
+                       <button class="btn btn-outline-secondary" data-action="openLocScanner" data-line="${escHtml(key)}"><i class="bi bi-upc-scan"></i></button>
                    </div>`
                 : `<div class="mt-1">${matStockChips(key, l.stock, p.loc, l.stagedLocation)}</div>
                    <div class="input-group input-group-sm mt-1">
-                       <input type="text" class="form-control" value="${matEsc(p.box || '')}" placeholder="${t('mslip.box_ph')}"
-                              data-action-change="onBoxInput" data-line="${key}">
-                       <button class="btn btn-outline-secondary" data-action="openBoxScanner" data-line="${key}"><i class="bi bi-upc-scan"></i></button>
+                       <input type="text" class="form-control" value="${escHtml(p.box || '')}" placeholder="${t('mslip.box_ph')}"
+                              data-action-change="onBoxInput" data-line="${escHtml(key)}">
+                       <button class="btn btn-outline-secondary" data-action="openBoxScanner" data-line="${escHtml(key)}"><i class="bi bi-upc-scan"></i></button>
                    </div>
-                   ${p.box ? `<div class="small text-success mt-1" data-box-info>${tf('mslip.box_of', matEsc(p.box), matEsc(p.lot), matEsc(p.loc))}</div>` : ''}`;
-            return `<div class="pick-entry${idx > 0 ? ' border-top pt-2 mt-2' : ''}" data-entry="${key}">
+                   ${p.box ? `<div class="small text-success mt-1" data-box-info>${tf('mslip.box_of', escHtml(p.box), escHtml(p.lot), escHtml(p.loc))}</div>` : ''}`;
+            return `<div class="pick-entry${idx > 0 ? ' border-top pt-2 mt-2' : ''}" data-entry="${escHtml(key)}">
                 ${where}
                 <div class="d-flex align-items-center gap-2 mt-2">
                     <label class="small text-muted">${t(current.isReturn ? 'mslip.qty_return' : 'mslip.qty_pick')}</label>
                     <input type="number" class="form-control form-control-sm qty-input" min="0" step="any" inputmode="decimal"
-                           value="${p.qty}" data-action-change="onQtyInput" data-line="${key}">
-                    ${idx > 0 ? `<button type="button" class="btn btn-sm btn-outline-danger" data-action="removePickEntry" data-line="${key}"
+                           value="${escHtml(p.qty)}" data-action-change="onQtyInput" data-line="${escHtml(key)}">
+                    ${idx > 0 ? `<button type="button" class="btn btn-sm btn-outline-danger" data-action="removePickEntry" data-line="${escHtml(key)}"
                                     aria-label="${t('mslip.remove_split')}"><i class="bi bi-x-lg"></i></button>` : ''}
                 </div>
             </div>`;
         }).join('');
         const stagedHint = !current.isReturn && l.stagedLocation
-            ? `<div class="small text-info mt-1" data-staged-hint>${tf('mslip.staged_first', l.stagedLocation)}</div>` : '';
+            ? `<div class="small text-info mt-1" data-staged-hint>${escHtml(tf('mslip.staged_first', l.stagedLocation))}</div>` : '';
         const addSplit = !current.isReturn && l.stock && l.stock.length > 1
-            ? `<button type="button" class="btn btn-sm btn-link px-0 mt-1" data-action="addPickEntry" data-line="${l.lineNo}">
+            ? `<button type="button" class="btn btn-sm btn-link px-0 mt-1" data-action="addPickEntry" data-line="${escHtml(l.lineNo)}">
                    <i class="bi bi-plus-lg"></i> ${t('mslip.add_split')}</button>` : '';
-        return `<div class="mat-line" data-line-no="${l.lineNo}">
+        return `<div class="mat-line" data-line-no="${escHtml(l.lineNo)}">
             <div class="d-flex justify-content-between">
-                <span class="mat-product">${matEsc(l.productCode)}</span>
-                <span class="small text-muted">${t('mslip.requested')} ${l.qty} ${matEsc(l.uomCode || '')}</span>
+                <span class="mat-product">${escHtml(l.productCode)}</span>
+                <span class="small text-muted">${t('mslip.requested')} ${escHtml(l.qty)} ${escHtml(l.uomCode || '')}</span>
             </div>
             ${stagedHint}
             ${blocks}

@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/INV/Services/IInventoryPostingService.cs",
-  "sourceHash": "34d9802b62ae2d4fc4b350ab24816c6bd49aafa786a1db845aff723702587f57",
+  "sourceHash": "4c1e63f8bf56791495683a82cbdae4dc618ffee3f2271f61745e8aa3ae6210ce",
   "entries": [
     {
       "slug": "code-inv-iinventorypostingservice-ffeda253",
@@ -17,6 +17,30 @@
       "text": "入庫成本併入，不產生會計分錄｜當收貨確認並完成倉庫上架的流程時，系統會將在外原料的價值併回成品，以確保該筆材料費用能與實際的實體庫存掛鉤。",
       "approved": true,
       "sourceSectionHash": "7437d7025ddc675953730c40b77e9e2341e16844d8e5ccc1227652fef9b04cfd"
+    },
+    {
+      "slug": "code-inv-iinventorypostingservice-5beb61ce",
+      "lang": "zh",
+      "headingPath": "庫存管理 › 追溯鍵：這筆異動為哪張工單投入、或由哪張工單產出",
+      "text": "追溯鍵的紀錄方式說明｜此欄位用來記錄本次異動是從哪張工單投入，或是產出到哪張工單，若未填寫則視為未填。",
+      "approved": false,
+      "sourceSectionHash": "646290618f1bb52d00f5b9a436c456a67bdbce1c73de94f985541ce942420a1a"
+    },
+    {
+      "slug": "code-inv-iinventorypostingservice-7cbe99c0",
+      "lang": "zh",
+      "headingPath": "庫存管理 › 追溯鍵：外部往來對象代碼——採購與委外填供應商，出貨與銷退填客戶",
+      "text": "庫存異動的往來對象追溯鍵｜採購與委外的庫存異動記供應商，出貨與銷退記客戶。",
+      "approved": true,
+      "sourceSectionHash": "8f303292fabc735a73016638659a41102026403c886e212d4bcbd342e3f79dfd"
+    },
+    {
+      "slug": "code-inv-iinventorypostingservice-b32c4d80",
+      "lang": "zh",
+      "headingPath": "庫存管理 › 行層級的追溯鍵覆寫：有值時取代 ，",
+      "text": "追溯鍵覆寫規則說明｜當同一筆單據包含多個來源的工單時，該行的追溯鍵會以本行資料提供的值為準；若本行沒有提供此值，則沿用單據表頭設定的值。",
+      "approved": true,
+      "sourceSectionHash": "7c13386e5e8b2e88c5e63e7f7429f28405de2a00f3b4a0e6fe047b94c6e87881"
     },
     {
       "slug": "code-inv-iinventorypostingservice-63ae7b7e",

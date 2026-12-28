@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace SmartFactory.MES.Modules.PUR.Models
 {
@@ -77,11 +78,13 @@ namespace SmartFactory.MES.Modules.PUR.Models
 
         /// <summary>已過帳數量（= Σ LocationDetails.Qty）</summary>
         [Column(TypeName = "decimal(18,4)")]
+        [BindNever]
         public decimal QtyPutAway { get; set; }
 
         /// <summary>超耗扣款金額（規格書 §5.2）：實際損耗率超出合約允收損耗率時，
         /// 系統自動計算並從加工費發票中扣減。</summary>
         [Column(TypeName = "decimal(18,4)")]
+        [BindNever]
         public decimal ExcessScrapPenalty { get; set; }
 
         /// <summary>
@@ -95,6 +98,7 @@ namespace SmartFactory.MES.Modules.PUR.Models
         /// 一分錢的偏差就足以讓總帳與明細帳對不起來。
         /// </summary>
         [Column(TypeName = "decimal(18,4)")]
+        [BindNever]
         public decimal CarriedInMaterialCost { get; set; }
 
         /// <summary>
@@ -110,6 +114,7 @@ namespace SmartFactory.MES.Modules.PUR.Models
         /// </summary>
         [Range(0, 1)]
         [Column(TypeName = "decimal(8,6)")]
+        [BindNever]
         public decimal? AllowedScrapRate { get; set; }
 
         [MaxLength(500)]

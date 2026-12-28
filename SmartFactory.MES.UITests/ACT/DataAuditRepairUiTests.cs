@@ -19,7 +19,7 @@ namespace SmartFactory.MES.UITests.ACT
             DELETE FROM "PurchaseOrders" WHERE "PurchaseOrderId"='{Po}';
             """);
 
-        [Fact]
+        [UiFact]
         public async Task 已收數量偏離_資料稽核畫面勾選修正_依來源單據重算_卡片消失()
         {
             await CleanAsync();

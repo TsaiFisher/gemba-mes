@@ -68,13 +68,16 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 //    （MRP 展開時已為本工單鎖住在手庫存，該預留同時被 GetPlantAvailableQtyAsync 扣掉；
                 //     不加回的話，MRP 鎖料越成功、本工單越被自己的預留判為缺料。
                 //     自身預留含「該工單的備料單」預留——備料確認時工單預留已轉移過去）
+                //    要比的是「還沒發出去的量」：已發到現場的料不在倉庫、也不再佔本工單預留，
+                //    拿全額需求去比會把「料全數發完」的工單判成缺料、Block 下開不了工（2026-12-10 手機驗收 G4）。
+                var open = OpenQty(mat);
                 var free = await _reservations.GetPlantAvailableQtyAsync(plantId, mat.ProductCode, ct);
                 var own  = await _reservations.GetReservedForWorkOrderAsync(
                     workOrderId, mat.ProductCode, ct);
                 var available = free + own;
                 lines.Add(new MaterialReadinessLine(
-                    mat.ProductCode, mat.RequiredQty, available,
-                    available >= mat.RequiredQty ? MaterialLineReadiness.Ready : MaterialLineReadiness.Shortage));
+                    mat.ProductCode, open, available,
+                    available >= open ? MaterialLineReadiness.Ready : MaterialLineReadiness.Shortage));
             }
 
             var overall = lines.All(l => l.State == MaterialLineReadiness.Ready)
@@ -83,5 +86,12 @@ namespace SmartFactory.MES.Modules.MFG.Services
 
             return new MaterialReadinessResult(overall, lines);
         }
+
+        /// <summary>
+        /// 尚需備齊量＝需求 −（已發 − 已退），最小 0。與「工單物料狀態」的未發量（OpenQty）同一算式；
+        /// 後沖料完工前已發量為 0，等於全額需求。
+        /// </summary>
+        public static decimal OpenQty(WorkOrderMaterial m) =>
+            Math.Max(m.RequiredQty - (m.IssuedQty - m.ReturnedQty), 0m);
     }
 }

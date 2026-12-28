@@ -1104,9 +1104,12 @@ Core PR #24 新增 `IPlantSwitchService`（`GetSwitchablePlantsAsync` / `TrySwit
    但 `Program.cs` 的 `OnRedirectToAccessDenied` 已經對 `/api` 做過這件事，這個坑不存在。
    （查證過才敢用。）
 
-#### 🚨 `Program.cs` 是 `merge=ours`，Core 的 DI 註冊不會自己過來
+#### 🚨 `Program.cs` 曾是 `merge=ours`，Core 的 DI 註冊不會自己過來
 
-`.gitattributes` 把 `Program.cs` 設為 `merge=ours`（ProjectZ 有 Cookie 強化／推播註冊／
+> 2026-12-08 收口 merge 已移除 `Program.cs` 的 `merge=ours`：之後 Core 改它會以**衝突**出現，
+> 不再無聲丟掉。但解衝突時「整段保留 PZ 版」仍會丟掉 Core 那一行，下面的教訓依然成立。
+
+`.gitattributes` 當時把 `Program.cs` 設為 `merge=ours`（ProjectZ 有 Cookie 強化／推播註冊／
 Mobile 模組種子等客製），所以合併 Core 時 **Core 那一行 `AddScoped<IPlantSwitchService, …>()`
 會被整個丟掉，不留衝突、也不警告**。ProjectZ 這側必須自己寫一行。
 

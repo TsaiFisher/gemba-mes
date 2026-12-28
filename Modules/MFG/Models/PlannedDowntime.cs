@@ -15,11 +15,11 @@ namespace SmartFactory.MES.Modules.MFG.Models
 
         public string? PlantId { get; set; }
 
-        /// <summary>工作中心（空 = 全廠）。</summary>
+        /// <summary>工作中心（只填工作中心＝整個中心停機）。與機台至少擇一；全廠停機不在這裡登記，改用特殊日（工作日曆）。</summary>
         [MaxLength(30)]
         public string? WorkCenterId { get; set; }
 
-        /// <summary>機台（空 = 整個工作中心 / 全廠）。</summary>
+        /// <summary>機台（空＝整個工作中心停機）。</summary>
         [MaxLength(20)]
         public string? MachineCode { get; set; }
 

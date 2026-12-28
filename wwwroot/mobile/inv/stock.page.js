@@ -93,16 +93,12 @@
                 </div>
                 <div class="text-end">
                     <div class="fw-bold text-success">${formatQty(l.qty, uom, uomDecimals)}</div>
-                    <div class="text-muted small">${uom}</div>
+                    <div class="text-muted small">${escHtml(uom)}</div>
                 </div>
             </div>`).join('');
 
         document.getElementById('resultSection').classList.remove('u-display-none');
         return true;
-    }
-
-    function escHtml(s) {
-        return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
     async function queryByProduct(code) {
@@ -126,12 +122,12 @@
         document.getElementById('locationRows').innerHTML = data.map(r => `
             <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
                 <div>
-                    <div class="fw-semibold small">${r.locationCode}</div>
-                    <div class="text-muted u-font-size-p75rem">${t('stock.wh')}${r.whCode ?? '—'}${r.lotNo ? ` | ${t('stock.lot')}${r.lotNo}` : ''}</div>
+                    <div class="fw-semibold small">${escHtml(r.locationCode)}</div>
+                    <div class="text-muted u-font-size-p75rem">${t('stock.wh')}${escHtml(r.whCode ?? '—')}${escHtml(r.lotNo ? ` | ${t('stock.lot')}${r.lotNo}` : '')}</div>
                 </div>
                 <div class="text-end">
                     <div class="fw-bold text-success">${formatQty(r.qtyOnHand, uom, uomDecimals)}</div>
-                    <div class="text-muted small">${uom}</div>
+                    <div class="text-muted small">${escHtml(uom)}</div>
                 </div>
             </div>`).join('');
 
@@ -152,12 +148,12 @@
         document.getElementById('locationRows').innerHTML = data.map(r => `
             <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
                 <div>
-                    <div class="fw-semibold small">${r.productCode}</div>
-                    <div class="text-muted u-font-size-p75rem">${r.productName}${r.lotNo ? ` | ${t('stock.lot')}${r.lotNo}` : ''}</div>
+                    <div class="fw-semibold small">${escHtml(r.productCode)}</div>
+                    <div class="text-muted u-font-size-p75rem">${escHtml(r.productName)}${escHtml(r.lotNo ? ` | ${t('stock.lot')}${r.lotNo}` : '')}</div>
                 </div>
                 <div class="text-end">
                     <div class="fw-bold text-success">${formatQty(r.qtyOnHand, r.uomCode, uomDecimals)}</div>
-                    <div class="text-muted small">${r.uomCode}</div>
+                    <div class="text-muted small">${escHtml(r.uomCode)}</div>
                 </div>
             </div>`).join('');
 

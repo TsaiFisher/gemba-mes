@@ -490,19 +490,19 @@
         const dis = imported ? 'disabled' : '';
         const ro  = imported ? 'readonly' : '';
         const productOpts   = productsJson.map(p =>
-            `<option value="${p.productCode}" data-purchase-uom="${p.purchaseUom||''}" data-stock-uom="${p.stockUom||''}" ${data?.productCode === p.productCode ? 'selected' : ''}>${p.productCode} - ${p.productName}</option>`
+            `<option value="${escHtml(p.productCode)}" data-purchase-uom="${escHtml(p.purchaseUom||'')}" data-stock-uom="${escHtml(p.stockUom||'')}" ${data?.productCode === p.productCode ? 'selected' : ''}>${escHtml(p.productCode)} - ${escHtml(p.productName)}</option>`
         ).join('');
         const uomOpts = uomsJson.map(u =>
-            `<option value="${u.uomCode}" ${data?.uomCode === u.uomCode ? 'selected' : ''}>${u.uomCode}</option>`
+            `<option value="${escHtml(u.uomCode)}" ${data?.uomCode === u.uomCode ? 'selected' : ''}>${escHtml(u.uomCode)}</option>`
         ).join('');
         const currencyOpts = currenciesJson.map(c =>
-            `<option value="${c.currencyCode}" ${data?.currencyCode === c.currencyCode ? 'selected' : ''}>${c.currencyCode}</option>`
+            `<option value="${escHtml(c.currencyCode)}" ${data?.currencyCode === c.currencyCode ? 'selected' : ''}>${escHtml(c.currencyCode)}</option>`
         ).join('');
         const taxOpts = taxesJson.map(t =>
-            `<option value="${t.taxCode}" data-tax-rate="${t.taxRate}" ${data?.taxCode === t.taxCode ? 'selected' : ''}>${t.taxCode}</option>`
+            `<option value="${escHtml(t.taxCode)}" data-tax-rate="${escHtml(t.taxRate)}" ${data?.taxCode === t.taxCode ? 'selected' : ''}>${escHtml(t.taxCode)}</option>`
         ).join('');
         const grRef = (data?.goodsReceiptId && data?.receiptLineNo) ? `${data.goodsReceiptId}-${data.receiptLineNo}` : '';
-        const hiddenIfImported = (name, val) => imported ? `<input type="hidden" name="${name}" value="${val}" />` : '';
+        const hiddenIfImported = (name, val) => imported ? `<input type="hidden" name="${name}" value="${escHtml(val)}" />` : '';
 
         return `
         <tr data-idx="${idx}" ${imported ? 'data-imported="true"' : ''}>
@@ -513,9 +513,9 @@
                 ${lineNo}
             </td>
             <td class="small text-muted">
-                <input type="hidden" name="Lines[${idx}].GoodsReceiptId" value="${data?.goodsReceiptId||''}" />
-                <input type="hidden" name="Lines[${idx}].ReceiptLineNo" value="${data?.receiptLineNo||''}" />
-                ${grRef}
+                <input type="hidden" name="Lines[${idx}].GoodsReceiptId" value="${escHtml(data?.goodsReceiptId||'')}" />
+                <input type="hidden" name="Lines[${idx}].ReceiptLineNo" value="${escHtml(data?.receiptLineNo||'')}" />
+                ${escHtml(grRef)}
             </td>
             <td>
                 <select name="Lines[${idx}].ProductCode" class="form-select form-select-sm" required data-action-change="onProductChange" ${dis}>
@@ -525,8 +525,8 @@
             </td>
             <td>
                 <input name="Lines[${idx}].ReturnQty" type="number" class="form-control form-control-sm text-end line-qty" value="${data?.importQty||data?.receiptQty||data?.returnQty||1}" min="0" step="any" required data-action-change="calcLineEl" />
-                <input type="hidden" name="Lines[${idx}].StockUomCode" value="${data?.stockUomCode||''}" />
-                <input type="hidden" name="Lines[${idx}].StockQty" value="${data?.stockQty||0}" />
+                <input type="hidden" name="Lines[${idx}].StockUomCode" value="${escHtml(data?.stockUomCode||'')}" />
+                <input type="hidden" name="Lines[${idx}].StockQty" value="${escHtml(data?.stockQty||0)}" />
                 <div class="small text-muted stock-qty-display" title="Inventory Stock Quantity">${(data?.stockQty||0).toFixed(window.uomDecimals[data?.stockUomCode] != null ? window.uomDecimals[data?.stockUomCode] : 4)}</div>
             </td>
             <td>
@@ -542,15 +542,15 @@
                 ${hiddenIfImported(`Lines[${idx}].CurrencyCode`, data?.currencyCode||'')}
             </td>
             <td>
-                <input name="Lines[${idx}].UnitPrice" type="number" class="form-control form-control-sm text-end line-price" value="${data?.unitPrice||0}" min="0" step="${window.currencyStepOf(data?.currencyCode)}" data-action-change="calcLineEl" ${ro} />
-                <input type="hidden" name="Lines[${idx}].ExchangeRate" value="${data?.exchangeRate||1}" class="line-exrate" />
+                <input name="Lines[${idx}].UnitPrice" type="number" class="form-control form-control-sm text-end line-price" value="${escHtml(data?.unitPrice||0)}" min="0" step="${window.currencyStepOf(data?.currencyCode)}" data-action-change="calcLineEl" ${ro} />
+                <input type="hidden" name="Lines[${idx}].ExchangeRate" value="${escHtml(data?.exchangeRate||1)}" class="line-exrate" />
             </td>
             <td>
                 <select name="Lines[${idx}].TaxCode" class="form-select form-select-sm" data-action-change="onTaxChange" ${dis}>
                     <option value="">--</option>${taxOpts}
                 </select>
                 ${hiddenIfImported(`Lines[${idx}].TaxCode`, data?.taxCode||'')}
-                <input type="hidden" name="Lines[${idx}].TaxRate" value="${data?.taxRate||0}" class="line-taxrate" />
+                <input type="hidden" name="Lines[${idx}].TaxRate" value="${escHtml(data?.taxRate||0)}" class="line-taxrate" />
             </td>
             <td class="text-end"><input name="Lines[${idx}].LineAmount" type="number" class="form-control form-control-sm text-end line-lineamt" readonly value="${data?.lineAmount||0}" step="${window.currencyStepOf(data?.currencyCode)}" /></td>
             <td class="text-end"><input name="Lines[${idx}].TaxAmount" type="number" class="form-control form-control-sm text-end line-taxamt" readonly value="${data?.taxAmount||0}" step="${window.currencyStepOf(data?.currencyCode)}" /></td>
@@ -639,15 +639,15 @@
                     <tr>
                         <td class="text-end">
                             <input type="number" class="form-control form-control-sm text-end gr-line-qty u-width-80px"
-                                value="0" min="0" max="${l.remainingQty}" step="any"
-                                data-gr='${JSON.stringify(l).replace(/'/g, "&#39;")}'
+                                value="0" min="0" max="${escHtml(l.remainingQty)}" step="any"
+                                data-gr='${escHtml(JSON.stringify(l))}'
                                 data-action-focus="selectMaxIfZero" />
                         </td>
-                        <td><code>${l.goodsReceiptId}</code></td>
-                        <td>${l.lineNo}</td>
-                        <td>${l.productCode}</td>
-                        <td class="text-end">${l.remainingQty}</td>
-                        <td>${l.uomCode || ''}</td>
+                        <td><code>${escHtml(l.goodsReceiptId)}</code></td>
+                        <td>${escHtml(l.lineNo)}</td>
+                        <td>${escHtml(l.productCode)}</td>
+                        <td class="text-end">${escHtml(l.remainingQty)}</td>
+                        <td>${escHtml(l.uomCode || '')}</td>
                     </tr>`).join('');
             });
     }

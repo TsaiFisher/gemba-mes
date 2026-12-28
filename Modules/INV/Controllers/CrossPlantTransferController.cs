@@ -263,6 +263,8 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                     await PrepareFormDropdowns(vm.ToPlantId); return PartialView("_Form", vm);
                 }
 
+                await CustomerSuppliedTransferRule.EnsureAsync(_context, vm.Lines.Select(l => (l.ProductCode, l.FromLocationCode, l.ToLocationCode)));
+
                 var config        = await _approvalService.GetApprovalConfig(DocType, plantId);
                 var needsApproval = config?.ApprovalTemplateId != null;
                 var targetStatus  = needsApproval ? DocumentApprovalStatus.Draft : DocumentApprovalStatus.Approved;
@@ -547,8 +549,14 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             }).ToList(),
         };
 
-        private Task PostXpAsync(CrossPlantTransfer doc, string? userId) =>
-            _postingService.PostCrossPlantShipAsync(new PostCrossPlantShipRequest
+        /// <summary>過帳時再查一次：存檔之後倉庫類型可能改過，規則上線前的草稿與在途單也還沒查過（在途的由來源廠撤回發出）。</summary>
+        private Task EnsureTransferAllowedAsync(CrossPlantTransfer doc) =>
+            CustomerSuppliedTransferRule.EnsureAsync(_context, doc.Lines.Select(l => (l.ProductCode, l.FromLocationCode, l.ToLocationCode)));
+
+        private async Task PostXpAsync(CrossPlantTransfer doc, string? userId)
+        {
+            await EnsureTransferAllowedAsync(doc);
+            await _postingService.PostCrossPlantShipAsync(new PostCrossPlantShipRequest
             {
                 PlantId = doc.PlantId ?? "",
                 DocNo = doc.CrossPlantTransferId,
@@ -567,9 +575,12 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                 }).ToList(),
                 SetDocInTransit = () => { doc.Status = DocStatus.InTransit; },
             });
+        }
 
-        private Task PostXiAsync(CrossPlantTransfer doc, string? userId) =>
-            _postingService.PostCrossPlantReceiveAsync(new PostCrossPlantReceiveRequest
+        private async Task PostXiAsync(CrossPlantTransfer doc, string? userId)
+        {
+            await EnsureTransferAllowedAsync(doc);
+            await _postingService.PostCrossPlantReceiveAsync(new PostCrossPlantReceiveRequest
             {
                 ToPlantId = doc.ToPlantId ?? "",
                 DocNo = doc.CrossPlantTransferId,
@@ -588,6 +599,7 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                 }).ToList(),
                 SetDocPosted = () => { doc.Status = DocStatus.Posted; },
             });
+        }
 
         [HttpGet]
         public async Task<IActionResult> Print(string id)

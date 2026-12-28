@@ -521,6 +521,11 @@ Input: ID_PROD, QT_WO, ID_PLN, ID_BOR, DT_DLV
   > **批次預載（避免 N+1）**：排程啟動時以 `LoadCalendarContextAsync(plantId, dateFrom, dateTo)` **一次撈回**指定區間（建議上限 60 天）該廠三層 `WorkCalendar` + `WorkCalendarSegment`，於應用層轉成 `Dictionary<(machineCode, workCenterId, date), segments>` 唯讀查表。排程迴圈中**不得**逐格呼叫 `GetWorkHoursAsync`（現行三次循序 `FirstOrDefaultAsync`，在數百機台×30 天的迴圈會引發數萬次查詢）。
   > 查表以「日期為鍵」即足、**不需 interval tree**（區間樹是給「任意時間點落在哪個區間」的查詢，此處用不到）。`GetWorkHoursAsync` 維持供單格 CRUD／預覽使用。
 - 把今天「已過去的時間」從首日扣除
+- **工序鏈走到日曆盡頭**（2026-12-23 規則調整）：日曆只載入 60 天視窗。一批的機台工時、移轉／等候間隔或委外工作天
+  在視窗內排不完時，**那張派工與同批之後所有可排派工記為排不進**（原本已排的退回待排；校準模式維持原時段），
+  機台佔用不被吃掉，其他批照常排完。之前是整次排程拋 `ScheduleCalendarException`、全廠不寫入；
+  委外則靜默排到「起點＋365 天」。生產中派工的剩餘工時重估仍會拋（那代表機台沒有可用日曆）。
+  測試：`SchedulingCalendarExhaustedTests`；裁決經過見 `delivery-whatif-b3.md` §10。
 
 ### 7.2 派工順序決定
 依以下優先順位排序：
@@ -855,6 +860,9 @@ Body: { newPriority }
 > **WorkCalendar 三層覆蓋規則**：查詢工時時依「機台 > 工作中心 > 全廠」順序取最小範圍設定。
 > 日常只需維護全廠日曆（班別 + 公假），工作中心或機台有特殊工時時才新增覆蓋紀錄，
 > 避免每台機台都要設定完整日曆的重複作業。
+> 機台層一律**同時帶工作中心與機台**（排程以 (機台, 工作中心, 日期) 完整比對）。
+> 2026-12-23 起，存檔與批次展開由機台主檔補上工作中心，對不上就擋；舊的只填機台資料由畫面提示一鍵修補，
+> 並列在資料稽核 `WORK_CALENDAR_MACHINE_NO_WC`（`delivery-whatif-b3.md` §9 #4、§10）。
 
 #### 產能模型與班別鏈（已實作 / 已定案，2026-05-21）
 
@@ -2634,6 +2642,8 @@ PUR 側：
 >   或 IQC 合格自動放行）把庫存量累計到委外派工 `QtyDone`，滿即結案；工單派工都結束時，整品委外直接 `Closed`（入庫完成），其他照一般規則 `Completed`。
 > - 委外收貨補品質隔離閘門（比照一般進貨）：非免驗品號未 IQC 合格前只能上架待驗倉；IQC 待檢清單（桌機／手機共用 `IIqcInspectionService`）納入委外收貨，
 >   `IqcPendingLine.SourceKind`；合格放行沿用系統調撥（目的倉缺漏時退回品號類別預設倉儲）。委外的應付在收貨確認時已開，放行不再認列。
+> - 免驗（`Product.IqcExempt`，2026-12-28 起可在產品表單勾選）：一般進貨與委外收貨都不列入待檢，**但已經放在待驗倉的一律要列**——
+>   收貨之後才改成免驗的話，檢驗合格放行是那批貨離開待驗倉的唯一入口。
 > - `ProductionCompletionService` 擋整品委外工單（成品已由收貨入庫，再做＝重複入庫）。
 > - 簡化模式維持與一般進貨一致：確認即入一般倉、不經待驗倉。
 >
@@ -2868,7 +2878,9 @@ Fstock(productCode, D) =
 #### 新服務：`IWorkOrderMaterialReadinessService.CheckAsync(workOrderId, ct)`
 
 逐一確認每筆 `WorkOrderMaterial`（v1 精煉，對齊現有服務能力）：
-1. **可用量**：**本工單可用量＝廠級自由量＋本工單自身預留** ≥ `RequiredQty`。
+1. **可用量**：**本工單可用量＝廠級自由量＋本工單自身預留** ≥ **待發量**＝`RequiredQty −（IssuedQty − ReturnedQty）`（最小 0）。
+   - **2026-12-10 更正**：原本比全額 `RequiredQty`，已發到現場的料已離開倉庫、也不再佔本工單預留，料全數發完的工單反被判缺料、Block 下無法開工（手機驗收 G4）。「工單物料狀態」畫面同口徑（`WorkOrderMaterialReadinessService.OpenQty`）。
+   - **警示照常開工時要提醒**：Warning 或已缺料放行，桌機回 `warning`、手機回 `data.materialWarning`（`Shortage`／`Overridden`）並顯示提醒（2026-12-10，手機原本只回「上工成功」）。
    - 廠級自由量：`IInventoryReservationService.GetPlantAvailableQtyAsync(plantId, productCode)`（在手 − 全部 Active 在手預留）。
    - 本工單自身預留：`GetReservedForWorkOrderAsync(workOrderId, productCode)`＝ `WorkOrderMaterial` 預留（MRP 為工單鎖的）＋ 該工單備料單（`MaterialStagingOrder.SourceType="WorkOrder"` 且 `SourceId=workOrderId`）的預留。
    - **備料單預留轉移**：備料單確認時，可用量預檢會加回該工單的 MRP 預留，並在建立備料預留後以 `ReduceBySourceAsync` 等額扣掉工單預留（同一批料不重複鎖）。轉移後那筆量改由備料單持有，仍計入本工單自身預留，故備完料不會反而判缺料。備料單作廢僅釋放本單預留，**不自動還原**給工單。

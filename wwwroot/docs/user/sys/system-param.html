@@ -196,6 +196,32 @@
       and keeps its original value — after saving, check that the figure on the screen is the one you meant.</span>
     </div>
 
+    <h2 id="ai-capacity-hints"><i class="bi bi-cpu me-2 text-primary"></i><span lang="zh">AI 容量提示</span><span lang="en">AI capacity hints</span></h2>
+    <p><span lang="zh"><a href="ai-usage.html">AI 用量</a>畫面上方與每日彙總排程（寫一行警告日誌）依這三個門檻提示「名額不足」與「模型反覆載入」，只提示、不擋。全公司一組，不分廠別（推論主機是共用的）。留空＝預設，填 0＝不提示該項；當天樣本少於 20 筆的指標不提示。</span><span lang="en">The top of the <a href="ai-usage.html">AI Usage</a> page and the daily rollup job (one warning log line) use these three thresholds to flag "not enough slots" and "models reloading repeatedly". Hints only, nothing is blocked. There is one company-wide set, not one per plant (the inference host is shared). Blank = default, 0 = do not flag that item; an indicator with fewer than 20 samples that day is not flagged.</span></p>
+    <table class="table table-bordered table-sm field-table">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">參數</span><span lang="en">Parameter</span></th><th class="u-width-12pct"><span lang="zh">預設</span><span lang="en">Default</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">忙碌拒絕比例門檻（%）</span><span lang="en">Busy rejection threshold (%)</span></td><td>5</td><td><span lang="zh">互動請求被拒的比例，不含「本人已有一則」（同一個人重複送出，加硬體也不會少）</span><span lang="en">Share of interactive requests rejected as busy, excluding "you already have one in progress" (the same person sending again, which more hardware would not reduce)</span></td></tr>
+        <tr><td><span lang="zh">使用者等待 P90 門檻（秒）</span><span lang="en">User wait P90 threshold (seconds)</span></td><td>60</td><td><span lang="zh">排隊等候＋處理時間的第 90 百分位數</span><span lang="en">90th percentile of queue wait plus processing time</span></td></tr>
+        <tr><td><span lang="zh">模型載入時間比例門檻（%）</span><span lang="en">Model load time threshold (%)</span></td><td>20</td><td><span lang="zh">模型載入時間佔推論服務總時間的比例</span><span lang="en">Model load time as a share of total inference-service time</span></td></tr>
+      </tbody>
+    </table>
+    <p><span lang="zh">輸入負數或非數字時視同留空，回到預設值。</span><span lang="en">A negative or non-numeric value is treated as blank and goes back to the default.</span></p>
+
+    <h2 id="ai-prompt-data"><i class="bi bi-shield-check me-2 text-primary"></i><span lang="zh">AI 提示資料保護</span><span lang="en">AI prompt data protection</span></h2>
+    <p><span lang="zh">用自然語言查報表時，系統會把查到的資料（品名、客戶名稱、備註等）交給 AI 寫成白話摘要。這些欄位誰都可能寫進任何文字，所以送出前一律當成「資料」處理：換行、會打亂格式的符號與肉眼看不見的字元都會先整理掉，太長的一格會截斷。這個參數決定每一格最多保留幾個字。全公司一個值，不分廠別。</span><span lang="en">When you query a report in natural language, the system passes the rows it found (item names, customer names, remarks and so on) to the AI to write a plain-language summary. Anyone with edit rights can type any text into those fields, so before sending, the system always treats them as data: line breaks, symbols that would disturb the layout and invisible characters are cleaned up, and an over-long cell is cut short. This parameter sets how many characters each cell keeps. There is one company-wide value, not one per plant.</span></p>
+    <table class="table table-bordered table-sm field-table">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">參數</span><span lang="en">Parameter</span></th><th class="u-width-12pct"><span lang="zh">預設</span><span lang="en">Default</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">每格長度上限（字）</span><span lang="en">Max characters per cell</span></td><td>500</td><td><span lang="zh">超過的部分不送給 AI，並在該格結尾標示「…（截斷）」。可設 50–5000。預設 500 是一般備註欄位的最大長度，所以正常資料不會被截到</span><span lang="en">Anything beyond this is not sent to the AI, and the cell ends with the mark "…（截斷）" (truncated). Allowed range 50–5000. The default of 500 is the maximum length of an ordinary remarks field, so normal data is never cut</span></td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><span lang="zh">只影響 AI 看到的內容。畫面上的查詢結果表格一律完整顯示，不會被截斷。</span><span lang="en">It only affects what the AI sees. The result table on the screen always shows the full data, without cutting.</span></li>
+      <li><span lang="zh">看不見的字元（零寬字元、改變文字方向的控制字元等）一律拿掉，不受這個參數控制。</span><span lang="en">Invisible characters (zero-width characters, controls that change text direction and the like) are always removed; this parameter does not control that.</span></li>
+      <li><span lang="zh">留空、非整數或超出 50–5000 時視同留空，回到預設 500——上限是保護的一部分，不能用參數關掉。</span><span lang="en">A blank value, a non-integer or a value outside 50–5000 is treated as blank and goes back to the default of 500. The cap is part of the protection and cannot be switched off with this parameter.</span></li>
+    </ul>
+
     <h2 id="related-screens"><i class="bi bi-link-45deg me-2 text-primary"></i><span lang="zh">相關畫面</span><span lang="en">Related screens</span></h2>
     <p><a href="../bas/currency.html"><span lang="zh">幣別 / 匯率</span><span lang="en">Currency / Exchange Rate</span></a>、<a href="../mfg/mrp-run.html"><span lang="zh">MRP 執行</span><span lang="en">MRP Run</span></a>、
        <a href="../mfg/work-order.html"><span lang="zh">工單查詢</span><span lang="en">Work Orders</span></a>、<a href="../mfg/batch-release.html"><span lang="zh">生產批投產</span><span lang="en">Batch Release</span></a>、

@@ -158,10 +158,44 @@ namespace SmartFactory.MES.Tests
             Assert.All(p, x => Assert.False(x.CanCreate || x.CanUpdate || x.CanDelete || x.CanPrint));
             Assert.True(P(p, "APInvoice")!.CanRead);                // FIN 唯讀
             Assert.True(P(p, "UserManagement")!.CanRead);          // ADMINMOD 唯讀
-            // 唯讀涵蓋除「簽核設定類（僅 Admin）」外的所有畫面
-            Assert.Equal(DistinctScreens() - 2, p.Count);
+            // 唯讀涵蓋除「簽核設定類（僅 Admin）」與「預設只給 Admin 的管理畫面」外的所有畫面
+            Assert.Equal(DistinctScreens() - 2 - RolePermissionSeeder.AdminOnlyByDefault.Count, p.Count);
             Assert.Null(P(p, "ApprovalTemplateSetting"));
             Assert.Null(P(p, "DocumentApprovalConfig"));
+            Assert.Null(P(p, "AiUsage"));
+        }
+
+        /// <summary>
+        /// AI 用量（ai-usage-b6.md D6、D7）：預設只給系統管理員。ADMINMOD 矩陣給 MGR 唯讀，
+        /// 但這張畫面在模組解析之前就判定，任何非 Admin 角色都沒有種子列（之後可在權限維護畫面另外授權）。
+        /// </summary>
+        [Fact]
+        public void AiUsage_admin_only_by_default()
+        {
+            var admin = P(Perms("1"), "AiUsage");
+            Assert.True(admin?.CanRead);
+            Assert.True(admin?.CanPrint);   // 匯出（只有彙總）
+            foreach (var role in new[] { "HQMGR", "MGR", "FIN", "SALES", "WH", "PUR", "OP" })
+                Assert.Null(P(Perms(role), "AiUsage"));
+        }
+
+        /// <summary>
+        /// 批號追溯（lot-traceability-a1.md F4）：唯讀但有自己的權限項目——結果列出客戶與供應商。
+        /// INV 列給 OP 唯讀是為了現場查庫存，不延伸到往來對象；其餘角色照 INV 列，HQ（Full）可列印匯出。
+        /// </summary>
+        [Fact]
+        public void LotTrace_hidden_from_operator_inv_row_for_others()
+        {
+            Assert.Null(P(Perms("OP"), "LotTrace"));
+            foreach (var role in new[] { "SALES", "WH", "PUR", "FIN", "MGR" })
+            {
+                var row = P(Perms(role), "LotTrace");
+                Assert.True(row?.CanRead, $"{role} 應看得到批號追溯");
+            }
+            var hq = P(Perms("HQMGR"), "LotTrace")!;
+            Assert.True(hq.CanRead && hq.CanPrint);
+            Assert.False(hq.CanCreate);                 // 唯讀畫面：選單只宣告 Read／Print
+            Assert.True(P(Perms("WH"), "LotTrace")!.CanPrint);   // WH 在 INV 是 Full
         }
 
         [Fact]

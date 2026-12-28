@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true"><xsd:complexType><xsd:choice maxOccurs="unbounded">
+      <xsd:element name="data"><xsd:complexType><xsd:sequence>
+        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+      </xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" /><xsd:attribute ref="xml:space" /></xsd:complexType></xsd:element>
+      <xsd:element name="resheader"><xsd:complexType><xsd:sequence>
+        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+      </xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" /></xsd:complexType></xsd:element>
+    </xsd:choice></xsd:complexType></xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ScheduleNotRerun" xml:space="preserve"><value>試算之後還沒重跑過排程：下面「目前排程」仍是試算前的結果。照套用清單調整後，到生產排程按「執行排程」，再回來比對。</value></data>
+  <data name="ScheduleStale" xml:space="preserve"><value>排程於 {0} 重跑過，但之後又有異動（例如套用清單做完還沒重排）：下面「目前排程」不含那些異動。到生產排程重跑後再比對。</value></data>
+  <data name="Consistent" xml:space="preserve"><value>排程於 {0} 重跑後與方案一致：{1} 預估 {2} 完工，受影響的批也與方案相同。</value></data>
+  <data name="Differs" xml:space="preserve"><value>排程於 {0} 重跑後與方案不一致，差異如下。常見原因：套用清單還沒做完，或試算之後有其他異動（投產、報工、換機、日曆）。需要的話重新試算。</value></data>
+  <data name="ColBatch" xml:space="preserve"><value>生產批</value></data>
+  <data name="ColPredicted" xml:space="preserve"><value>方案預估</value></data>
+  <data name="ColActual" xml:space="preserve"><value>目前排程</value></data>
+  <data name="ColDifference" xml:space="preserve"><value>差異</value></data>
+  <data name="ColDue" xml:space="preserve"><value>交期</value></data>
+  <data name="TargetBadge" xml:space="preserve"><value>目標</value></data>
+  <data name="Unschedulable" xml:space="preserve"><value>排不進</value></data>
+  <data name="Finished" xml:space="preserve"><value>已無未完工派工</value></data>
+  <data name="Same" xml:space="preserve"><value>相同</value></data>
+  <data name="LaterBy" xml:space="preserve"><value>晚 {0} 小時</value></data>
+  <data name="EarlierBy" xml:space="preserve"><value>早 {0} 小時</value></data>
+  <data name="NotComparable" xml:space="preserve"><value>無法比較</value></data>
+  <data name="Late" xml:space="preserve"><value>趕不上</value></data>
+  <data name="ItemsTitle" xml:space="preserve"><value>套用清單目前狀態</value></data>
+  <data name="StateDone" xml:space="preserve"><value>已做</value></data>
+  <data name="StateNotDone" xml:space="preserve"><value>未做</value></data>
+  <data name="StatePast" xml:space="preserve"><value>日期已過</value></data>
+  <data name="StateManual" xml:space="preserve"><value>由人評估</value></data>
+  <data name="StateUnknown" xml:space="preserve"><value>無法判斷</value></data>
+  <data name="ItemOvertime" xml:space="preserve"><value>{0} {1} 加班 {2} 小時：當天要排到 {3}，日曆目前排到 {4}。</value></data>
+  <data name="ItemPriority" xml:space="preserve"><value>生產批 {0} 優先序調到 {1}（目前 {2}）。</value></data>
+  <data name="ItemReassign" xml:space="preserve"><value>派工 {0} 改派到 {1}（目前 {2}）。</value></data>
+  <data name="ItemOutsource" xml:space="preserve"><value>工單 {0} 工序 {1} 委外 {2} 個工作天：系統不檢查。</value></data>
+  <data name="OvertimeUnknownNote" xml:space="preserve"><value>無法判斷的加班：較舊的試算紀錄沒有記下加班時段，或那天已不在目前的排程範圍。重新試算即可比對。</value></data>
+  <data name="OpenWorkCalendar" xml:space="preserve"><value>開啟工作日曆</value></data>
+  <data name="OpenProductionBatch" xml:space="preserve"><value>開啟生產批</value></data>
+  <data name="OpenSchedule" xml:space="preserve"><value>開啟生產排程</value></data>
+  <data name="Footer" xml:space="preserve"><value>以目前資料即時計算，不另存紀錄。</value></data>
+</root>

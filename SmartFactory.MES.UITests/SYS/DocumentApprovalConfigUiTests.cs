@@ -67,7 +67,7 @@ namespace SmartFactory.MES.UITests.SYS
         /// <para>兩個方向都驗。只驗「打勾之後看得見」的話，
         /// 一個永遠顯示的欄位照樣通過，就漏掉了「不需簽核卻逼人選範本」那一半。</para>
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 需要簽核打勾之後_範本選擇欄要真的看得見()
         {
             var page = await OpenIndexAsync();

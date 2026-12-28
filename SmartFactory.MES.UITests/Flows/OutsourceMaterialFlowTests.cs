@@ -21,7 +21,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         public OutsourceMaterialFlowTests(UiTestFixture fixture) : base(fixture) { }
 
-        [Fact]
+        [UiFact]
         public async Task 委外發料下架過帳_以發料為來源退料_上架過帳_庫存回補且不產生分錄()
         {
             await ResetFixtureAsync();

@@ -40,7 +40,7 @@ namespace SmartFactory.MES.UITests.FIN
             return (page, jsErrors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 手動建單面板要開得起來且沒有JS錯誤()
         {
             var (page, jsErrors) = await OpenPanelAsync();
@@ -54,7 +54,7 @@ namespace SmartFactory.MES.UITests.FIN
         /// 明細只收科目，**不得有品號欄位**。這是把危險路徑用結構關掉，
         /// 不是漏做——理由見 <c>ManualAPInvoiceViewModel</c> 的類別註解。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 明細不得出現品號欄位()
         {
             var (page, _) = await OpenPanelAsync();
@@ -69,7 +69,7 @@ namespace SmartFactory.MES.UITests.FIN
         /// 新增列之後索引必須連號。ASP.NET 的集合模型繫結遇到索引斷號會**在斷點截斷**，
         /// 後面的行安靜地不見——沒有錯誤訊息，只有少掉的分錄。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 新增與刪除明細列之後索引必須連號()
         {
             var (page, jsErrors) = await OpenPanelAsync();
@@ -92,7 +92,7 @@ namespace SmartFactory.MES.UITests.FIN
         }
 
         /// <summary>至少留一列——最後一列被刪掉的話就沒有可複製的樣板，新增列會失效。</summary>
-        [Fact]
+        [UiFact]
         public async Task 最後一列不得被刪掉()
         {
             var (page, _) = await OpenPanelAsync();
@@ -103,7 +103,7 @@ namespace SmartFactory.MES.UITests.FIN
         }
 
         /// <summary>沒填廠商與科目時要被擋在面板上，不能靜靜送出去。</summary>
-        [Fact]
+        [UiFact]
         public async Task 空白送出要留在面板並顯示驗證訊息()
         {
             var (page, _) = await OpenPanelAsync();

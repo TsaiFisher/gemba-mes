@@ -112,31 +112,31 @@
         // 讓人改了畫面上的上下限、卻得到與畫面不同的判定，只會更混亂。自訂項目才可以填。
         const ro = it ? 'readonly' : '';
 
-        return `<div class="spec-row p-2 mb-2" data-idx="${idx}" data-spec-item-id="${specItemId}">
+        return `<div class="spec-row p-2 mb-2" data-idx="${idx}" data-spec-item-id="${escHtml(specItemId)}">
             <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="small fw-semibold">${seqLabel}.
+                <span class="small fw-semibold">${escHtml(seqLabel)}.
                     <input type="text" class="spec-name form-control-plaintext d-inline w-auto small u-border-bottom-1px-dashed-aaa u-min-width-100px"
                           
-                           value="${esc(itemName)}" placeholder="${t('ipqc_proc.item_name_ph')}" ${ro}>
+                           value="${escHtml(itemName)}" placeholder="${t('ipqc_proc.item_name_ph')}" ${ro}>
                 </span>
                 <input type="text" class="spec-uom form-control form-control-sm u-width-64px"
-                       value="${esc(uomCode)}" placeholder="${t('ipqc_proc.uom_ph')}" ${ro}>
+                       value="${escHtml(uomCode)}" placeholder="${t('ipqc_proc.uom_ph')}" ${ro}>
             </div>
             <div class="row g-1 mb-1">
                 <div class="col-4">
                     <label class="form-label form-label-sm mb-0 text-muted">LSL</label>
                     <input type="number" class="form-control form-control-sm spec-lsl"
-                           value="${lsl}" step="any" placeholder="${t('ipqc_proc.lsl')}" ${ro}>
+                           value="${escHtml(lsl)}" step="any" placeholder="${t('ipqc_proc.lsl')}" ${ro}>
                 </div>
                 <div class="col-4">
                     <label class="form-label form-label-sm mb-0 text-muted">Target</label>
                     <input type="number" class="form-control form-control-sm spec-tgt"
-                           value="${tgt}" step="any" placeholder="${t('ipqc_proc.target_ph')}" ${ro}>
+                           value="${escHtml(tgt)}" step="any" placeholder="${t('ipqc_proc.target_ph')}" ${ro}>
                 </div>
                 <div class="col-4">
                     <label class="form-label form-label-sm mb-0 text-muted">USL</label>
                     <input type="number" class="form-control form-control-sm spec-usl"
-                           value="${usl}" step="any" placeholder="${t('ipqc_proc.usl')}" ${ro}>
+                           value="${escHtml(usl)}" step="any" placeholder="${t('ipqc_proc.usl')}" ${ro}>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
@@ -177,10 +177,6 @@
             badge.className   = `spec-conform-badge text-center fw-bold ${ok ? 'conform-ok' : 'conform-ng'}`;
         }
         updateResult();
-    }
-
-    function esc(str) {
-        return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
     // ── 結果預覽 ──────────────────────────────────────────────────────────────

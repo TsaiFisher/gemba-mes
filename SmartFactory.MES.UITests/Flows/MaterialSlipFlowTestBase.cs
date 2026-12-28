@@ -91,21 +91,23 @@ namespace SmartFactory.MES.UITests.Flows
         /// <summary>
         /// 按面板的存檔鈕，回傳驗證訊息（空＝存成功）。成功時伺服器回 refreshList 腳本、整頁重新載入，
         /// 所以成敗以回應內容判斷，不能事後再讀面板；沒有送出（前端驗證擋下）時回報面板上的欄位訊息。
+        /// 本文經 <see cref="ResponseCapture"/> 讀取：成功後 800ms 的 reload 會讓瀏覽器丟掉本文
+        /// （2026-12-11 nightly 手動傳票同一寫法撞上）。
         /// </summary>
         protected static async Task<string[]> SubmitPanelAsync(IPage page)
         {
-            var respTask = page.WaitForResponseAsync(r => r.Request.Method == "POST" && r.Url.Contains("/MaterialSlip/Save"),
-                new PageWaitForResponseOptions { Timeout = 10_000 });
-            await page.Locator("#materialSlipForm button[type='submit']").First.ClickAsync();
-            IResponse resp;
-            try { resp = await respTask; }
-            catch (TimeoutException)
+            string body;
+            await using (var save = await ResponseCapture.ArmAsync(page, "**/MaterialSlip/Save"))
             {
-                var local = await page.EvaluateAsync<string[]>(@"() => [...document.querySelectorAll('#sidePanelBody .field-validation-error, #sidePanelBody .input-validation-error')]
-                    .map(e => (e.getAttribute('name') || '') + ' ' + (e.textContent || '').trim())");
-                return ["表單沒有送出（前端驗證）：" + string.Join(" / ", local)];
+                await page.Locator("#materialSlipForm button[type='submit']").First.ClickAsync();
+                try { body = (await save.WaitAsync(TimeSpan.FromSeconds(10))).Body; }
+                catch (TimeoutException)
+                {
+                    var local = await page.EvaluateAsync<string[]>(@"() => [...document.querySelectorAll('#sidePanelBody .field-validation-error, #sidePanelBody .input-validation-error')]
+                        .map(e => (e.getAttribute('name') || '') + ' ' + (e.textContent || '').trim())");
+                    return ["表單沒有送出（前端驗證）：" + string.Join(" / ", local)];
+                }
             }
-            var body = await resp.TextAsync();
             if (body.Contains("refreshList"))
             {
                 await page.WaitForLoadStateAsync(LoadState.NetworkIdle);

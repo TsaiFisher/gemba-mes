@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using SmartFactory.MES.Models;
 
 namespace SmartFactory.MES.Modules.FIN.Models
@@ -19,7 +20,8 @@ namespace SmartFactory.MES.Modules.FIN.Models
         [MaxLength(20)]
         public string? CurrencyCode { get; set; }
 
-        /// <summary>即時餘額（每筆 APPayment/ARReceipt Confirm 後更新，xmin 樂觀鎖）</summary>
+        /// <summary>即時餘額（每筆 APPayment/ARReceipt Confirm 後更新，xmin 樂觀鎖）；付款時以它檢查餘額，不收請求自帶的值</summary>
+        [BindNever]
         [Column(TypeName = "decimal(18,4)")]
         public decimal Balance { get; set; }
 

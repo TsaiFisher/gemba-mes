@@ -1,39 +1,7 @@
 {
   "sourcePath": "Modules/INV/Services/InventoryPostingService.cs",
-  "sourceHash": "5d6d4bfc478f5d5262e9e931b9123f136b8c7f37a66363d85e4294cb91317385",
+  "sourceHash": "b5c5007d0cc74b7e6a876c9167dda121db3719ab07b8fafbc86a3c9f7de160d3",
   "entries": [
-    {
-      "slug": "code-inv-inventorypostingservice-9e5f944f",
-      "lang": "zh",
-      "headingPath": "庫存管理 › ③-b 客供進貨／退回只能落在客供倉",
-      "text": "客供進貨必須進入特定倉庫｜當客戶提供的物料進來時，系統會強制要求這些物料只能存放在專門的客戶供料倉庫，不能放入一般倉庫。這是為了確保計算成本時，不會錯誤地將客戶的物料計入到自有物料的平均成本中，避免影響後續出貨的銷貨成本計算。",
-      "approved": true,
-      "sourceSectionHash": "4f400a96f44930acd10c3dee487f52afb8370e9ad0a91e3e332365e6b86460f5"
-    },
-    {
-      "slug": "code-inv-inventorypostingservice-5fb5b2db",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 併入既有存貨價值",
-      "text": "併入既有存貨價值規則說明｜此操作只會影響存貨的計價方式，不會產生額外的分錄金額。因為這筆錢本來就已經在存貨科目裡了，如果再借一次就會讓存貨的帳面金額看起來像是翻倍了。",
-      "approved": true,
-      "sourceSectionHash": "c1a438e0f402c77c542e77a928ff964f0bb8e5bb831b6a6b37327c9aa3416334"
-    },
-    {
-      "slug": "code-inv-inventorypostingservice-821ea2d7",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 客供料完全不計價：客戶的料沒有取得成本，兩種計價方式都跳過",
-      "text": "客戶自供物料不計價的規則說明｜當庫存系統處理來自客戶提供的物料時，因為這些物料沒有取得成本資訊，所以兩種計價方式都會跳過計算。此外，此類物料在計算平均成本或建立先進先出成本層級時，都不會納入相關資料，且單價預設為零。",
-      "approved": true,
-      "sourceSectionHash": "be6eeb481feeb8d17952b4ffa883d2d28890593eeecf313456eb0846859d4e60"
-    },
-    {
-      "slug": "code-inv-inventorypostingservice-9b679c32",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 扣成本層，數量加回來、成本層被扣光，庫存明細帳與成本帳從此分家，",
-      "text": "入庫無單價時的成本計算規則｜若在入庫時沒有帶上單價資訊，系統將無法執行後續的成本扣除動作，以避免對該筆入庫進行不正確的成本扣減，並維持庫存明細帳與成本帳的分離。",
-      "approved": false,
-      "sourceSectionHash": "cda7432befa1745110e6fdaf07d9572230bb51a472f4e84e64077318492a4a4a"
-    },
     {
       "slug": "code-inv-inventorypostingservice-78d76978",
       "lang": "zh",
@@ -43,12 +11,20 @@
       "sourceSectionHash": "0f3a1bf8240337c8855f21a401b853ba634352bb09bb1a4d237782500a391887"
     },
     {
-      "slug": "code-inv-inventorypostingservice-2ac5a92b",
+      "slug": "code-inv-inventorypostingservice-f1c5795c",
       "lang": "zh",
-      "headingPath": "庫存管理 › 併入既有存貨價值委外收貨的在外原料",
-      "text": "存貨價值計算與會計分錄影響｜此功能只會改變存貨的計價方式，而不會產生新的帳務分錄金額，因為相關款項本來就已經包含在存貨科目內了。",
+      "headingPath": "庫存管理 › 部分呼叫端會傳空字串，",
+      "text": "追溯鍵處理規則｜系統會將傳入的空白值視為無資料（null），這樣可以確保所有依賴此資料進行判斷的地方都能統一處理，避免區分「未填寫」和「傳入空字串」造成的問題。",
+      "approved": false,
+      "sourceSectionHash": "8a54af376dc7f5ab9a6f3d0f7b82c9fa44f46821c438c1849b91122823903242"
+    },
+    {
+      "slug": "code-inv-inventorypostingservice-a0e55e4a",
+      "lang": "zh",
+      "headingPath": "庫存管理 › 沖回必須帶原異動的追溯鍵，否則追溯的淨量會少扣這筆沖回",
+      "text": "作廢沖回沿用原異動的追溯鍵｜單據作廢時，沖回的庫存異動帶原異動的工單與往來對象追溯鍵，追溯的淨量才會正確扣掉；追溯起始以前的舊異動沒有鍵，沖回也沒有。",
       "approved": true,
-      "sourceSectionHash": "55d7100428bc2e64f02f3dcd507dfa8d2d3130fac1b0e8166371cb9cdb4b946f"
+      "sourceSectionHash": "90f75862b5d0b1ada5fa3a455c35b3921dd79811528ad8c61a82c22014afe437"
     },
     {
       "slug": "code-inv-inventorypostingservice-45abc939",
@@ -57,14 +33,6 @@
       "text": "成本沖銷必須先於數量調整｜系統處理成本沖銷時，必須在進行數量更新之前完成。這是因為計算反向均價公式所使用的「舊量」，是尚未扣除本次沖銷量的原始庫存數量。",
       "approved": true,
       "sourceSectionHash": "30622c6ff389c7c9190603b46fc1bc5321161f111eff12a138be265a78c68c69"
-    },
-    {
-      "slug": "code-inv-inventorypostingservice-239cb7a3",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 作廢沖銷的成本腿",
-      "text": "成本沖銷的方向與計算依據｜沖銷時，如果原本是入庫的動作需要被沖銷，則方向為 -1；如果原本是出庫的動作需要被沖銷，則方向為 +1。在計算成本時，必須使用原始移動記錄所凍結的單價，因為若採用「現況重算」的方式，可能會導致與原始分錄不一致的尾差。",
-      "approved": true,
-      "sourceSectionHash": "5d859ea45d38e159bc9b80bde87c69f5114abe862da04928b4111cb9343335f8"
     },
     {
       "slug": "code-inv-inventorypostingservice-8d300ee9",
@@ -147,28 +115,20 @@
       "sourceSectionHash": "31020c3adf44e815f9b94b3712a63ae727a63801f2444da51abd791b84908878"
     },
     {
+      "slug": "code-inv-inventorypostingservice-98de9f00",
+      "lang": "zh",
+      "headingPath": "庫存管理 › 調撥刻意不寫追溯鍵：",
+      "text": "調撥不記追溯鍵｜同廠與跨廠調撥的庫存異動不記工單與往來對象；批號的去向（含換批號、跨廠）由同一張調撥單同一行的撥出與撥入配對推得。",
+      "approved": true,
+      "sourceSectionHash": "26649dae5b453b0af6910b2b9cc5ae0d291cff95aa30c7511b453598598d8520"
+    },
+    {
       "slug": "code-inv-inventorypostingservice-264d1a10",
       "lang": "zh",
       "headingPath": "庫存管理 › 批號原樣帶到目的儲位",
       "text": "批號處理規則說明｜當系統將貨物移動到目的儲位時，會沿用原有的批號；但如果是在指定撥入批號時，則會使用新的批號（例如裝箱或換箱），此時的成本仍會依循原有批號承接。若沒有提供任何批號資訊，則不追蹤批號。",
       "approved": true,
       "sourceSectionHash": "01413bde865267403130bd05c5030217b64e2e1f622e9bb3da96ce25474bc527"
-    },
-    {
-      "slug": "code-inv-inventorypostingservice-b38dead9",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 目的儲位必須補一層同單價的",
-      "text": "目的儲位必須補一層同單價的｜當庫存移動時，如果採用先進先出成本計算方式，系統會確保在目的地儲位的庫存層級與來源儲位保持相同的單價結構。否則，即使總庫存數量看起來正確，後續從新地點出貨時可能會因為無法扣除足夠的特定成本層而產生錯誤訊息。",
-      "approved": true,
-      "sourceSectionHash": "8b00336b83ff9207ca2d759813e25f31a3bcdb28454e45528dca22730604e6d4"
-    },
-    {
-      "slug": "code-inv-inventorypostingservice-ed4b2ec1",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 目的廠必須承接來源廠的單位成本",
-      "text": "成本計算依據與數量更新時機｜目的廠接收的單位成本必須來自來源廠，因為如果沒有將此成本傳遞，之後從該廠出貨時所計算的銷貨成本會是零，導致毛利虛增。此外，在更新庫存數量之前，必須先使用尚未加上本次入庫量的現有庫存量來重新計算移動平均成本，否則會錯誤地將本次入庫量計入舊有的庫存成本中，造成均價計算錯誤。",
-      "approved": true,
-      "sourceSectionHash": "faaa58c9dfa0097b39f92ffb941f6d535a63e2bfed65959030ac073fcba729ac"
     },
     {
       "slug": "code-inv-inventorypostingservice-6e93d2b0",
@@ -187,20 +147,12 @@
       "sourceSectionHash": "454f59a4d4b6caaf2abbba26d65da46be5edafe898323d9e52c7c4cf8953ba2c"
     },
     {
-      "slug": "code-inv-inventorypostingservice-09b86c37",
+      "slug": "code-inv-inventorypostingservice-e282c351",
       "lang": "zh",
-      "headingPath": "庫存管理 › 逐取**淨額**再沖，而不是逐筆反轉",
-      "text": "作廢沖銷以淨額計算｜作廢沖銷會逐一按廠別、品號、儲位、批號、單別與明細行分組取淨額再沖，而不是逐筆反向。作廢沖銷本身也是寫進同一張表的異動，逐筆反向會讓反覆確認與撤回時把先前的沖銷也一併反轉，庫存明細帳上因此長出使用者從沒做過的進出。淨額為零就什麼都不做。",
-      "approved": true,
-      "sourceSectionHash": "88814214a4c5a8a7c83adf837564dafc55f4c00299c0c3896b333f2585ebbe69"
-    },
-    {
-      "slug": "code-inv-inventorypostingservice-60c6d8f7",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 淨額的加權單價：同一張單反覆確認／撤回時，各圈的凍結成本未必相同",
-      "text": "加權單價計算依據不同時段成本｜當同一張單據在多次確認或撤回的過程中，各個成本層的凍結成本可能不一致，因此應以該筆資料的淨值除以淨數量來計算最符合原始分錄的加權單價。",
-      "approved": true,
-      "sourceSectionHash": "8b1308484df29d15fe624de53c8d6a0a486b6fcb13f5b9f2bb95a2ad5b807dde"
+      "headingPath": "庫存管理 › 追溯鍵也進分組：同一行若混有起始前沒有鍵的舊異動與之後帶鍵",
+      "text": "追溯鍵處理規則說明｜同一筆資料記錄中，如果混雜了在沒有追溯鍵時發生的舊紀錄變動和之後帶有追溯鍵的重新過帳，系統會分別沖回並帶回各自的追溯鍵，以確保淨額計算不會誤計到錯誤的工單或往來對象上。",
+      "approved": false,
+      "sourceSectionHash": "443e38af424f5630f1e783cc187a66f72cd3727fea85e6110feddee351ae5f7c"
     },
     {
       "slug": "code-inv-inventorypostingservice-4b54fce3",
@@ -217,14 +169,6 @@
       "text": "庫存回沖需同步更新總帳科目｜當進行庫存的回沖作業時，必須同時將總帳的相關科目也一併回沖，否則系統只會完成一半的沖銷動作。",
       "approved": true,
       "sourceSectionHash": "9a577d2725f415e1385d9b8e675bab18387f8709ae16b7504f4c9a4571d29c5c"
-    },
-    {
-      "slug": "code-inv-inventorypostingservice-60693bc6",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 原本兩支調撥同廠 、跨廠",
-      "text": "調撥撥出的成本取法｜調撥撥出那一腳的成本依該品號的計價方式決定：移動平均取現行均價，先進先出則實際消耗成本層並取被消耗那些層的加權平均。口徑與一般出庫完全相同，差別只在調撥沒有單價可帶，必然走「取現況成本」這條路。",
-      "approved": true,
-      "sourceSectionHash": "5e21f2eceb0425486c2863f8b353500b3aecaa64ce728150e098c41b3617b2c6"
     },
     {
       "slug": "code-inv-inventorypostingservice-2179b999",

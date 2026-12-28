@@ -71,11 +71,8 @@ namespace SmartFactory.MES.UITests
         // 共用操作
         // ════════════════════════════════════════════════════════════════════
 
-        protected async Task GotoAsync(IPage page, string path)
-        {
-            await page.GotoAsync($"{_fixture.BaseUrl}{path}");
-            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        }
+        /// <summary>導到指定頁並等網路閒置；撞上前一個動作觸發的頁面 reload 時自動重導（見 <see cref="PageNav"/>）。</summary>
+        protected Task GotoAsync(IPage page, string path) => PageNav.GotoAsync(page, $"{_fixture.BaseUrl}{path}");
 
         /// <summary>
         /// 點某一列的面板按鈕（以 data-url 片段辨識），並等面板內容出現。

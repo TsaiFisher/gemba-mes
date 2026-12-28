@@ -35,15 +35,15 @@
         el.innerHTML = items.map((it, idx) => `
             <div class="card pending-item mb-2 px-3 py-2" data-action="selectItem" data-idx="${allItems.indexOf(it)}">
                 <div class="d-flex justify-content-between small">
-                    <span class="fw-semibold">${it.goodsReceiptId}</span>
-                    <span>${it.sourceKind === 'OutsourceReceipt' ? `<span class="badge bg-info text-dark me-1">${t('iqc.src_outsource')}</span>` : ''}<span class="badge u-background-6f42c1">${it.typeCode}</span></span>
+                    <span class="fw-semibold">${escHtml(it.goodsReceiptId)}</span>
+                    <span>${it.sourceKind === 'OutsourceReceipt' ? `<span class="badge bg-info text-dark me-1">${t('iqc.src_outsource')}</span>` : ''}<span class="badge u-background-6f42c1">${escHtml(it.typeCode)}</span></span>
                 </div>
                 <div class="small text-muted mb-1">
-                    ${it.productCode} &nbsp;|&nbsp; ${t('iqc.arrival_pre')}：<strong>${it.qty}</strong> ${it.uomCode}
+                    ${escHtml(it.productCode)} &nbsp;|&nbsp; ${t('iqc.arrival_pre')}：<strong>${escHtml(it.qty)}</strong> ${escHtml(it.uomCode)}
                 </div>
                 <div class="d-flex gap-2 flex-wrap mt-1">
-                    <span class="badge bg-light text-dark border small">MIL-STD-1916 ${it.vlLabel ?? 'VL-IV'}</span>
-                    <span class="badge u-background-e8deff u-color-5a2d82">n = ${it.recommendedSampleSize ?? '—'}</span>
+                    <span class="badge bg-light text-dark border small">MIL-STD-1916 ${escHtml(it.vlLabel ?? 'VL-IV')}</span>
+                    <span class="badge u-background-e8deff u-color-5a2d82">n = ${escHtml(it.recommendedSampleSize ?? '—')}</span>
                     <span class="badge u-background-d1fae5 u-color-065f46 u-border-1px-solid-6ee7b7">Ac = 0</span>
                     <span class="badge u-background-fee2e2 u-color-7f1d1d u-border-1px-solid-fca5a5">Re = 1</span>
                 </div>

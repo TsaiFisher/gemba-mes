@@ -285,7 +285,7 @@
         let html = '<option value="">—</option>';
         for (const inst of _instrumentOpts) {
             const sel = inst.code === selectedCode ? ' selected' : '';
-            html += `<option value="${inst.code}"${sel}>${inst.code}</option>`;
+            html += `<option value="${escHtml(inst.code)}"${sel}>${escHtml(inst.code)}</option>`;
         }
         return html;
     }

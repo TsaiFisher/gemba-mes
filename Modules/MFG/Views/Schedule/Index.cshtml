@@ -471,7 +471,7 @@
                 // 「重新載入」、45 秒輪詢、側板動作後約一半機率在 console 報錯（DispatchExceptionUiTests 量到）。
                 // 沿用同一個實例就不會再建刷子。zColorScale 重設一次：著色方式可能剛換，色表已由 buildColorMap 重建。
                 if (chart) {
-                    chart.data(data).zoomX(zoom).zColorScale(ganttColorScale);
+                    chart.data(ganttNames(data)).zoomX(zoom).zColorScale(ganttColorScale);
                     const now = new Date();
                     document.getElementById('lastRefresh').textContent =
                         '@Localizer["LastRefresh"]: ' + now.toLocaleTimeString();
@@ -480,7 +480,7 @@
 
                 container.innerHTML = '';
                 chart = TimelinesChart()(container)
-                    .data(data)
+                    .data(ganttNames(data))
                     .zoomX(zoom)
                     .timeFormat('%Y-%m-%d %H:%M')
                     // 極短的派工 bar（分鐘級工序）原本會被壓成次像素寬而看不見、也點不到。
@@ -504,12 +504,12 @@
                         // （否則顯示成「WO-x / WO-x」）。
                         const title    = lv.batch ?? d.val;
                         const woSuffix = (lv.wo && lv.wo !== title) ? ` / ${lv.wo}` : '';
-                        let tip = `<b>${title}${woSuffix}</b><br>${s} → ${e}`;
+                        let tip = `<b>${escHtml(title)}${escHtml(woSuffix)}</b><br>${s} → ${e}`;
                         // 狀態一律用文字寫出來：批號著色時色塊不再表狀態，這行就是唯一的來源。
                         if (GANTT_CAT_LABELS[lv.cat]) tip += `<br>${GANTT_CAT_LABELS[lv.cat]}`;
-                        if (lv.wh)      tip += `<br>@Localizer["WorkHours"]: ${lv.wh} min`;
+                        if (lv.wh)      tip += `<br>@Localizer["WorkHours"]: ${escHtml(lv.wh)} min`;
                         if (lv.done != null && lv.qty)
-                            tip += `<br>@Localizer["Progress"]: ${lv.done}/${lv.qty}`;
+                            tip += `<br>@Localizer["Progress"]: ${escHtml(lv.done)}/${escHtml(lv.qty)}`;
                         if (lv.late)    tip += `<br><span class="u-color-dc3545">⚠ @Localizer["LegendLate"]</span>`;
                         if (lv.matRisk) tip += `<br><span class="u-color-fd7e14">⚠ @Localizer["LegendMaterialRisk"]</span>`;
                         if (lv.ww)      tip += `<br><span class="text-info">@Localizer["TipClickToAdjust"]</span>`;
@@ -635,13 +635,13 @@
                     const overIcon = r.overloaded ? ' <i class="bi bi-exclamation-triangle-fill text-danger" title="@Localizer["Overloaded"]"></i>' : '';
 
                     html += `<tr class="${overClass}">
-                        <td>${r.machine}</td>
-                        <td>${r.workCenter || ''}</td>
-                        <td class="text-end">${r.scheduledMin}</td>
-                        <td class="text-end">${r.availableMin}</td>
+                        <td>${escHtml(r.machine)}</td>
+                        <td>${escHtml(r.workCenter || '')}</td>
+                        <td class="text-end">${escHtml(r.scheduledMin)}</td>
+                        <td class="text-end">${escHtml(r.availableMin)}</td>
                         <td class="text-end fw-semibold">${pctTxt}${overIcon}</td>
-                        <td class="text-end">${r.unscheduledCount || 0}</td>
-                        <td class="text-end">${r.lateCount || 0}</td>
+                        <td class="text-end">${escHtml(r.unscheduledCount || 0)}</td>
+                        <td class="text-end">${escHtml(r.lateCount || 0)}</td>
                     </tr>`;
                 });
 
@@ -661,10 +661,6 @@
         tomorrow.setDate(tomorrow.getDate() + 1);
         document.getElementById('inputPrepDate').value = tomorrow.toISOString().slice(0, 10);
     }());
-
-    function escHtml(s) {
-        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
 
     function buildPrepUrl() {
         const d = document.getElementById('inputPrepDate').value;
@@ -721,17 +717,17 @@
                 data.rows.forEach(r => {
                     const who = r.runBy ? ` · ${escHtml(r.runBy)}` : '';
                     const tomorrowCls = r.tomorrow > 0 ? ' class="text-end text-danger fw-semibold"' : ' class="text-end"';
-                    html += `<tr data-run-id="${r.id}">
-                        <td>${fmtLocal(r.startedAt)}</td>
+                    html += `<tr data-run-id="${escHtml(r.id)}">
+                        <td>${escHtml(fmtLocal(r.startedAt))}</td>
                         <td>${escHtml(HISTORY_TRIGGER[r.trigger] || r.trigger)}${who}</td>
                         <td>${escHtml(HISTORY_RULE[r.rule] || r.rule)}</td>
-                        <td class="text-end">${r.scheduled}</td>
-                        <td class="text-end">${r.newly}</td>
-                        <td class="text-end">${r.moved}</td>
-                        <td class="text-end">${r.machine}</td>
-                        <td class="text-end">${r.unscheduled}</td>
-                        <td${tomorrowCls}>${r.tomorrow}</td>
-                        <td class="text-end">${r.freezeHours != null ? r.fenced : '—'}</td>
+                        <td class="text-end">${escHtml(r.scheduled)}</td>
+                        <td class="text-end">${escHtml(r.newly)}</td>
+                        <td class="text-end">${escHtml(r.moved)}</td>
+                        <td class="text-end">${escHtml(r.machine)}</td>
+                        <td class="text-end">${escHtml(r.unscheduled)}</td>
+                        <td${tomorrowCls}>${escHtml(r.tomorrow)}</td>
+                        <td class="text-end">${escHtml(r.freezeHours != null ? r.fenced : '—')}</td>
                     </tr>`;
                 });
                 html += '</tbody></table>';
@@ -769,12 +765,12 @@
                         <th>@Localizer["ColAfter"]</th>
                     </tr></thead><tbody>`;
                 data.rows.forEach(c => {
-                    const before = c.oldStart ? `${escHtml(c.oldMachine || '—')} · ${fmtLocal(c.oldStart)}` : '—';
-                    const after  = c.newStart ? `${escHtml(c.newMachine || '—')} · ${fmtLocal(c.newStart)}` : '—';
+                    const before = c.oldStart ? `${escHtml(c.oldMachine || '—')} · ${escHtml(fmtLocal(c.oldStart))}` : '—';
+                    const after  = c.newStart ? `${escHtml(c.newMachine || '—')} · ${escHtml(fmtLocal(c.newStart))}` : '—';
                     html += `<tr>
                         <td>${CHANGE_KIND[c.kind] || escHtml(c.kind)}</td>
                         <td>${escHtml(c.workOrderId)}</td>
-                        <td>${c.operationSeq}</td>
+                        <td>${escHtml(c.operationSeq)}</td>
                         <td>${before}</td>
                         <td>${after}</td>
                     </tr>`;
@@ -840,10 +836,10 @@
                         <td>${escHtml(r.machineCode)}</td>
                         <td>${escHtml(r.workOrderId)}</td>
                         <td>${escHtml(r.operationName || String(r.operationSeq))}</td>
-                        <td class="text-end">${r.qty}</td>
+                        <td class="text-end">${escHtml(r.qty)}</td>
                         <td>${r.scheduledStart ? new Date(r.scheduledStart).toLocaleString() : '—'}</td>
                         <td>${r.scheduledEnd   ? new Date(r.scheduledEnd).toLocaleString()   : '—'}</td>
-                        <td class="text-end">${r.setupMin ?? 0}</td>
+                        <td class="text-end">${escHtml(r.setupMin ?? 0)}</td>
                         <td>${toolingTxt}</td>
                         <td>${stagingHtml}</td>
                     </tr>`;
@@ -946,7 +942,7 @@
     window.addSplitRow = function () {
         const container = document.getElementById('splitRows');
         const opts = [...document.querySelectorAll('.split-machine-opt')]
-            .map(e => `<option value="${e.dataset.code}">${e.dataset.code}</option>`).join('');
+            .map(e => `<option value="${escHtml(e.dataset.code)}">${escHtml(e.dataset.code)}</option>`).join('');
         const div = document.createElement('div');
         div.className = 'row g-1 mb-1 split-row';
         div.innerHTML = `

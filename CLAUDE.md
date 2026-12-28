@@ -276,6 +276,7 @@ Core 已實作兩個擴充點，讓顧問不需修改任何 Core 檔案：
 - 顧問在 `Modules/{Name}/{Name}Module.cs` 實作 `IAppModule`
 - Core 的 `Program.cs` 自動掃描並呼叫 `RegisterServices` / `Configure`
 - 新增服務、Filter、RazorViewEngineOptions 一律寫在 `{Name}Module.cs`，**不得修改 Program.cs**
+- 端點預設要登入（`Services/LoginByDefault.cs`）。刻意公開的要標 `AllowAnonymous`，並在 `PublicEndpointTests.ProjectZ.cs` 登記理由
 
 ### `partial class ApplicationDbContext`
 - Core 的 `ApplicationDbContext` 是 `partial class`，結尾呼叫 `OnModelCreatingPartial(builder)`
@@ -318,7 +319,12 @@ Core 已實作兩個擴充點，讓顧問不需修改任何 Core 檔案：
 
 - 實作 `IPlantEntity`，包含 `public string? PlantId { get; set; }`
 - DbContext 的 `ApplyGlobalValues()` 自動填入 `PlantId`（`??=`），Controller 不需手動指定
+- 表單請求自帶的 `PlantId`、`CreatedByRoleId`、`OrganizationUnitPath`、簽核欄位與關聯（單筆與明細）一律不採用
+  （`Services/ServerManagedFieldBinding.cs`）。表單要以 `Lines[0].X` 送明細時，在實體的明細屬性標
+  `[BindingBehavior(BindingBehavior.Optional)]`。**`[FromBody]` 不受這個保護**：API 用專屬的請求型別，不可直接收實體
 - Global Query Filter 自動套用 `PlantId == currentPlantId`
+- **明細表沒有 `PlantId`，過濾對它不生效**：單號或代碼來自請求時，要經單頭取（`_context.Orders.Where(…).SelectMany(o => o.Lines)`）
+  或先核對單頭屬於本廠，不可直接查明細（規則 R51）
 - Unique Index 必須包含 `PlantId`（如 `(PlantId, WarehouseCode)`）
 
 ### 新增 Entity 的判斷清單
@@ -493,12 +499,13 @@ cp $CORE/Views/Approval/AllRequests.cshtml                  $PROJ/Views/Approval
 建議以 `./update-core.sh` 執行整個同步流程（fetch → 備份分支 → merge → build → test → snapshot 校驗 → 漂移守門 → 更新 `.core-version` 紀錄）；手動 `git merge upstream/main` 時注意：
 
 - **新 migration 檔案**：Core 新增的 `.cs` 直接合入，不與 ProjectZ migration 衝突（時間戳唯一）
-- **Snapshot 衝突**：`.gitattributes` 設定 `merge=ours` 自動保留 ProjectZ 版本；**runtime 安全**（EF 依 `__EFMigrationsHistory` 套用，不依 snapshot），但 **design-time 有地雷**——若 Core 該次帶入新 entity/欄位，保留下來的舊 snapshot 不含該變更，下一次 `dotnet ef migrations add` 會把 Core 已套用過的 DDL 重新生成（重複/衝突 DDL 或虛假欄位增刪）
+- **Snapshot 衝突**：2026-12-08 起**不再設 `merge=ours`**（它登錄在 drift baseline，兩者疊加＝雙重靜音），Core 改了它會以衝突出現；解衝突時保留 ProjectZ 版本仍是預設答案。**runtime 安全**（EF 依 `__EFMigrationsHistory` 套用，不依 snapshot），但 **design-time 有地雷**——若 Core 該次帶入新 entity/欄位，保留下來的舊 snapshot 不含該變更，下一次 `dotnet ef migrations add` 會把 Core 已套用過的 DDL 重新生成（重複/衝突 DDL 或虛假欄位增刪）
 - **因此 merge 後必跑**：`scripts/check-snapshot-drift.sh`（CI 亦會擋）。失敗時依腳本檔頭程序處理：`dotnet ef migrations add CoreSnapshotSync` → 清空 Up()/Down()（DDL 已由 Core migration 套用過）→ 保留 snapshot 更新一併 commit
 - **Migration 執行**：`Program.cs` 已設定 `db.Database.Migrate()`，啟動自動套用
 - **Layout／Program.cs／CLAUDE.md**：依部署專案實際歸屬逐段合併；ProjectZ 已有客製版本，不可整檔覆蓋。
+- **merge=ours 的界線**：登錄在 `scripts/core-drift-baseline.txt` 的路徑**不可**設 `merge=ours`（理由見 `.gitattributes` 檔頭）；2026-12-08 收口 merge 已移除 21 支。
 - **Core 漂移控管**：`scripts/check-core-drift.sh` 以**三方比對**（merge-base／HEAD／`upstream/main`）分三類回報：
-  - **就地漂移**（改了 Core 既有檔）與 **分頭新增**（fork 之後兩邊各自長出同名檔）→ 由 `scripts/core-drift-baseline.txt` 凍結（現 69 筆，目標逐步歸零），新增即 `exit 1`；新需求一律走擴充點或上送 Core
+  - **就地漂移**（改了 Core 既有檔）與 **分頭新增**（fork 之後兩邊各自長出同名檔）→ 由 `scripts/core-drift-baseline.txt` 凍結（現 70 筆，目標逐步歸零），新增即 `exit 1`；新需求一律走擴充點或上送 Core
   - **落後 Core**（Core 有而本專案沒跟）→ **不擋**，但會逐條列出；決定刻意不跟的請寫進 `scripts/core-behind-acknowledged.txt` **並附理由**
   > ⚠️ 它比對的是 **HEAD 不是工作樹**：改好但還沒 commit 的修正，這裡仍會顯示為漂移。
   > ⚠️ 它**答不了**「我們落後 Core 幾個 commit」——squash 上送之下祖先數沒有意義，詳見腳本檔頭。
@@ -509,7 +516,7 @@ cp $CORE/Views/Approval/AllRequests.cshtml                  $PROJ/Views/Approval
 
 ### 項目級準則
 - `DEVELOPMENT.md` — 本地開發環境設定、DB migration、速率限制
-- `CONSULTANT-ARCHITECTURE.md` — 模組架構、顧問開發範圍
+- `CONSULTANT-ARCHITECTURE.md` — 模組架構、顧問開發範圍（Core 的內部文件：不在任何 repo 版控、本 repo 沒有；以本檔〈零衝突模組架構〉與 `.claude/LOCAL_RULES.md` 為準）
 - `.claude/LOCAL_RULES.md` — ProjectZ 專屬規則
 - `.claude/README.md` — `.claude/` 目錄結構說明
 

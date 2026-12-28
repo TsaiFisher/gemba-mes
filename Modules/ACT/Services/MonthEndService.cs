@@ -72,14 +72,17 @@ namespace SmartFactory.MES.Modules.ACT.Services
             return checklist;
         }
 
-        public async Task CompleteStepAsync(
+        // 步驟 8／10 會經 _periods 先 SaveChanges（帶出已改的步驟狀態），步驟 10 的清單完成旗標
+        // 則在最後一次存檔才寫入；包成一筆交易，避免期間已 Closed 而清單仍未完成的中間態。
+        public Task CompleteStepAsync(
             string checklistId, int stepNo, string userId, string? notes = null,
             CancellationToken ct = default)
-        {
-            var item = await _db.ChecklistItems
-                .FirstOrDefaultAsync(i => i.ChecklistId == checklistId && i.StepNo == stepNo, ct)
-                ?? throw new InvalidOperationException(PzText.Get("Act_StepNotFoundFmt", stepNo));
+            => AmbientTransaction.RunAsync(_db, () => CompleteStepCoreAsync(checklistId, stepNo, userId, notes, ct), ct);
 
+        private async Task CompleteStepCoreAsync(
+            string checklistId, int stepNo, string userId, string? notes, CancellationToken ct)
+        {
+            var item = await OwnStepAsync(checklistId, stepNo, ct);
             await AssertPreviousStepsDoneAsync(checklistId, stepNo, ct);
 
             // 步驟 9（產生期末調整分錄）→ 外幣重評／NRV／ECL 入總帳。原本這一步只是打勾：
@@ -150,8 +153,15 @@ namespace SmartFactory.MES.Modules.ACT.Services
             await CancelClosingByPeriodAsync(checklist.PeriodId, checklist.PlantId!, userId, ct);
         }
 
-        public async Task CancelClosingByPeriodAsync(
+        // 期間狀態與步驟 8 必須同一筆交易：_periods.CancelClosingAsync 自己會 SaveChanges，
+        // 不包交易就是兩次提交——中間被讀到（或第二次存檔失敗）就是「期間已 Open、步驟 8 仍已封鎖」。
+        // 2026-12-04 nightly 的 MonthEndBatchUiTests 正是在兩次提交之間讀到步驟 8＝Completed。
+        public Task CancelClosingByPeriodAsync(
             string periodId, string plantId, string userId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => CancelClosingByPeriodCoreAsync(periodId, plantId, userId, ct), ct);
+
+        private async Task CancelClosingByPeriodCoreAsync(
+            string periodId, string plantId, string userId, CancellationToken ct)
         {
             await _periods.CancelClosingAsync(periodId, plantId, userId, ct);
 
@@ -182,10 +192,7 @@ namespace SmartFactory.MES.Modules.ACT.Services
             string checklistId, int stepNo, string userId, string reason,
             CancellationToken ct = default)
         {
-            var item = await _db.ChecklistItems
-                .FirstOrDefaultAsync(i => i.ChecklistId == checklistId && i.StepNo == stepNo, ct)
-                ?? throw new InvalidOperationException(PzText.Get("Act_StepNotFoundFmt", stepNo));
-
+            var item = await OwnStepAsync(checklistId, stepNo, ct);
             await AssertPreviousStepsDoneAsync(checklistId, stepNo, ct);
 
             item.Status      = ChecklistItemStatus.Skipped;
@@ -194,6 +201,15 @@ namespace SmartFactory.MES.Modules.ACT.Services
             item.CompletedBy = userId;
             await _db.SaveChangesAsync(ct);
         }
+
+        /// <summary>
+        /// 取本廠月結清單的步驟。步驟沒有廠別欄位，清單編號又是請求帶來的，要經清單（有廠別過濾）取——
+        /// 原本直接取步驟，只授權 A 廠的人就能把 B 廠的「產生期末調整分錄」略過，B 廠照樣關得了帳（2026-12-28）。
+        /// </summary>
+        private async Task<ChecklistItem> OwnStepAsync(string checklistId, int stepNo, CancellationToken ct)
+            => await _db.MonthEndChecklists.Where(c => c.ChecklistId == checklistId)
+                   .SelectMany(c => c.Items).FirstOrDefaultAsync(i => i.StepNo == stepNo, ct)
+               ?? throw new InvalidOperationException(PzText.Get("Act_StepNotFoundFmt", stepNo));
 
         /// <summary>
         /// 月結步驟必須依序執行：第 N 步之前的每一步都要是 Completed 或 Skipped。

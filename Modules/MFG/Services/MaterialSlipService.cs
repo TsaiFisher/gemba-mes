@@ -470,6 +470,10 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 TypeCode     = typeCode,
                 TypeCategory = typeCategory,
                 CreatedBy    = _user.UserId,
+                // 追溯鍵（lot-traceability-a1 §D3）：料發給哪張工單；委外類發給哪家加工廠。
+                WorkOrderId  = await TraceKeyLookup.WorkOrderOfSourceAsync(_db, slip.SourceDocType, slip.SourceDocId, ct),
+                // 只有委外類（OO／OR）才是交給外部：廠內單據即使表頭留著廠商代號也不算往來對象。
+                PartnerCode  = typeCategory == "Outsource" ? slip.TargetSupplierCode : null,
                 Lines        = postLines,
                 // 工單的發退料只是料進出在製品，由完工入庫結算；重工工單的 RI／RR 原本在這裡就直接轉損失，
                 // 完工良品的材料成本因此是 0（§16.4b）。

@@ -48,7 +48,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 首件：待首件清單 → 量測頁 → 合格放行（ReadyToStart）／不合格暫停（OnHold, FpiFailed） ──
 
-        [Theory]
+        [UiTheory]
         [InlineData(0, "Pass", 3, null)]   // DispatchStatus.ReadyToStart
         [InlineData(1, "Fail", 6, 2)]      // DispatchStatus.OnHold, DispatchHoldReason.FpiFailed
         public async Task Fpi_FromList_SubmitDrivesDispatchStatus(int failQty, string orderStatus, int dispatchStatus, int? holdReason)
@@ -84,7 +84,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 巡檢：生產中清單 → 量測頁 → 不合格即暫停派工（OnHold, IpqcFailed）；合格不動派工 ──
 
-        [Theory]
+        [UiTheory]
         [InlineData(0, "Pass", 4, null)]   // 合格：維持 InProgress
         [InlineData(1, "Fail", 6, 3)]      // 不合格：OnHold, IpqcFailed
         public async Task Ipqc_FromList_SubmitRecordsResult_FailHoldsDispatch(int failQty, string orderStatus, int dispatchStatus, int? holdReason)
@@ -120,7 +120,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 揀料下架：待下架清單 → 選儲位 → 確認下架；庫存扣減、單據下架量與過帳狀態更新 ──
 
-        [Fact]
+        [UiFact]
         public async Task Pick_ScrapDoc_FromList_DeductsStockAndPostsDoc()
         {
             const string doc = "E2E-SCRP1", product = "E2E-RM02", loc = "E2E-LRAW";

@@ -1,6 +1,6 @@
 {
   "sourcePath": "Models/ProjectZSystemParam.cs",
-  "sourceHash": "e73051b7d32739008ae4e4bd77fc40c229e3ceeb23476f3081acbc9e30d4b6c1",
+  "sourceHash": "532b10f1a4a0097239800e5509d8312b94ff1ffc44c36a354d64b091a591d906",
   "entries": [
     {
       "slug": "code-core-projectzsystemparam-6aee3992",
@@ -67,12 +67,20 @@
       "sourceSectionHash": "0eba0c69e71316f50542d6719b4a7a0abb6f1375c724c417f0907b273b171d97"
     },
     {
-      "slug": "code-core-projectzsystemparam-249685b8",
+      "slug": "code-core-projectzsystemparam-492ca9bd",
       "lang": "zh",
-      "headingPath": "系統共用 › 是否自動結案退場",
-      "text": "自動結案規則說明｜如果物料需求規劃重跑後，原有的請購單明細若已沒有需求且尚未轉為採購，系統會根據設定值決定是否自動將其標記為已結案。如果設定為是，則會自動結案；否則，僅會在差異項目中提示需要人工處理。",
+      "headingPath": "系統共用 › 系統參數畫面只維護明列的鍵，這個鍵不會出現在可編輯欄位裡",
+      "text": "批號追溯起始時間｜系統參數 trace_start_utc 記錄開始帶批號追溯鍵的時間點（UTC），由系統升級時寫入，系統參數畫面不能修改。在這之前的庫存異動沒有工單與往來對象的追溯鍵、也不回填，追溯結果會標示這個時間點。",
       "approved": true,
-      "sourceSectionHash": "6ce4c2424a1961f8a5811ae01cae4cd8f930c4eaec6eed3a0934d0ecd9bdcca3"
+      "sourceSectionHash": "b750d5f567fd84bf8661b1c99d257454e412ba80cf06efbcb1b55bb13ba7cc56"
+    },
+    {
+      "slug": "code-core-projectzsystemparam-2fcbad2f",
+      "lang": "zh",
+      "headingPath": "系統共用 › 鍵已存在時不動——起始時間一旦定了就不能往後移，",
+      "text": "資料記錄無法回溯修改開始時間｜系統在寫入資料時，如果該紀錄的關鍵識別碼已經存在，則不會更改原有的起始時間。這樣做是為了避免誤判已追溯鍵變動為「早於原始起始時間」的情況。",
+      "approved": false,
+      "sourceSectionHash": "cd780e0f28c2bef94968a39563ab754b9621acf7cbdda6302f0f7da8d1253b12"
     }
   ]
 }

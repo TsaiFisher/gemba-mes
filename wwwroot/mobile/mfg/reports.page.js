@@ -49,16 +49,16 @@
         const remaining = Math.max(0, (d.quantity ?? 0) - (d.qtyDone ?? 0));
         document.getElementById('progressInfo').innerHTML = `
             <div class="d-flex justify-content-between mb-1">
-                <span class="small fw-semibold">${d.workOrderId} — ${t('report.op_pre')} ${d.operationSeq ?? '—'}</span>
+                <span class="small fw-semibold">${escHtml(d.workOrderId)} — ${t('report.op_pre')} ${escHtml(d.operationSeq ?? '—')}</span>
                 <span class="small text-muted">${tf('report.pct_done', pct)}</span>
             </div>
             <div class="progress mb-1 u-height-8px">
                 <div class="progress-bar bg-success" data-pct-width="${pct}"></div>
             </div>
             <div class="d-flex justify-content-between small text-muted">
-                <span>${t('report.done_pre')}：${d.qtyDone ?? 0} pcs</span>
+                <span>${t('report.done_pre')}：${escHtml(d.qtyDone ?? 0)} pcs</span>
                 <span>${t('report.remain_pre')}：${remaining} pcs</span>
-                <span>${t('report.total_pre')}：${d.quantity ?? 0} pcs</span>
+                <span>${t('report.total_pre')}：${escHtml(d.quantity ?? 0)} pcs</span>
             </div>`;
     }
 
@@ -73,7 +73,7 @@
         if (!items.length) return;   // 未維護代碼 → 維持隱藏，不擋報工
         const zh = (document.documentElement.lang || 'zh-TW').startsWith('zh');
         sel.innerHTML = `<option value="">${t('report.reason_none')}</option>` + items.map(i =>
-            `<option value="${i.code}">${i.code} — ${zh ? (i.nameZh || i.nameEn || '') : (i.nameEn || i.nameZh || '')}</option>`).join('');
+            `<option value="${escHtml(i.code)}">${escHtml(i.code)} — ${escHtml(zh ? (i.nameZh || i.nameEn || '') : (i.nameEn || i.nameZh || ''))}</option>`).join('');
         sel.dataset.hasOptions = '1';
         syncNgReasonVisibility();
     }
@@ -173,19 +173,23 @@
             renderProgress();
         }
 
+        // 箱子沒裝成（停用、裝著別張工單的在製品…）時報工照收，原因另外顯示；要跳回清單時多留時間給人看
+        const boxWarning = result.data?.boxWarning;
+        if (boxWarning) showToast(tf('report.box_not_loaded', boxWarning), 'warning');
+
         if (complete === true) {
             // 本次上工已結束，session 失效，退回派工清單
             sessionStorage.removeItem(`session_${dispatchId}`);
             sessionStorage.removeItem(`sessionStart_${dispatchId}`);
             showToast(t('report.complete_ok'), 'success');
-            setTimeout(() => location.href = '/mobile/mfg/list.html', 1500);
+            setTimeout(() => location.href = '/mobile/mfg/list.html', boxWarning ? 4000 : 1500);
             return;
         }
 
         const isComplete = (dispatchData && dispatchData.qtyDone >= dispatchData.quantity);
         if (isComplete) {
             showToast(t('report.ok_closed'), 'success');
-            setTimeout(() => location.href = '/mobile/mfg/list.html', 2000);
+            setTimeout(() => location.href = '/mobile/mfg/list.html', boxWarning ? 4000 : 2000);
         } else {
             showToast(t('report.ok'), 'success');
         }
@@ -217,26 +221,26 @@
 
     function applyContainer(code) {
         document.getElementById('containerId').value = code;
-        document.getElementById('containerDisplay').textContent = tf('report.container_pre', code);
-        if (!containerManualVisible) {
-            document.getElementById('containerScanArea').innerHTML = `
-                <i class="bi bi-check-circle-fill fs-4 text-success"></i>
-                <div><div class="fw-semibold small text-success">${code}</div>
-                <div class="text-muted u-font-size-p75rem">${t('report.container_change')}</div></div>`;
-        }
+        showContainer(code);
     }
 
     function clearContainer() {
         document.getElementById('containerId').value = '';
-        document.getElementById('containerDisplay').textContent = t('report.container_scan');
         document.getElementById('containerScanArea').classList.remove('d-none');
         document.getElementById('containerManualArea').classList.add('d-none');
         containerManualVisible = false;
+        showContainer(null);
+    }
+
+    // 掃描區的內容；code 為 null＝還沒掃。
+    // 原本掃過之後這一區少了一個元素，報工成功後的清空就擲出例外：沒有成功訊息，畫面還留著容器號，
+    // 下一筆實際送出的卻是空的；「完工並報工」也不會跳回清單（2026-12-28 手機測試抓到）。
+    // 點擊切換由 data-action 處理，不可再另外綁 onclick——一次切兩下，等於沒反應。
+    function showContainer(code) {
         document.getElementById('containerScanArea').innerHTML = `
-            <i class="bi bi-upc-scan fs-4 text-muted"></i>
-            <div><div class="fw-semibold small" id="containerDisplay">${t('report.container_scan')}</div>
-            <div class="text-muted u-font-size-p75rem">${t('report.container_manual')}</div></div>`;
-        document.getElementById('containerScanArea').onclick = toggleContainerInput;
+            <i class="bi ${code ? 'bi-check-circle-fill text-success' : 'bi-upc-scan text-muted'} fs-4"></i>
+            <div><div class="fw-semibold small">${escHtml(code ? tf('report.container_pre', code) : t('report.container_scan'))}</div>
+            <div class="text-muted u-font-size-p75rem">${t(code ? 'report.container_change' : 'report.container_manual')}</div></div>`;
     }
 
     document.getElementById('scannerModal').addEventListener('hidden.bs.modal', () => {
@@ -263,7 +267,7 @@
             return `<div class="history-item ps-2 mb-2 small ${isPending ? 'opacity-75' : ''}">
                 <span class="fw-semibold text-success">OK: ${h.qtyOk}</span>
                 <span class="ms-2 text-danger">NG: ${h.qtyNg}</span>
-                ${h.container ? `<span class="ms-2 text-muted">${h.container}</span>` : ''}
+                ${h.container ? `<span class="ms-2 text-muted">${escHtml(h.container)}</span>` : ''}
                 <span class="ms-2 text-muted">${timeText}</span>
                 ${isPending ? `<span class="badge bg-warning text-dark ms-1 u-font-size-p65rem">${t('report.pending_badge')}</span>` : ''}
             </div>`;

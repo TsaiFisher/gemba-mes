@@ -23,7 +23,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         public LotTrackingFlowTests(UiTestFixture fixture) : base(fixture) { }
 
-        [Fact]
+        [UiFact]
         public async Task 批號料上架不填批號被擋_分批上架_指定批號下架只扣該批_查詢可依批號篩選()
         {
             await ResetFixtureAsync();

@@ -1,6 +1,6 @@
 {
   "sourcePath": ".claude/specifications/business_data_flow_reconciliation.md",
-  "sourceHash": "1d47c63874b615e368a2e256dcf19e3d40ca36e430e5792c61029b3f72dab0db",
+  "sourceHash": "fdacfa1ee9f9adeb5012d0fcdc1fd28c3f78cd2bd43089aa641e0d1c36651c57",
   "entries": [
     {
       "slug": "business-data-flow-reconciliation-759a2bc2",
@@ -131,12 +131,12 @@
       "sourceSectionHash": "344db9713f2350123f3c021c62b8ca33a9e081cc50d6f9453910efabdd3c5a43"
     },
     {
-      "slug": "business-data-flow-reconciliation-b1bc7d2f",
+      "slug": "business-data-flow-reconciliation-6765bd28",
       "lang": "zh",
-      "headingPath": "SmartFactory MES 業務資料流與資料一致性檢核規格書 › 3. 資料稽核診斷程式邏輯（DataAuditService） › 3.11 逐工單成本回溯核對（`AuditWoCostJournalDriftAsync` → `WO_COST_JOURNAL_DRIFT`）【P-2 選項 A，2026-07-06】",
-      "text": "工單成本回溯的計算依據與範圍｜所有工單的成本資料都會進行核對，無論是初步或最終的記錄。材料成本會比對庫存異動子帳的淨成本，並納入生產物料的移動紀錄來進行抵減。人工和製費成本則會比對已分配到特定科目的淨額，這些來源包括工單完成時的吸收分錄以及期末重估調整的分錄。此外，所有相關的調整分錄都會以逐工單的方式記錄，並將工單號作為追蹤的參考依據。",
+      "headingPath": "SmartFactory MES 業務資料流與資料一致性檢核規格書 › 3. 資料稽核診斷程式邏輯（DataAuditService） › 3.16 批號追溯鍵漏填（`AuditTraceKeyMissingAsync` → `TRACE_KEY_MISSING`）【提示，不擋關帳；2026-12-21】",
+      "text": "批號追溯鍵漏填的檢核範圍｜資料稽核「批號追溯鍵漏填」只看追溯起始時間以後的生產、重工、委外、採購、銷售類庫存異動：採購、銷售、委外要有往來對象代碼；生產、重工、委外預設要有工單號，來源本來就沒有工單的發退料單與 INV 重工發退料單除外。有工單線索卻沒寫進鍵的照樣列出，讓人知道追溯在那裡接不上。這一項只是提示，不擋關帳。",
       "approved": true,
-      "sourceSectionHash": "98b57fcefdf085743f4e6456406e5371ff61995d26d3f59be9905689e65df3fa"
+      "sourceSectionHash": "0ab8ddc87cb64e4740e5da0b529889095f2647721dbf13b1f2dfd24e6a7cf526"
     },
     {
       "slug": "business-data-flow-reconciliation-15a2922d",

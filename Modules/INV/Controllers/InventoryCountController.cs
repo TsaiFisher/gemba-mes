@@ -513,6 +513,8 @@ public class InventoryCountController : ModuleControllerBase
     public async Task<IActionResult> Export(string id)
     {
         if (!await Permissions.CanPrint(MenuKey)) return Forbid();
+        // 明細沒有廠別欄位：先由單頭（有廠別過濾）確認是本廠的盤點單
+        if (!await Db.InventoryCountSheets.AnyAsync(s => s.SheetId == id)) return NotFound();
         var items = await Db.InventoryCountItems.AsNoTracking()
             .Where(i => i.SheetId == id)
             .OrderBy(i => i.SeqNo)

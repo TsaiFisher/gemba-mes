@@ -63,7 +63,7 @@ namespace SmartFactory.MES.UITests.Nav
             return [...out];
         }";
 
-        [Fact]
+        [UiFact]
         public async Task 英文介面_選單每一頁的介面文字都沒有中文()
         {
             var page = await _fixture.NewPageAsync();

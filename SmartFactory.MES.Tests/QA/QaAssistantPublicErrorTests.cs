@@ -40,7 +40,7 @@ public class QaAssistantPublicErrorTests
     [Fact]
     public void 推論忙碌_保留原本的操作指引()
     {
-        var busy = new InferenceBusyException("你已經有一則提問正在推論中，請等它完成或按取消後再問下一題。");
+        var busy = new InferenceBusyException("你已經有一則提問正在推論中，請等它完成或按取消後再問下一題。", InferenceBusyReason.UserInFlight);
 
         Assert.Equal(busy.Message, QaAssistantController.PublicErrorOf(busy, Msg));
     }

@@ -96,6 +96,14 @@
                        placeholder="掃空箱" data-i18n-placeholder="putaway.box_ph">
             </div>
 
+            <!-- 供應商批號（選填，只有採購收貨；lot-traceability-a1.md F5）：預先帶入收貨單上的值，可改——
+                 一筆收貨明細可能是供應商的兩個批，分兩次上架時各填各的 -->
+            <div class="mb-3 u-display-none" id="supplierLotGroup">
+                <label class="form-label small fw-semibold" data-i18n="putaway.supplier_lot_label">供應商批號（選填）</label>
+                <input type="text" id="supplierLotNo" class="form-control btn-mobile font-monospace" autocomplete="off" maxlength="50"
+                       placeholder="掃描或輸入供應商標籤上的批號" data-i18n-placeholder="putaway.supplier_lot_ph">
+            </div>
+
             <!-- 上架數量 -->
             <div class="mb-3">
                 <label class="form-label small fw-semibold" data-i18n="putaway.qty_label">上架數量</label>
@@ -132,6 +140,7 @@
 <script src="/mobile/js/telemetry.js"></script>
 <script src="/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/js/data-action.js"></script>
+<script src="/js/html-escape.js"></script>
 <script src="/mobile/js/nav.js"></script>
 <script src="/mobile/js/libs/html5-qrcode.min.js"></script>
 <script src="/mobile/js/i18n.js"></script>

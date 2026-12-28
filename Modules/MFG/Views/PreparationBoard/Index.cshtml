@@ -118,10 +118,6 @@
 
     let _rows = [];
 
-    function esc(s) {
-        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
     function fmtTime(iso) {
         if (!iso) return '—';
         const d = new Date(iso);
@@ -191,18 +187,18 @@
                 flags += stagingBadge(r);
 
                 const toolingHtml = r.toolingCode
-                    ? `<span class="badge ${isConflict ? 'u-background-6f42c1' : 'bg-secondary'} me-1"><i class="bi bi-tools me-1"></i>${esc(r.toolingCode)}</span>`
+                    ? `<span class="badge ${isConflict ? 'u-background-6f42c1' : 'bg-secondary'} me-1"><i class="bi bi-tools me-1"></i>${escHtml(r.toolingCode)}</span>`
                     : '';
                 const setupHtml = r.setupMin > 0
-                    ? `<span class="text-muted small"><i class="bi bi-clock me-1"></i>${r.setupMin} min</span>`
+                    ? `<span class="text-muted small"><i class="bi bi-clock me-1"></i>${escHtml(r.setupMin)} min</span>`
                     : '';
 
                 return `
                 <div class="p-2 border-bottom ${cardBorder} ${cardBg}">
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
-                            <div class="fw-semibold small">${esc(r.workOrderId)}</div>
-                            <div class="text-muted small">${esc(r.operationName || String(r.operationSeq))} · ${@(Json.Serialize(SL["PiecesFmt"].Value)).replace('{0}', r.qty)}</div>
+                            <div class="fw-semibold small">${escHtml(r.workOrderId)}</div>
+                            <div class="text-muted small">${escHtml(r.operationName || String(r.operationSeq))} · ${escHtml(@(Json.Serialize(SL["PiecesFmt"].Value)).replace('{0}', r.qty))}</div>
                         </div>
                         <div class="text-end ms-2 small text-muted">${fmtTime(r.scheduledStart)}</div>
                     </div>
@@ -215,8 +211,8 @@
             col.innerHTML = `
             <div class="card shadow-sm h-100 ${borderCss}">
                 <div class="card-header ${headerBg} py-2 d-flex justify-content-between align-items-center">
-                    <span class="fw-semibold"><i class="bi bi-gear me-1"></i>${esc(machine)}</span>
-                    <small class="text-muted">${esc(grp.wc || '')}</small>
+                    <span class="fw-semibold"><i class="bi bi-gear me-1"></i>${escHtml(machine)}</span>
+                    <small class="text-muted">${escHtml(grp.wc || '')}</small>
                 </div>
                 <div class="card-body p-0">${itemsHtml}</div>
                 <div class="card-footer py-1 text-muted small text-end">${@(Json.Serialize(SL["RecordsCountFmt"].Value)).replace('{0}', grp.rows.length)}</div>

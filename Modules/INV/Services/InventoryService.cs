@@ -32,7 +32,7 @@ namespace SmartFactory.MES.Modules.INV.Services
             => !string.IsNullOrEmpty(locationCode)
             && (await GetCustomerSuppliedLocationsAsync(ct)).Contains(locationCode);
 
-        private async Task<List<string>> GetCustomerSuppliedLocationsAsync(CancellationToken ct)
+        internal async Task<List<string>> GetCustomerSuppliedLocationsAsync(CancellationToken ct)
             => await _context.StorageLocations
                 .IgnoreQueryFilters().AsNoTracking()
                 .Join(_context.Warehouses.IgnoreQueryFilters().AsNoTracking()
@@ -241,7 +241,7 @@ namespace SmartFactory.MES.Modules.INV.Services
                 //      對 Production/Outsource 回空），沒有任何一張傳票會不平衡。
                 //   ② 全廠出現兩種單位成本後，下一次入庫重算均價會取到「任意一列」，
                 //      成本自此隨資料列順序漂移。
-                UnitCost = await ResolvePlantUnitCostAsync(plantId, productCode, ct),
+                UnitCost = await ResolvePlantUnitCostAsync(plantId, productCode, locationCode, ct),
             };
             _context.Inventories.Add(inv);
             return inv;
@@ -253,13 +253,21 @@ namespace SmartFactory.MES.Modules.INV.Services
         ///
         /// 以在手量高者優先，只是為了在既有部署已經出現成本分歧時取一個有意義的值，
         /// 不是預期會有分歧——不變式仍然是「全廠一致」。
+        ///
+        /// <para>客供倉兩邊都要排除（與 <see cref="UpdateMovingAverageCostAsync"/> 同一口徑）：客供倉的單價恆為 0，
+        /// 而在手量高者優先——客供料比自有料多的時候，自有料的新儲位就會拿到 0，下一次入庫重算均價又可能取到這一列，
+        /// 自有料的成本自此被壓低（2026-12-26 檢測 F4）。反過來，新開的客供儲位也不可以拿到自有料的單價。</para>
         /// </summary>
         private async Task<decimal> ResolvePlantUnitCostAsync(
-            string plantId, string productCode, CancellationToken ct)
+            string plantId, string productCode, string locationCode, CancellationToken ct)
         {
+            var csLocations = await GetCustomerSuppliedLocationsAsync(ct);
+            if (csLocations.Contains(locationCode)) return 0m;
+
             var persisted = await _context.Inventories
                 .IgnoreQueryFilters()
-                .Where(i => i.PlantId == plantId && i.ProductCode == productCode)
+                .Where(i => i.PlantId == plantId && i.ProductCode == productCode
+                         && !csLocations.Contains(i.LocationCode))
                 .OrderByDescending(i => i.QtyOnHand)
                 .Select(i => (decimal?)i.UnitCost)
                 .FirstOrDefaultAsync(ct);
@@ -267,7 +275,8 @@ namespace SmartFactory.MES.Modules.INV.Services
 
             // 同一次過帳的前幾行剛建的列還沒進資料庫，只存在追蹤器裡。
             return _context.Inventories.Local
-                .Where(i => i.PlantId == plantId && i.ProductCode == productCode)
+                .Where(i => i.PlantId == plantId && i.ProductCode == productCode
+                         && !csLocations.Contains(i.LocationCode))
                 .OrderByDescending(i => i.QtyOnHand)
                 .Select(i => i.UnitCost)
                 .FirstOrDefault();

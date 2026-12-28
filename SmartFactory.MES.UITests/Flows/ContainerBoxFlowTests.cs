@@ -76,7 +76,7 @@ namespace SmartFactory.MES.UITests.Flows
             VALUES ('E2E-DPBX','{Wo}',10,100,100,5,false,now(),now(),'P1');
             """);
 
-        [Fact]
+        [UiFact]
         public async Task 建箱_完工入庫帶入空箱_調撥掃箱號_手機查箱號()
         {
             await SeedAsync();

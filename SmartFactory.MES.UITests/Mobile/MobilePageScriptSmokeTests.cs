@@ -87,7 +87,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Contains("/mobile/mfg/reports.html", pages);
         }
 
-        [Theory]
+        [UiTheory]
         [MemberData(nameof(MobilePages))]
         public async Task 頁面載入時腳本不得出錯(string pagePath)
         {
@@ -97,7 +97,7 @@ namespace SmartFactory.MES.UITests.Mobile
                 + string.Join("\n  ", errors));
         }
 
-        [Fact]
+        [UiFact]
         public async Task 偵測器本身抓得到語法錯誤()
         {
             // 收集錯誤的接線一旦被改壞（事件名、過濾條件），上面整批會永遠綠。

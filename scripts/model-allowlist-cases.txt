@@ -1,0 +1,63 @@
+# 模型允許清單的比對案例（C7 D4）。兩份實作共用這一份：
+#   C#     Modules/QA/Services/ModelAllowlist.cs       ← SmartFactory.MES.Tests/QA/ModelAllowlistTests.cs
+#   Python scripts/setup-qa-assistant.sh 內嵌的比對    ← scripts/model-allowlist-selftest.py
+# 格式：模型名稱<空白>預期結果（Allowed／Unlisted／Forbidden）。# 開頭為註解。
+# 規則見 deploy/model-allowlist.md〈比對方式〉。
+
+# 允許列：同一個系列的各種 tag 寫法結果相同
+gemma4                          Allowed
+gemma4:latest                   Allowed
+GEMMA4:e4b                      Allowed
+gemma4:12b                      Allowed
+gemma3:4b                       Allowed
+gemma3:12b-it-q4_K_M            Allowed
+snowflake-arctic-embed2         Allowed
+snowflake-arctic-embed2:latest  Allowed
+snowflake-arctic-embed2:568m    Allowed
+library/gemma4:latest           Allowed
+registry.ollama.ai/library/gemma4:latest  Allowed
+
+# 清單外：允許系列的衍生版、非官方命名空間、其他系列
+gemma3n                         Unlisted
+gemma3n:e4b                     Unlisted
+gemma                           Unlisted
+gemma2:9b                       Unlisted
+hf.co/google/gemma-3-4b-it-GGUF:Q4_K_M  Unlisted
+someone/gemma4                  Unlisted
+llama3.1:8b                     Unlisted
+mistral:7b                      Unlisted
+snowflake-arctic-embed          Unlisted
+embeddinggemma                  Unlisted
+yield-model                     Unlisted
+deepseekish                     Unlisted
+
+# 禁止列：tag、參數量、量化版本、命名空間、衍生版都命中
+qwen                            Forbidden
+qwen2.5:14b                     Forbidden
+Qwen3:latest                    Forbidden
+qwen2.5-coder:7b-instruct-q4_K_M  Forbidden
+dolphin-qwen2:7b                Forbidden
+qwq:32b                         Forbidden
+codeqwen                        Forbidden
+deepseek-r1:8b                  Forbidden
+deepseek-coder-v2               Forbidden
+bge-m3                          Forbidden
+bge-large:335m                  Forbidden
+hf.co/BAAI/bge-m3               Forbidden
+hf.co/Qwen/Qwen2.5-7B-Instruct-GGUF:Q4_K_M  Forbidden
+hf.co/deepseek-ai/DeepSeek-R1-GGUF  Forbidden
+hf.co/01-ai/Yi-1.5-9B-Chat-GGUF Forbidden
+hf.co/zai-org/some-model        Forbidden
+yi:34b                          Forbidden
+yi-coder                        Forbidden
+glm4:9b                         Forbidden
+chatglm3                        Forbidden
+codegeex4                       Forbidden
+internlm2:7b                    Forbidden
+baichuan2                       Forbidden
+minicpm-v:8b                    Forbidden
+kimi-k2                         Forbidden
+minimax-m2                      Forbidden
+
+# 空白
+""                              Unlisted

@@ -206,11 +206,15 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             if (!await _permissionService.CanDelete(MenuKey)) return Forbid();
             if (!DateOnly.TryParse(date, out var d)) return NotFound();
             var rec = await _context.SpecialDays.FirstOrDefaultAsync(s => s.Date == d);
-            if (rec != null)
+            if (rec == null)
             {
-                _context.SpecialDays.Remove(rec);
-                await _context.SaveChangesAsync();
+                if (IsAjax) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                return NotFound();
             }
+
+            _context.SpecialDays.Remove(rec);
+            await _context.SaveChangesAsync();
+
             if (IsAjax) return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
             return RedirectToAction(nameof(Index), new { searched = true });
         }

@@ -112,6 +112,8 @@ public class AuditSeverityGateTests : TestBase
     [InlineData("INV_ROLLFORWARD",         true)]
     [InlineData("SOMETHING_BRAND_NEW",     true)]
     [InlineData("ERP_SYNC_LAG",            false)]
+    [InlineData("TRACE_KEY_MISSING",       false)]
+    [InlineData("WORK_CALENDAR_MACHINE_NO_WC", false)]
     public void IsBlocking_DefaultsToBlockingForUnknownTypes(string auditType, bool expected)
         => Assert.Equal(expected, AuditSeverityRules.IsBlocking(auditType));
 }

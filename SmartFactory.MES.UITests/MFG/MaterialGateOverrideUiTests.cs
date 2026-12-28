@@ -24,7 +24,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 工單缺料放行 ─────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 已投產工單_明細面板按缺料放行填原因_寫入工單_再按撤銷_清除()
         {
             await ResetFixtureAsync();
@@ -77,7 +77,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 品號生產設定 ─────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 品號表單生產設定_新增存得進去_編輯也寫得回去()
         {
             var code = $"E2EPS{DateTime.UtcNow:HHmmssfff}";

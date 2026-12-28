@@ -315,23 +315,17 @@
     }
 
     // 來源廠儲位資料
-    var allSrcLocations = [@foreach(var loc in srcLocations){
-@:{ wh: '@loc.WhCode', code: '@loc.LocationCode', name: '@((string?)loc.LocationName ?? "")' },
-}];
+    var allSrcLocations = @Json.Serialize(srcLocations.Select(l => new { wh = l.WhCode, code = l.LocationCode, name = l.LocationName }));
 
     // 目的廠儲位資料（初始；AJAX 更新後替換）
-    var allDstLocations = [@foreach(var loc in dstLocations){
-@:{ wh: '@loc.WhCode', code: '@loc.LocationCode', name: '@((string?)loc.LocationName ?? "")' },
-}];
+    var allDstLocations = @Json.Serialize(dstLocations.Select(l => new { wh = l.WhCode, code = l.LocationCode, name = l.LocationName }));
 
     // 目的廠倉庫資料（初始；AJAX 更新後替換）
-    var allDstWarehouses = [@foreach(var w in dstWarehouses){
-@:{ code: '@w.WhCode', name: '@((string?)w.WhName ?? "")' },
-}];
+    var allDstWarehouses = @Json.Serialize(dstWarehouses.Select(w => new { code = w.WhCode, name = w.WhName }));
 
     // stockLocs（可選）＝ /api/warehouse/stock 回傳的可用量；帶入時有庫存的儲位排到最前面
     // 並標註可用量。目的廠儲位不傳此參數——那是「要放到哪裡」，來源廠的庫存與它無關。
-    var stockQtyLabel = '@Localizer["StockQtyLabel"]';
+    var stockQtyLabel = @Json.Serialize(Localizer["StockQtyLabel"].Value);
 
     function buildLocOptions(allLocs, selectedWh, selectedLoc, stockLocs) {
         let list = selectedWh ? allLocs.filter(l => l.wh === selectedWh) : allLocs;
@@ -345,17 +339,16 @@
                 return a.code.localeCompare(b.code);
             });
         }
-        return '<option value=""></option>' + list.map(l => {
+        return optionsHtml(list.map(l => {
             const stock = stockLocs ? stockLocs.find(s => s.locationCode === l.code) : null;
             const stockText = stock ? ` (${stockQtyLabel}: ${stock.qtyAvailable})` : '';
-            return `<option value="${l.code}"${l.code === selectedLoc ? ' selected' : ''}>${l.code}${l.name ? ' — ' + l.name : ''}${stockText}</option>`;
-        }).join('');
+            return { value: l.code, text: (l.name ? `${l.code} \u2014 ${l.name}` : l.code) + stockText, selected: l.code === selectedLoc };
+        }), { placeholder: '' });
     }
 
     function buildWhOptions(allWhs, selectedWh) {
-        return '<option value=""></option>' + allWhs.map(w =>
-            `<option value="${w.code}"${w.code === selectedWh ? ' selected' : ''}>${w.code}${w.name ? ' — ' + w.name : ''}</option>`
-        ).join('');
+        return optionsHtml(allWhs.map(w => (
+            { value: w.code, text: w.name ? `${w.code} \u2014 ${w.name}` : w.code, selected: w.code === selectedWh })), { placeholder: '' });
     }
 
     // ToPlantId 變更：AJAX 載入目的廠倉庫 + 儲位，並刷新 header ToWh 及所有明細的 ToWh/ToLoc
@@ -397,12 +390,10 @@
     }
 
     var lineIdx = @(Model?.Lines.Count ?? 0);
-    var uomOptions = `@foreach(var u in uoms){
-@:<option value="@u.UomCode">@u.UomCode</option>
-}`;
-    var productOptions = `<option value="">-- @Localizer["SelectProduct"] --</option>@foreach(var p in products){
-@:<option value="@p.ProductCode">@p.ProductCode — @p.ProductName</option>
-}`;
+    var uomOptions = optionsHtml(@Json.Serialize(uoms.Select(u => new { value = u.UomCode })));
+    var productOptions = optionsHtml(
+        @Json.Serialize(products.Select(p => new { value = p.ProductCode, text = $"{p.ProductCode} — {p.ProductName}" })),
+        { placeholder: @Json.Serialize($"-- {Localizer["SelectProduct"].Value} --") });
 
     async function onProductChange(e, inp) {
         const code = inp.value;

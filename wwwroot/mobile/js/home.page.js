@@ -23,17 +23,17 @@ document.getElementById('logoutBtn')?.addEventListener('click', logout);
 
     const colors = ['text-primary', 'text-success', 'text-warning', 'text-info', 'text-danger', 'text-secondary'];
 
+    // 名稱與圖示來自資料庫：以屬性與純文字放入，不拼進 HTML
+    const add = (parent, tag, className) => {
+        const el = parent.appendChild(document.createElement(tag));
+        el.className = className;
+        return el;
+    };
     modules.forEach((m, i) => {
-        const color = colors[i % colors.length];
-        const col = document.createElement('div');
-        col.className = 'col-6 col-md-4 col-lg-3';
-        col.innerHTML = `
-            <a href="/mobile/${m.moduleKey.toLowerCase()}/list.html"
-               class="card module-card shadow-sm p-3">
-                <i class="bi ${m.iconClass} module-icon ${color}"></i>
-                <span class="module-name">${m.displayName}</span>
-            </a>`;
-        grid.appendChild(col);
+        const link = add(add(grid, 'div', 'col-6 col-md-4 col-lg-3'), 'a', 'card module-card shadow-sm p-3');
+        link.href = `/mobile/${encodeURIComponent(m.moduleKey.toLowerCase())}/list.html`;
+        add(link, 'i', `bi ${m.iconClass} module-icon ${colors[i % colors.length]}`);
+        add(link, 'span', 'module-name').textContent = m.displayName;
     });
 })();
 

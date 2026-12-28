@@ -99,7 +99,7 @@ namespace SmartFactory.MES.UITests.Flows
             return await resp.TextAsync();
         }
 
-        [Fact]
+        [UiFact]
         public async Task 報工箱號_桌機裝箱_被擋有訊息_手機下一工序接手_面板清空與停用()
         {
             await SeedAsync();
@@ -137,9 +137,26 @@ namespace SmartFactory.MES.UITests.Flows
                 await mobile.FillAsync("#qtyOk", "30");
                 var (text, ok) = await MobileUi.ToastAfterAsync(mobile, () => mobile.ClickAsync("#btnSubmit"));
                 Assert.True(ok, $"手機報工失敗：{text}");
+
+                // 裝著庫存的箱子不能裝：手機照收（可能是斷線補送），但要說原因；掃到箱標籤上的批號也照收
+                foreach (var scanned in new[] { Box(3), Lot })
+                {
+                    await mobile.EvaluateAsync("() => document.getElementById('toast-container').replaceChildren()");
+                    await mobile.ClickAsync("#containerScanArea");
+                    await mobile.FillAsync("#containerId", scanned);
+                    await mobile.FillAsync("#qtyOk", "1");
+                    await mobile.ClickAsync("#btnSubmit");
+                    await mobile.Locator("#toast-container .toast").First.WaitForAsync();
+                    var toasts = string.Join(" / ", await mobile.Locator("#toast-container .toast").AllInnerTextsAsync());
+                    Assert.True(await mobile.Locator("#toast-container .text-bg-danger").CountAsync() == 0, $"手機報工掃 {scanned} 被拒：{toasts}");
+                    Assert.Equal(scanned == Lot ? 0 : 1, await mobile.Locator("#toast-container .text-bg-warning", new() { HasText = Lot }).CountAsync());
+                    Assert.Equal("1", await SeedFixture.ScalarAsync<string?>(
+                        $"""SELECT count(*)::text FROM "ProductionReports" WHERE "DispatchId" = '{Disp(20)}' AND "ContainerCode" = '{scanned}'"""));
+                }
             }
             finally { await ctx.CloseAsync(); }
             Assert.Equal("20", await BoxFieldAsync(Box(1), "OperationSeq"));
+            Assert.Null(await BoxFieldAsync(Box(3), "WorkOrderId"));
 
             // ── ④ 箱子畫面：在製狀態、清空；空箱停用／啟用（E7）────────────────
             await GotoAsync(page, $"/ContainerUnit?searched=true&searchTerm={Prefix}&status=wip");

@@ -26,7 +26,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         // ── ① NCR 處置重工 ───────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task NCR處置選重工_執行後開出連到原工單的重工工單_複製工序與等比用料()
         {
             await ResetFixtureAsync();
@@ -80,7 +80,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         // ── ② 工單列表手動重工 → 投產 → 重工發料 → 重工退料 ─────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 已完工工單建立重工_用料等比換算_投產自動開重工發料_過帳再退料_原工單不動()
         {
             await ResetFixtureAsync();
@@ -160,7 +160,7 @@ namespace SmartFactory.MES.UITests.Flows
         /// 投產自動開的重工發料單帶著它——完工時它的帳面值就是良品回存貨的原值（§16.4b）。
         /// 不勾的話完工多出一份良品、不良品仍留在庫存。發料與完工結算的帳見整合測試 ReworkCostFlowTests。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 勾選不良品已入庫_重工用料多一行不良品本身_投產自動開的重工發料一起帶出()
         {
             await ResetFixtureAsync();
@@ -196,7 +196,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         // ── ③ 只重做部分工序 ─────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 建立重工只勾部分工序_只帶那些工序與其用料_全不勾被擋()
         {
             await ResetFixtureAsync();

@@ -6,6 +6,8 @@
 @{
     ViewData["Title"] = Localizer["PageTitle"].Value;
     string statusFilter = ViewBag.StatusFilter as string ?? "";
+    bool onlyLate = ViewBag.OnlyLate == true;
+    bool canWhatIf = ViewBag.CanWhatIf == true;
     var uomDecimals = ViewBag.UomDecimals as IReadOnlyDictionary<string, int>;
     var productUomMap = ViewBag.ProductUomMap as IReadOnlyDictionary<string, string?> ?? new Dictionary<string, string?>();
     string QtyFmt(string? uom) => uomDecimals != null && !string.IsNullOrEmpty(uom) && uomDecimals.TryGetValue(uom, out var v)
@@ -47,6 +49,12 @@
                     </select>
                 </div>
                 <div class="col-auto">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="onlyLate" value="true" id="onlyLate" checked="@onlyLate" />
+                        <label class="form-check-label" for="onlyLate">@Localizer["OnlyLate"]</label>
+                    </div>
+                </div>
+                <div class="col-auto">
                     <button type="submit" class="btn btn-primary px-4">
                         <i class="bi bi-search"></i> @Localizer["Search"]
                     </button>
@@ -61,20 +69,20 @@
             <thead class="table-light">
                 <tr>
                     <th>
-                        <a href="@Url.Action("Index", new { sortOrder = ViewBag.CurrentSort == "batch_id" ? "batch_id_desc" : "batch_id", searchText = ViewBag.SearchText, statusFilter })">
+                        <a href="@Url.Action("Index", new { sortOrder = ViewBag.CurrentSort == "batch_id" ? "batch_id_desc" : "batch_id", searchText = ViewBag.SearchText, statusFilter, onlyLate = onlyLate ? true : (bool?)null })">
                             @Localizer["BatchId"] @if (ViewBag.CurrentSort == "batch_id") { <i class="bi bi-sort-up"></i> } else if (ViewBag.CurrentSort == "batch_id_desc") { <i class="bi bi-sort-down"></i> }
                         </a>
                     </th>
                     <th>@Localizer["ProductCode"]</th>
                     <th class="text-end">@Localizer["Quantity"]</th>
                     <th>
-                        <a href="@Url.Action("Index", new { sortOrder = ViewBag.CurrentSort == "priority" ? "priority_desc" : "priority", searchText = ViewBag.SearchText, statusFilter })">
+                        <a href="@Url.Action("Index", new { sortOrder = ViewBag.CurrentSort == "priority" ? "priority_desc" : "priority", searchText = ViewBag.SearchText, statusFilter, onlyLate = onlyLate ? true : (bool?)null })">
                             @Localizer["Priority"] @if (ViewBag.CurrentSort == "priority") { <i class="bi bi-sort-up"></i> } else if (ViewBag.CurrentSort == "priority_desc") { <i class="bi bi-sort-down"></i> }
                         </a>
                     </th>
                     <th>@Localizer["Status"]</th>
                     <th>
-                        <a href="@Url.Action("Index", new { sortOrder = ViewBag.CurrentSort == "planned_end" ? "planned_end_desc" : "planned_end", searchText = ViewBag.SearchText, statusFilter })">
+                        <a href="@Url.Action("Index", new { sortOrder = ViewBag.CurrentSort == "planned_end" ? "planned_end_desc" : "planned_end", searchText = ViewBag.SearchText, statusFilter, onlyLate = onlyLate ? true : (bool?)null })">
                             @Localizer["PlannedEndDate"] @if (ViewBag.CurrentSort == "planned_end") { <i class="bi bi-sort-up"></i> } else if (ViewBag.CurrentSort == "planned_end_desc") { <i class="bi bi-sort-down"></i> }
                         </a>
                     </th>
@@ -103,6 +111,11 @@
                                     data-url="@Url.Action("Details", new { id = item.BatchId })"
                                     data-label="@Localizer["ViewTitle", item.BatchId]"
                                     data-action="openPanel"><i class="bi bi-eye"></i> @Localizer["View"]</button>
+                            @if (canWhatIf)
+                            {
+                                <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Index", "DeliveryWhatIf", new { batchId = item.BatchId })"
+                                   title="@Localizer["WhatIfHint"]"><i class="bi bi-calculator"></i> @Localizer["WhatIf"]</a>
+                            }
                         </td>
                     </tr>
                 }

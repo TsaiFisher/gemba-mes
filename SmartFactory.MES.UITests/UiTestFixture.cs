@@ -80,17 +80,28 @@ namespace SmartFactory.MES.UITests
 
             Configuration = builder.Build();
             BaseUrl = Setting("BaseUrl") ?? "http://localhost:5110";
-            bool headless = bool.Parse(Setting("Headless") ?? "true");
             AdminUserName = Setting("AdminUserName") ?? AdminUserName;
             AdminPassword = Setting("AdminPassword") ?? AdminPassword;
             if (int.TryParse(Setting("LoginTimeoutMs"), out var timeout) && timeout > 0)
                 _loginTimeoutMs = timeout;
 
-            // Initialize Playwright
-            Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+            _headless = bool.Parse(Setting("Headless") ?? "true");
+            _tracing = !string.Equals(Setting("Trace"), "off", StringComparison.OrdinalIgnoreCase);
+            await StartBrowserAsync();
+        }
+
+        private bool _headless;
+
+        /// <summary>
+        /// 建 Playwright／瀏覽器／共用 Context、完成登入、（需要時）開錄 trace。
+        /// 初始化跑一次；有測試逾時被放棄時由 <see cref="RecoverIfTimedOutAsync"/> 再跑一次。
+        /// </summary>
+        private async Task StartBrowserAsync()
+        {
+            Playwright = await CreatePlaywrightAsync();
             Browser = await Playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
             {
-                Headless = headless
+                Headless = _headless
             });
 
             Context = await Browser.NewContextAsync(new BrowserNewContextOptions
@@ -98,20 +109,91 @@ namespace SmartFactory.MES.UITests
                 IgnoreHTTPSErrors = true
             });
 
+            _authenticated = false;
             await BootstrapAdminLoginAsync();
 
             // 刻意在 bootstrap 之後才開錄：登入/改密流程不屬於任何一支測試，
             // 而且那段會把密碼打進表單，不該進到上傳的 artifact。
-            _tracing = !string.Equals(Setting("Trace"), "off", StringComparison.OrdinalIgnoreCase);
             if (_tracing)
             {
                 Directory.CreateDirectory(TraceDirectory);
+                // Snapshots（每個動作前後的 DOM 快照）刻意關掉，只留截圖。
+                // 2026-12-08 nightly 卡住兩次，driver 紀錄（pw:api）形狀相同：click 送出表單 → 跳轉到
+                // networkidle 都完成 → click 永不回傳；其中一次記到 EvaluationStalledError 出在
+                // Tracing.onAfterCall → Snapshotter._captureFrameSnapshot（動作後的快照撞上跳轉）。
+                // 12/1 起四次卡住全在本 fixture（唯一開快照的地方），PageTest 類別從沒卡過。
+                // 上游 #42903（PR #42919）的修正已在 1.64.1 內，仍卡＝另一變形。
+                // 推定、尚未證實：關掉後若連續多晚不再逾時即證實；代價是失敗 trace 不能逐步看 DOM，只有截圖。
                 await Context.Tracing.StartAsync(new TracingStartOptions
                 {
                     Screenshots = true,
-                    Snapshots = true,
+                    Snapshots = false,
                 });
             }
+        }
+
+        private int _driverStarts;
+
+        /// <summary>
+        /// 建 Playwright。設了 <c>UITESTS_PW_DEBUG_DIR</c>（nightly 有設）時，讓這個 driver 把
+        /// 除錯紀錄寫到該目錄的 fixture-{第幾次啟動}.log：
+        /// <c>pw:api</c>＝每個動作在 driver 端的進度（navigating to…、waiting for locator…、navigated to…），
+        /// <c>pw:browser</c>＝瀏覽器進程的啟動與結束，<c>pw:error</c>＝driver 內部錯誤。
+        /// 下次再卡住時：紀錄停在某個動作「開始了沒結束」＝driver／瀏覽器端卡住；
+        /// 最後一個動作已完成、之後一片空白＝下一個指令根本沒到 driver（用戶端或傳輸層）。
+        ///
+        /// <para>刻意不開 <c>pw:protocol</c>（driver↔瀏覽器的 CDP 全文）：trace 開著截圖與 DOM 快照，
+        /// CDP 量會大到拖慢測試、塞爆 runner 磁碟。</para>
+        ///
+        /// <para>只在建 driver 這一刻設環境變數、建完立刻還原：driver 進程在 CreateAsync 時就已帶著
+        /// 環境變數啟動。不在 workflow 全域設，是因為 DEBUG_FILE 不能依進程分檔，而用 Playwright.Xunit PageTest 的
+        /// 測試類別（例如 ProjectZ 的 Mobile／Docs）各自啟動 driver、彼此平行——全域設會讓多個 driver 寫爛同一個檔。
+        /// （極小機率有 PageTest 的 driver 恰好在這幾毫秒內啟動，最壞只是這份紀錄混到別人的，不影響測試。）
+        /// 2026-12-08 以 about:blank 實測：設 DEBUG／DEBUG_FILE 後 driver 確實寫出 pw:api 行。</para>
+        /// </summary>
+        private async Task<IPlaywright> CreatePlaywrightAsync()
+        {
+            var dir = Setting("UITESTS_PW_DEBUG_DIR");
+            if (string.IsNullOrEmpty(dir))
+                return await Microsoft.Playwright.Playwright.CreateAsync();
+
+            Directory.CreateDirectory(dir);
+            var file = Path.Combine(dir, $"fixture-{++_driverStarts}.log");
+            var oldDebug = Environment.GetEnvironmentVariable("DEBUG");
+            var oldFile = Environment.GetEnvironmentVariable("DEBUG_FILE");
+            Environment.SetEnvironmentVariable("DEBUG", "pw:api,pw:browser,pw:error");
+            Environment.SetEnvironmentVariable("DEBUG_FILE", file);
+            try
+            {
+                return await Microsoft.Playwright.Playwright.CreateAsync();
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("DEBUG", oldDebug);
+                Environment.SetEnvironmentVariable("DEBUG_FILE", oldFile);
+                Console.Error.WriteLine($"[UITests] Playwright driver 紀錄：{file}");
+            }
+        }
+
+        /// <summary>
+        /// 上一支測試逾時被放棄（見 <see cref="UiTestTimeout"/>）時，整組丟掉舊的 Playwright 重建。
+        /// 逾時最可能的原因是 driver 卡死；不重建的話，後面每一支都會在同一個死掉的 driver 上
+        /// 各等滿逾時，整輪照樣作廢。舊物件不 await 收尾——對卡死的 driver 收尾本身也可能卡住。
+        /// 被放棄那支的 trace 一併放棄（chunk 無法從卡死的 driver 結算）。
+        /// 所有取頁入口（<see cref="NewPageAsync"/>、<see cref="NewAnonymousPageAsync"/>、手機登入）開頭都會呼叫。
+        /// </summary>
+        public async Task RecoverIfTimedOutAsync()
+        {
+            var timedOut = TestOutcomeTracker.TakeTimedOut();
+            if (timedOut == null) return;
+
+            Console.Error.WriteLine($"[UITests] 「{timedOut}」逾時被放棄，重建 Playwright／瀏覽器並重新登入。");
+            var old = Playwright;
+            _pages.Clear();
+            _chunkOwner = null;
+            _ = Task.Run(() => { try { old?.Dispose(); } catch { /* 舊 driver 已卡死或已結束 */ } });
+
+            await StartBrowserAsync();
         }
 
         /// <summary>
@@ -132,6 +214,7 @@ namespace SmartFactory.MES.UITests
         /// </summary>
         public async Task<IPage> NewPageAsync()
         {
+            await RecoverIfTimedOutAsync();
             await SwitchTraceChunkAsync();
 
             foreach (var stale in _pages)
@@ -224,6 +307,7 @@ namespace SmartFactory.MES.UITests
         /// </summary>
         public async Task<(IBrowserContext context, IPage page)> NewAnonymousPageAsync()
         {
+            await RecoverIfTimedOutAsync();
             var context = await Browser.NewContextAsync(new BrowserNewContextOptions
             {
                 IgnoreHTTPSErrors = true

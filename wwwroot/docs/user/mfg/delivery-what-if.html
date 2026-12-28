@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-doc-lang="zh" data-title-en="Delivery What-if — MFG User Guide">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>交期試算 — MFG 使用說明</title>
+<link rel="stylesheet" href="../../../lib/bootstrap/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="../../../lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="screen.page.css">
+    <link rel="stylesheet" href="../doc-i18n.css">
+    <script src="../doc-i18n.js"></script>
+    <link rel="stylesheet" href="../doc-search.css">
+    <script src="../doc-search.js" defer></script>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark px-3 u-height-56px">
+  <span class="navbar-brand fw-bold fs-6"><i class="bi bi-book me-2"></i><span lang="zh">SmartFactory MES — 使用手冊</span><span lang="en">SmartFactory MES — User Manual</span></span>
+  <div class="d-flex gap-2">
+    <button type="button" id="docLangToggle" class="btn btn-sm btn-outline-light"><span lang="zh">English</span><span lang="en">中文</span></button>
+    <a href="index.html" class="btn btn-sm btn-outline-light"><span lang="zh">MFG 目錄</span><span lang="en">MFG contents</span></a>
+    <a href="../index.html" class="btn btn-sm btn-outline-light"><span lang="zh">使用手冊首頁</span><span lang="en">User manual home</span></a>
+    <a href="/" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left me-1"></i><span lang="zh">返回系統</span><span lang="en">Back to the system</span></a>
+  </div>
+</nav>
+<div class="d-flex">
+  <nav class="sidebar">
+    <div class="sidebar-heading"><span lang="zh">MFG 畫面</span><span lang="en">MFG screens</span></div>
+    <a href="routing.html" class="nav-link"><span lang="zh">途程主檔</span><span lang="en">Routing Master</span></a>
+    <a href="multi-level-bom.html" class="nav-link"><span lang="zh">多階料表</span><span lang="en">Multi-Level BOM</span></a>
+    <a href="multi-level-routing.html" class="nav-link"><span lang="zh">多階途程</span><span lang="en">Multi-Level Routing</span></a>
+    <a href="work-calendar.html" class="nav-link"><span lang="zh">工作日曆</span><span lang="en">Work Calendar</span></a>
+    <a href="planned-downtime.html" class="nav-link"><span lang="zh">計劃停機</span><span lang="en">Planned Downtime</span></a>
+    <a href="mrp-run.html" class="nav-link"><span lang="zh">MRP 執行</span><span lang="en">MRP Run</span></a>
+    <a href="work-order.html" class="nav-link"><span lang="zh">工單查詢</span><span lang="en">Work Orders</span></a>
+    <a href="production-batch.html" class="nav-link"><span lang="zh">生產批查詢</span><span lang="en">Production Batches</span></a>
+    <a href="batch-release.html" class="nav-link"><span lang="zh">生產批投產</span><span lang="en">Batch Release</span></a>
+    <a href="../osp/outsource-purchase-order.html" class="nav-link"><span lang="zh">委外採購單</span><span lang="en">Outsource purchase order</span></a>
+    <a href="../osp/outsource-quotation.html" class="nav-link"><span lang="zh">委外報價主檔</span><span lang="en">Outsource Quotation</span></a>
+    <a href="schedule.html" class="nav-link"><span lang="zh">生產排程</span><span lang="en">Production Schedule</span></a>
+    <a href="schedule-query.html" class="nav-link"><span lang="zh">排程查詢</span><span lang="en">Schedule Query</span></a>
+    <a href="delivery-what-if.html" class="nav-link active"><span lang="zh">交期試算</span><span lang="en">Delivery What-if</span></a>
+    <a href="preparation-board.html" class="nav-link"><span lang="zh">生產準備看板</span><span lang="en">Preparation Board</span></a>
+    <a href="line-status.html" class="nav-link"><span lang="zh">產線即時看板</span><span lang="en">Production Line Status</span></a>
+    <a href="dispatch.html" class="nav-link"><span lang="zh">派工作業</span><span lang="en">Dispatch Operations</span></a>
+    <a href="production-completion.html" class="nav-link"><span lang="zh">完工入庫</span><span lang="en">Production Putaway</span></a>
+    <a href="machine-status-order.html" class="nav-link"><span lang="zh">機台狀態異動</span><span lang="en">Machine Status Events</span></a>
+    <a href="session-review.html" class="nav-link"><span lang="zh">上工待確認</span><span lang="en">Session Review</span></a>
+    <a href="material-slip.html" class="nav-link"><span lang="zh">發退料單</span><span lang="en">Material Slips</span></a>
+    <a href="work-order-material-status.html" class="nav-link"><span lang="zh">工單用料狀況</span><span lang="en">WO Material Status</span></a>
+    <a href="work-order-variance.html" class="nav-link"><span lang="zh">工單成本差異</span><span lang="en">WO Cost Variance</span></a>
+    <a href="order-change-decision.html" class="nav-link"><span lang="zh">訂單變更決策</span><span lang="en">Order Change Decision</span></a>
+    <a href="mrp-variance-decision.html" class="nav-link"><span lang="zh">MRP 對帳差異決策</span><span lang="en">MRP Variance Decisions</span></a>
+    <a href="work-order-progress.html" class="nav-link"><span lang="zh">工單進度報表</span><span lang="en">Work Order Progress</span></a>
+    <a href="defect-rate.html" class="nav-link"><span lang="zh">不良率報表</span><span lang="en">Defect rate report</span></a>
+    <a href="wip-report.html" class="nav-link"><span lang="zh">在製品報表</span><span lang="en">WIP Report</span></a>
+    <a href="utilization.html" class="nav-link"><span lang="zh">工作中心稼動率</span><span lang="en">Work center utilisation</span></a>
+    <a href="production-efficiency.html" class="nav-link"><span lang="zh">生產效率分析</span><span lang="en">Production Efficiency</span></a>
+    <a href="oee.html" class="nav-link"><span lang="zh">OEE 設備綜合效率</span><span lang="en">OEE overall equipment effectiveness</span></a>
+    <a href="machine-downtime.html" class="nav-link"><span lang="zh">機台停機分析</span><span lang="en">Machine Downtime</span></a>
+    <a href="material-slip-progress.html" class="nav-link"><span lang="zh">備料進度追蹤</span><span lang="en">Material Slip Progress</span></a>
+    <a href="mrp-achievement.html" class="nav-link"><span lang="zh">MRP 達成率</span><span lang="en">MRP attainment</span></a>
+  </nav>
+  <main class="content">
+    <div class="doc-header">
+      <h1 class="h4 fw-bold mb-0"><i class="bi bi-calculator me-2 text-primary"></i><span lang="zh">交期試算</span><span lang="en">Delivery What-if</span></h1>
+      <div class="text-muted small mt-1"><span lang="zh">路由：/DeliveryWhatIf &nbsp;|&nbsp; 給定交期，算出要怎樣才趕得上</span><span lang="en">Route: /DeliveryWhatIf &nbsp;|&nbsp; Given a due date, work out what it takes to make it</span></div>
+    </div>
+
+    <p><span lang="zh">業務或生管要答交時，選一張生產批與目標交期，勾選允許的調整方式（加班、提高優先序、解除機台鎖定、試算委外），系統用<strong>正式排程同一套規則</strong>在背後重排好幾次，告訴你照目前排程會不會趕上、卡在哪台機台，以及最多三個可行方案與它們對其他生產批的影響。<strong>試算不改任何資料</strong>；要照方案做，請依「套用清單」到各畫面逐項調整，再重跑排程。</span><span lang="en">When sales or planning need to promise a date, pick a production batch and a target due date and tick the adjustments you allow (overtime, higher priority, released machine locks, trying an outsourced operation). The system replans in the background with <strong>the same rules as the real schedule</strong> and tells you whether the current schedule makes it, which machine holds it up, and up to three workable plans with their effect on other batches. <strong>Nothing is changed</strong>; to follow a plan, make each change in the screens its checklist lists, then rerun the schedule.</span></p>
+    <img class="screen-shot" src="img/delivery-what-if.png" data-src-en="img/en/delivery-what-if.png" alt="交期試算畫面截圖" data-alt-en="Delivery what-if screenshot" loading="lazy">
+    <div class="screen-shot-caption"><span lang="zh">交期試算畫面截圖（示意，實際欄位/資料依權限與查詢條件而異）</span><span lang="en">Delivery what-if screenshot (illustrative; actual fields and data vary by permission and query criteria)</span></div>
+
+    <h2 id="search"><i class="bi bi-search me-2 text-primary"></i><span lang="zh">查詢</span><span lang="en">Search</span></h2>
+    <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">清單列出本廠的試算紀錄，可依生產批篩選、點欄位標題排序；紀錄保留 90 天。</span><span lang="en">The list shows this plant's what-if runs; filter by batch and click column headers to sort. Runs are kept for 90 days.</span></div></div>
+    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">「結果」欄標示「照排程即可／有方案趕得上／趕不上」；試算之後若派工、工單、生產批、機台或日曆有變動，會加註「已過時」。</span><span lang="en">The Result column shows On time as scheduled / A plan makes it / Cannot make it; if dispatches, work orders, batches, machines or the calendar changed after the run, it is marked Outdated.</span></div></div>
+
+    <h2 id="workflow"><i class="bi bi-list-check me-2 text-primary"></i><span lang="zh">作業流程</span><span lang="en">Workflow</span></h2>
+    <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">按「試算交期」，選生產批；目標交期預設帶入該批的計畫完工日。也可以從其他畫面直接帶著生產批進來（見下方〈從哪裡進來〉）。</span><span lang="en">Click "New what-if" and pick a batch; the target due date defaults to the batch's planned finish date. You can also come in from other screens with the batch already filled in (see "Where to start from" below).</span></div></div>
+    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">勾選允許的調整：加班要填每台每天最多再加幾小時；提高優先序可設定不越過哪些高優先批；委外則在工序列填工作天數。</span><span lang="en">Tick the allowed adjustments: for overtime, enter the most extra hours per machine per day; for priority, set which high-priority batches must not be passed; for outsourcing, enter working days on the operation row.</span></div></div>
+    <div class="step-row"><span class="step-badge">3</span><div><span lang="zh">按「執行試算」。結果顯示說明、關鍵路徑與方案；每個方案標示是否趕得上、會不會讓別批延誤。</span><span lang="en">Click "Run". The result shows a summary, the critical path and the plans; each plan says whether it makes the date and whether it delays other batches.</span></div></div>
+    <div class="step-row"><span class="step-badge">4</span><div><span lang="zh">決定採用某方案時，照它的「套用清單」逐項到工作日曆、生產批、生產排程畫面調整，完成後重跑排程，再回到這筆試算按方案的「與目前排程比對」確認（見下方〈套用後比對〉）。</span><span lang="en">To adopt a plan, make each change in its checklist in the Work Calendar, Production Batch and Production Schedule screens, rerun the schedule, then come back to this run and click the plan's "Compare with schedule" to confirm (see "After applying: compare" below).</span></div></div>
+    <div class="step-row"><span class="step-badge">5</span><div><span lang="zh">結果標示「已過時」時，按「重新試算」以目前資料重算一次。</span><span lang="en">When a result is marked Outdated, click "Run again" to recalculate on current data.</span></div></div>
+
+    <div class="alert alert-info small"><span lang="zh">只需要本畫面的查看權限：試算只讀取排程資料並留下一筆試算紀錄，不會改動工作日曆、生產批或派工。</span><span lang="en">Only view permission for this screen is needed: a run reads scheduling data and keeps a run record, and never changes the work calendar, batches or dispatches.</span></div>
+
+    <h3 id="entry-points"><span lang="zh">從哪裡進來</span><span lang="en">Where to start from</span></h3>
+    <ul>
+      <li><span lang="zh"><a href="production-batch.html">生產批</a>清單：勾「只看預計延誤」只列預測會晚於須完成日的批；每列的「試算交期」直接帶入該批。</span><span lang="en"><a href="production-batch.html">Production batch</a> list: tick "Predicted late only" to list just the batches forecast to finish after their due date; each row's "What-if" opens this screen with that batch.</span></li>
+      <li><span lang="zh">生產批明細：「預計延誤」標記旁的「試算交期」。</span><span lang="en">Production batch details: the "What-if" button next to the predicted-late badge.</span></li>
+      <li><span lang="zh"><a href="schedule.html">生產排程</a>：在甘特圖點派工開啟派工面板，生產批旁的「試算交期」（另開分頁）。</span><span lang="en"><a href="schedule.html">Production schedule</a>: click a dispatch on the Gantt chart to open the dispatch panel, then "What-if" next to the batch (opens in a new tab).</span></li>
+    </ul>
+    <div class="alert alert-light small border"><span lang="zh">這些連結只在您有本畫面的查看權限時顯示。</span><span lang="en">These links appear only if you can view this screen.</span></div>
+
+    <h2 id="gantt-preview"><i class="bi bi-bar-chart-steps me-2 text-primary"></i><span lang="zh">甘特預覽</span><span lang="en">Gantt preview</span></h2>
+    <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">結果的「照目前排程」一段與每個方案各有「甘特預覽」按鈕；按一下在下方展開，再按一下收起。</span><span lang="en">The "Current schedule" part of the result and each plan have a "Gantt preview" button; click it to open the chart below, and click again to close it.</span></div></div>
+    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">預覽只畫目標批與受影響的批用到的機台（另加方案加班的機台），以工作中心分組；委外的工序集中在「委外」一組。</span><span lang="en">The preview draws only the machines used by the target batch and the affected batches (plus machines with plan overtime), grouped by work center; outsourced operations are grouped under "Outsourced".</span></div></div>
+    <div class="step-row"><span class="step-badge">3</span><div><span lang="zh">滑鼠停在色塊上可看生產批、工單、工序與起訖時間。</span><span lang="en">Hover over a bar to see the batch, work order, operation and its start and end.</span></div></div>
+    <img class="screen-shot" src="img/delivery-what-if-gantt.png" data-src-en="img/en/delivery-what-if-gantt.png" alt="交期試算甘特預覽截圖" data-alt-en="Delivery what-if Gantt preview screenshot" loading="lazy">
+    <div class="screen-shot-caption"><span lang="zh">方案的甘特預覽（示意）</span><span lang="en">Gantt preview of a plan (illustrative)</span></div>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">顏色</span><span lang="en">Colour</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">紅：目標批</span><span lang="en">Red: Target batch</span></td><td><span lang="zh">正在試算的生產批</span><span lang="en">the batch being tested</span></td></tr>
+        <tr><td><span lang="zh">橘：受影響的批</span><span lang="en">Orange: Affected batch</span></td><td><span lang="zh">這個方案會讓它延後完工的生產批</span><span lang="en">batches this plan makes finish later</span></td></tr>
+        <tr><td><span lang="zh">灰：其他批</span><span lang="en">Grey: Other batch</span></td><td><span lang="zh">同一批機台上的其他派工</span><span lang="en">other dispatches on the same machines</span></td></tr>
+        <tr><td><span lang="zh">紫：方案加班</span><span lang="en">Purple: Plan overtime</span></td><td><span lang="zh">方案要加的加班時段，畫在機台名稱加「（加班）」的獨立一列</span><span lang="en">the overtime the plan adds, on its own row named after the machine with "(overtime)"</span></td></tr>
+      </tbody>
+    </table>
+    <div class="alert alert-info small"><span lang="zh">試算紀錄只存方案的調整與結果，預覽是用試算當時的資料日期重新排一次畫出來的；重排的完工時間若與紀錄不同、或試算之後資料已變動（已過時），就不畫並提示重新試算。舊的試算紀錄沒有預覽所需的資料，也請重新試算。</span><span lang="en">A run keeps only each plan's adjustments and results, so the preview replays the plan on the run's data date. If the replayed finish differs from the record, or the data changed after the run (Outdated), nothing is drawn and you are asked to run again. Older runs lack the data a preview needs; run them again too.</span></div>
+
+    <h2 id="compare"><i class="bi bi-arrow-left-right me-2 text-primary"></i><span lang="zh">套用後比對</span><span lang="en">After applying: compare</span></h2>
+    <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">在試算結果的方案上按「與目前排程比對」，下方展開比對結果；每次展開都以當下資料重算，不另存紀錄。</span><span lang="en">Click "Compare with schedule" on a plan in the result; the comparison opens below it. It is recalculated from current data each time it opens and nothing is saved.</span></div></div>
+    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">最上方先說明正式排程的狀態：</span><span lang="en">The top line first states where the real schedule stands:</span>
+      <ul class="mb-0">
+        <li><span lang="zh"><b>還沒重跑過排程</b>（黃）：試算之後沒有執行過排程，「目前排程」仍是試算前的結果。</span><span lang="en"><b>Not rerun</b> (yellow): the schedule has not been run since the what-if, so "Current schedule" is still the old one.</span></li>
+        <li><span lang="zh"><b>重跑後又有異動</b>（黃）：例如套用清單做完了還沒重排；先到生產排程按「執行排程」。</span><span lang="en"><b>Changed since the last run</b> (yellow): for example, the checklist was applied without rerunning; click "Run Schedule" on the Production Schedule screen first.</span></li>
+        <li><span lang="zh"><b>與方案一致</b>（綠）或<b>與方案不一致</b>（紅）：排程已重跑、之後沒有異動，才會比完工。</span><span lang="en"><b>Matches the plan</b> (green) or <b>differs from the plan</b> (red): finish times are compared only once the schedule has been rerun with no change since.</span></li>
+      </ul></div></div>
+    <div class="step-row"><span class="step-badge">3</span><div><span lang="zh">表格逐批列出方案預估與目前排程的完工：目標批在第一列，其後是方案會延後的批。不一致的常見原因是套用清單還沒做完，或試算之後有其他異動（投產、報工、換機、日曆）；需要時重新試算。</span><span lang="en">The table lists, batch by batch, the plan's finish and the current schedule's finish: the target batch first, then the batches the plan delays. A mismatch usually means the checklist is not finished, or something else changed after the what-if (releases, reports, machine changes, calendar); run the what-if again if needed.</span></div></div>
+    <div class="step-row"><span class="step-badge">4</span><div><span lang="zh">「套用清單目前狀態」逐項標示已做／未做，未做的附畫面連結。</span><span lang="en">"Checklist status" marks each item Done or Not done, with a link to the screen for items not done.</span></div></div>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">項目</span><span lang="en">Item</span></th><th><span lang="zh">怎樣算已做</span><span lang="en">Counts as done when</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">加班</span><span lang="en">Overtime</span></td><td><span lang="zh">那台機台當天的工作日曆排到方案要的時刻（試算當時的下班時刻加上方案加班）。日期已過的標「日期已過」、不再檢查；較舊的試算紀錄沒有記下這個時刻，標「無法判斷」，重新試算即可</span><span lang="en">that machine's work calendar for the day runs until the time the plan needs (the end of the day at the time of the what-if plus the plan's overtime). Past dates show "Date passed" and are not checked; older runs did not record this time and show "Unknown" — run the what-if again</span></td></tr>
+        <tr><td><span lang="zh">優先序</span><span lang="en">Priority</span></td><td><span lang="zh">生產批目前的優先序等於方案值</span><span lang="en">the batch's current priority equals the plan's value</span></td></tr>
+        <tr><td><span lang="zh">改派</span><span lang="en">Reassign</span></td><td><span lang="zh">派工目前的機台等於方案用的機台</span><span lang="en">the dispatch is currently on the plan's machine</span></td></tr>
+        <tr><td><span lang="zh">委外</span><span lang="en">Outsource</span></td><td><span lang="zh">系統不檢查，標「由人評估」</span><span lang="en">not checked by the system; shown as "Manual"</span></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="field-reference"><i class="bi bi-table me-2 text-primary"></i><span lang="zh">欄位說明</span><span lang="en">Field reference</span></h2>
+    <h3><span lang="zh">試算條件</span><span lang="en">What-if inputs</span></h3>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">欄位</span><span lang="en">Field</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">生產批</span><span lang="en">Production batch</span></td><td><span class="badge bg-danger"><span lang="zh">必填</span><span lang="en">Required</span></span> <span lang="zh">要試算的生產批；只列本廠有已投產或生產中工單的批</span><span lang="en">the batch to test; only this plant's batches with released or in-progress work orders are listed</span></td></tr>
+        <tr><td><span lang="zh">目標交期</span><span lang="en">Target due date</span></td><td><span class="badge bg-danger"><span lang="zh">必填</span><span lang="en">Required</span></span> <span lang="zh">當天 23:59:59 前完工即算趕上（工廠當地時間）</span><span lang="en">finishing by 23:59:59 that day counts as on time (plant local time)</span></td></tr>
+        <tr><td><span lang="zh">加班／每台每天最多再加</span><span lang="en">Overtime / At most extra per machine per day</span></td><td><span lang="zh">在工作日曆原有加班之上再加的時數，0.5～12 小時，預設 2。只加在有正班的日子，且正班＋加班不超過 24 小時、不跨過午夜。方案會標示「加班上限為試算者輸入」</span><span lang="en">hours added on top of the calendar's existing overtime, 0.5–12, default 2. Only on days with a regular shift; regular + overtime at most 24 hours and not past midnight. Plans are marked "Overtime limit entered by you"</span></td></tr>
+        <tr><td><span lang="zh">提高優先序／不越過優先序 ≤</span><span lang="en">Raise priority / Do not pass batches with priority ≤</span></td><td><span lang="zh">只在本廠自動重排的排序規則是「優先順序」時有效；數字越小越優先，0＝不保護任何批</span><span lang="en">only applies when the plant's rescheduling rule is Priority; a smaller number is more urgent; 0 = protect no batch</span></td></tr>
+        <tr><td><span lang="zh">解除這批派工的機台鎖定</span><span lang="en">Release this batch's machine locks</span></td><td><span lang="zh">換過機台的派工會鎖在那台；解除後可排到同工作中心最早有空的機台。只動這一批自己的派工</span><span lang="en">reassigned dispatches stay on their machine; released, they may move to the earliest free machine in the work center. Only this batch's dispatches</span></td></tr>
+        <tr><td><span lang="zh">試算委外／委外工作天</span><span lang="en">Try outsourcing / Outsourced working days</span></td><td><span lang="zh">選填，1～365。列出尚未開工、派工都還能重排的自製工序；填了天數的工序當作委外。系統不知道有沒有廠商能做，方案會標示「可行性未經確認」</span><span lang="en">optional, 1–365. Lists in-house operations that have not started and whose dispatches can still be replanned; an operation with days entered is treated as outsourced. Supplier availability is unknown, so such plans are marked unverified</span></td></tr>
+      </tbody>
+    </table>
+    <h3><span lang="zh">清單欄位</span><span lang="en">List columns</span></h3>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">欄位</span><span lang="en">Field</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">試算時間</span><span lang="en">Run at</span></td><td><span lang="zh">按下「執行試算」的時間</span><span lang="en">when "Run" was clicked</span></td></tr>
+        <tr><td><span lang="zh">照目前排程</span><span lang="en">Current schedule</span></td><td><span lang="zh">不做任何調整時預估的完工時間；排不進＝有工序在排程範圍內放不下</span><span lang="en">estimated finish with no adjustment; Cannot schedule = some operation does not fit in the scheduling window</span></td></tr>
+        <tr><td><span lang="zh">最早可完工</span><span lang="en">Earliest finish</span></td><td><span lang="zh">所有方案中最早的完工時間</span><span lang="en">the earliest finish among all plans</span></td></tr>
+        <tr><td><span lang="zh">方案數</span><span lang="en">Plans</span></td><td><span lang="zh">列出的方案數（最多三個）</span><span lang="en">number of plans listed (at most three)</span></td></tr>
+      </tbody>
+    </table>
+    <h3><span lang="zh">試算結果</span><span lang="en">Result</span></h3>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">欄位</span><span lang="en">Field</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">排序規則／凍結時界</span><span lang="en">Rule / freeze window</span></td><td><span lang="zh">取自本廠自動重排設定，與正式排程相同</span><span lang="en">taken from the plant's automatic rescheduling settings, same as the real schedule</span></td></tr>
+        <tr><td><span lang="zh">資料截至</span><span lang="en">Data as of</span></td><td><span lang="zh">試算讀取排程資料的時間；之後資料有變動即標示已過時</span><span lang="en">when the scheduling data was read; any later change marks the run outdated</span></td></tr>
+        <tr><td><span lang="zh">關鍵路徑</span><span lang="en">Critical path</span></td><td><span lang="zh">照目前排程決定完工時間的那條工序鏈；「排隊」＝可開始到實際開工之間在機台前等候的時數，最長的一段就是瓶頸</span><span lang="en">the chain of operations that sets the finish time on the current schedule; Queue = hours between ready and start spent waiting for the machine, and the longest is the bottleneck</span></td></tr>
+        <tr><td><span lang="zh">方案</span><span lang="en">Plan</span></td><td><span lang="zh">依序為：只解除機台鎖定、加班、提高優先序、加班＋提高優先序。每個方案用最少的調整達成最早完工，並列出會使哪些生產批延後多少、是否超過它們的計畫完工</span><span lang="en">in order: release machine locks only, overtime, raise priority, overtime + priority. Each uses the least adjustment for the earliest finish and lists which batches it delays, by how much, and whether past their planned finish</span></td></tr>
+        <tr><td><span lang="zh">未窮舉</span><span lang="en">Not exhaustive</span></td><td><span lang="zh">計算次數（50 次）或時間（10 秒）用完，還有組合沒試，結果可能不是最好的</span><span lang="en">the budget of 50 plans or 10 seconds ran out; some combinations were not tried, so the result may not be the best</span></td></tr>
+        <tr><td><span lang="zh">甘特預覽</span><span lang="en">Gantt preview</span></td><td><span lang="zh">照目前排程或該方案重排後的機台時間軸，見上方〈甘特預覽〉</span><span lang="en">the machine timeline on the current schedule or after this plan, see "Gantt preview" above</span></td></tr>
+        <tr><td><span lang="zh">套用清單</span><span lang="en">Checklist to apply</span></td><td><span lang="zh">照方案要做的調整：工作日曆加班（逐機台逐日）、生產批優先序、派工改派到方案用的機台、委外評估。系統沒有「解除鎖定」動作，改派到方案用的機台結果相同</span><span lang="en">the changes to make: calendar overtime (per machine per day), batch priority, reassigning dispatches to the plan's machine, outsourcing checks. There is no "release lock" action; reassigning to the plan's machine gives the same result</span></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="related-screens"><i class="bi bi-link-45deg me-2 text-primary"></i><span lang="zh">相關畫面</span><span lang="en">Related screens</span></h2>
+    <p><a href="schedule.html"><span lang="zh">生產排程</span><span lang="en">Production Schedule</span></a> ・ <a href="work-calendar.html"><span lang="zh">工作日曆</span><span lang="en">Work Calendar</span></a> ・ <a href="production-batch.html"><span lang="zh">生產批查詢</span><span lang="en">Production Batches</span></a> ・ <a href="schedule-query.html"><span lang="zh">排程查詢</span><span lang="en">Schedule Query</span></a></p>
+
+  </main>
+</div>
+</body>
+</html>

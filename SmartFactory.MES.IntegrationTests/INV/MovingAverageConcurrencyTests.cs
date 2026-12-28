@@ -71,6 +71,7 @@ namespace SmartFactory.MES.IntegrationTests.INV
                     PlantId = Plant, DocNo = docNo, LineNo = 1, ProductCode = Mat,
                     LocationCode = location, LotNo = "", Qty = 10m,
                     TypeCode = "PI", TypeCategory = "Purchase", MovementDate = Day,
+                    PartnerCode = Supplier,   // 與真實上架入口一致：收貨異動帶供應商（批號追溯鍵，FlowTestBase 收尾會驗）
                     UomCode = Uom, StockUomCode = Uom, UnitPrice = price,
                     UpdateQtyPutAwayAsync      = _ => Task.CompletedTask,
                     CheckAllLinesCompleteAsync = () => Task.FromResult(true),

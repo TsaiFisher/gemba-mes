@@ -442,6 +442,7 @@ public class PurchaseServiceUpdateTests : TestBase
                     ReceiptQty = 10, UomCode = "PC", StockQty = 10, StockUomCode = "PC",
                     UnitPrice = 100, CurrencyCode = "TWD", ExchangeRate = 1,
                     TaxRate = 0.05m, LineAmount = 1000, TaxAmount = 50, TotalAmount = 1050,
+                    SupplierLotNo = " SL-9 ",
                 }
             }
         };
@@ -451,6 +452,7 @@ public class PurchaseServiceUpdateTests : TestBase
         Assert.Equal("PE2025000001", result.GoodsReceiptId);
         Assert.Single(result.Lines);
         Assert.Equal(1050m, result.TotalAmount);
+        Assert.Equal("SL-9", result.Lines.Single().SupplierLotNo);      // 修改也走同一個正規化（F5）
     }
 
     // ── GoodsReturn Delete ────────────────────────────────────────────────────

@@ -308,3 +308,23 @@ test('business writes carry the page user plant snapshot', async () => {
     await api.apiCall('POST', '/api/mobile/reports', { qty: 1 });
     expect(global.fetch.mock.calls[0][1].headers['X-Plant-Context']).toBe('A');
 });
+
+test('showToast：訊息只當文字，同一毫秒的兩則各自顯示', () => {
+    // 2026-12-28 白箱 F3：訊息會夾帶伺服器回傳的品號、批號，也可能是掃到的條碼內容，原本直接接進 HTML。
+    // 元素原本以毫秒時間當 id 再找回來，同一毫秒的第二則會找到第一則，自己永遠不顯示也不消失。
+    const { api } = loadApi();
+    jest.spyOn(Date, 'now').mockReturnValue(1);
+    const evil = '<img src=x data-pwn onerror="globalThis.__pwn=1">&amp;';
+
+    api.showToast(evil, 'danger');
+    api.showToast('第二則');
+
+    const toasts = [...document.querySelectorAll('#toast-container > .toast')];
+    expect(toasts.map(x => x.querySelector('.toast-body').textContent)).toEqual([evil, '第二則']);
+    expect(toasts.map(x => x.className)).toEqual([
+        'toast align-items-center text-bg-danger border-0', 'toast align-items-center text-bg-info border-0']);
+    expect(document.querySelector('[data-pwn]')).toBeNull();
+    toasts[0].dispatchEvent(new Event('hidden.bs.toast'));
+    expect(document.querySelectorAll('#toast-container > .toast')).toHaveLength(1);
+    Date.now.mockRestore();
+});

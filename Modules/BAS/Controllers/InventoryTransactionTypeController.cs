@@ -203,21 +203,25 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
         {
             if (!await _permissionService.CanDelete(MenuKey)) return Forbid();
             var rec = await _context.InventoryTransactionTypes.FindAsync(id);
-            if (rec != null)
+            if (rec == null)
             {
-                if (rec.IsSystemType)
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["SystemRecordCannotDelete"].Value });
-                    return StatusCode(409);
-                }
-                _context.InventoryTransactionTypes.Remove(rec);
-                try { await _context.SaveChangesAsync(); }
-                catch (DbUpdateException)
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
-                    return StatusCode(500);
-                }
+                if (IsAjax) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                return NotFound();
             }
+
+            if (rec.IsSystemType)
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["SystemRecordCannotDelete"].Value });
+                return StatusCode(409);
+            }
+            _context.InventoryTransactionTypes.Remove(rec);
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
+                return StatusCode(500);
+            }
+
             if (IsAjax) return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
             return RedirectToAction(nameof(Index), new { searched = true });
         }

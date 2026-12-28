@@ -20,7 +20,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── W-6／N-3 ─────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task W6_備料單不帶已發的料_手機確認鎖庫存_逐行選來源儲位移入備料倉()
         {
             await ResetFixtureAsync();
@@ -79,7 +79,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── W-7／N-5 ─────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task W7_領料Pull料_手機申請待核准_桌機核准_手機揀料過帳_退料超量擋下說明可退量_合理量建草稿()
         {
             await ResetFixtureAsync();
@@ -152,7 +152,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── W-13 ─────────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task W13_倉儲選單三張料件卡的待辦數等於點進去的筆數()
         {
             // 每張卡至少一筆，比對才有意義（全是 0 時「相等」什麼都沒證明）
@@ -205,7 +205,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             }
         }
 
-        [Fact]
+        [UiFact]
         public async Task W13_沒有備料作業權限_那張卡不顯示數字_也不跳無權限()
         {
             await SeedFixture.ExecAsync("""

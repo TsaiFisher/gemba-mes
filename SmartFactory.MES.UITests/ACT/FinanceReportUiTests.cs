@@ -55,7 +55,7 @@ namespace SmartFactory.MES.UITests.ACT
 
         // ── 帳齡 ────────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task AR帳齡_五個區間與合計對得上種子_已收清與作廢不列入()
         {
             var page = await OpenAsync($"/ARAging?asOf={LocalToday}&searchCustomer=E2E-AGC&searched=true");
@@ -66,7 +66,7 @@ namespace SmartFactory.MES.UITests.ACT
             Assert.Equal(new[] { 1000m, 2000m, 2000m, 4000m, 5000m, 14000m }, v);
         }
 
-        [Fact]
+        [UiFact]
         public async Task AP帳齡_五個區間與合計對得上種子_已付清與作廢不列入()
         {
             var page = await OpenAsync($"/APAging?asOf={LocalToday}&searchSupplier=E2E-AGS&searched=true");
@@ -82,7 +82,7 @@ namespace SmartFactory.MES.UITests.ACT
         /// 未到期 1000×0.5%=5、1-30 2000×2%=40、31-60 2000×5%=100、61-90 4000×10%=400、90+ 5000×30%=1500。
         /// 改寫前它拿出貨單代 AR——E2E-AGC 沒有任何出貨，這裡會是一張空表。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 呆帳提列_與AR帳齡同口徑_各區間提列金額正確()
         {
             var page = await OpenAsync($"/BadDebtProvision?asOfDate={LocalToday}&searchCustomer=E2E-AGC&searched=true");
@@ -107,7 +107,7 @@ namespace SmartFactory.MES.UITests.ACT
 
         // ── 試算表 ──────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 試算表_專用期間只有種子那張分錄_借貸各一千且平衡()
         {
             var page = await OpenAsync($"/TrialBalance?fromPeriod={E2EPeriod}&toPeriod={E2EPeriod}&searched=true");
@@ -123,7 +123,7 @@ namespace SmartFactory.MES.UITests.ACT
             Assert.Equal(1000m, Money(creditRow[4]));         // 本期貸方
         }
 
-        [Fact]
+        [UiFact]
         public async Task 試算表_當期含全部流程測試的分錄仍借貸平衡()
         {
             // 這支驗的是**所有其他測試過的帳**：任何一條流程產生不平衡的分錄，這裡就會紅。
@@ -163,7 +163,7 @@ namespace SmartFactory.MES.UITests.ACT
             Assert.Fail($"{action} 按下後 15 秒內資料庫沒有結果。");
         }
 
-        [Fact]
+        [UiFact]
         public async Task NRV_執行批次後減損品的淨變現價值與減損金額正確()
         {
             var page = await OpenAsync($"/NrvAssessment?searchPeriod={E2EPeriod}&searched=true");
@@ -191,7 +191,7 @@ namespace SmartFactory.MES.UITests.ACT
         /// 與 ECL 存下的各區餘額逐區比對；再驗種子那 14000 確實都落在該在的區間裡。
         /// 對照用本幣而不是照抄 ECL 的算法，是刻意的——兩者對不上，就是 ECL 口徑錯了。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task ECL_執行批次後各帳齡區間餘額等於未結應收本幣餘額()
         {
             Assert.True(await SeedFixture.ScalarAsync<long>("""SELECT count(*) FROM "EclLossRates" """) == 0,

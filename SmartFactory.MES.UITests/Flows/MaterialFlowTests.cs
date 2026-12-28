@@ -31,7 +31,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         // ── ① 備料後發料 ───────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 備料後發料_從原儲位發被擋_改從備料區發_備料區扣帳原儲位不動_鎖量釋放()
         {
             await ResetFixtureAsync();
@@ -60,7 +60,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         // ── ② 領料申請 ─────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 領料申請_送審核准揀料過帳_原料扣帳_工單已發量累計()
         {
             await ResetFixtureAsync();
@@ -82,7 +82,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         // ── ③ 發料後退料 ───────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 發料後退料_倉庫收料過帳_庫存回補_工單已退量累計()
         {
             await ResetFixtureAsync();
@@ -108,7 +108,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         // ── ④ 投產自動產生 Push 發料單 ────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 投產自動產生Push發料單_指定儲位後過帳_兩個料都扣帳()
         {
             await ResetFixtureAsync();
@@ -139,7 +139,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         // ── ⑤ 委外發料／退料 ──────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 委外發料與委外退料_過帳後庫存扣回()
         {
             await ResetFixtureAsync();
@@ -162,7 +162,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         // ── 重算為 0 不得投產 ───────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 成品庫存已足_投產被擋並說明不需生產_工單維持未投產_不產生發料單()
         {
             await ResetFixtureAsync();

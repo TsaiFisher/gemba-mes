@@ -30,7 +30,7 @@ namespace SmartFactory.MES.UITests.BAS
             return page;
         }
 
-        [Theory]
+        [UiTheory]
         [InlineData("/Uom")]
         [InlineData("/Warehouse")]
         [InlineData("/ShiftGroup")]

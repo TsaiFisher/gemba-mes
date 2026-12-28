@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace SmartFactory.MES.Models
 {
@@ -34,8 +35,8 @@ namespace SmartFactory.MES.Models
         [Required, MaxLength(20)]
         public string SheetStatus { get; set; } = "Counting";
 
-        [MaxLength(450)] public string? ClosedBy  { get; set; }
-        public DateTime? ClosedAt { get; set; }
+        [BindNever, MaxLength(450)] public string? ClosedBy  { get; set; }
+        [BindNever] public DateTime? ClosedAt { get; set; }
 
         /// <summary>
         /// 結帳時產生的盤盈虧調整單號（一張清冊終身只對一張）。
@@ -49,7 +50,7 @@ namespace SmartFactory.MES.Models
         /// 記下單號並在 <c>Close</c> 開頭擋掉，把冪等從「行為」變成「資料上的事實」；
         /// 搭配 (PlantId, AdjustmentDocId) 唯一索引，連繞過應用層都擋得住。
         /// </summary>
-        [MaxLength(30)] public string? AdjustmentDocId { get; set; }
+        [BindNever, MaxLength(30)] public string? AdjustmentDocId { get; set; }
 
         [MaxLength(500)] public string? Remarks { get; set; }
 

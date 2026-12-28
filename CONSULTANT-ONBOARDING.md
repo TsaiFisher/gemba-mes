@@ -123,16 +123,19 @@ SmartFactory.MES/
 ### 選項 A：Docker（推薦）
 
 ```bash
-# 使用提供的 docker-compose.yml
-docker compose up -d db
-
-# 或僅啟動 PostgreSQL
-docker run -d --name mes-db \
+# 開發只需要資料庫，直接啟動 PostgreSQL 容器（只綁本機，不對區域網路開放）
+docker run -d --name mes-db --restart unless-stopped \
   -e POSTGRES_DB=SmartFactoryMES \
   -e POSTGRES_USER=dev \
   -e POSTGRES_PASSWORD=Dev12345 \
-  -p 5432:5432 postgres:15
+  -p 127.0.0.1:5432:5432 \
+  -v mes-dev-pgdata:/var/lib/postgresql/data \
+  postgres:16-alpine
 ```
+
+> 不要用 `docker compose up -d db` 起開發資料庫：`docker-compose.yml` 是正式部署用，
+> `ALLOWED_HOSTS`、`TRUSTED_PROXY_IP`、`DB_ENCRYPTED` 等必填變數沒設時，compose 會先解析整份檔案而直接報錯
+> （`required variable … is missing a value`），即使只啟動 `db` 也一樣。
 
 ### 選項 B：本機 PostgreSQL
 
@@ -361,9 +364,10 @@ git config core.hooksPath .githooks
 
 **方法 A：Docker（推薦）**
 
+依〈步驟六 選項 A〉以 `docker run` 啟動 `mes-db`（不要用 `docker compose up -d db`，理由見該節），然後：
+
 ```bash
-docker compose up -d db
-docker compose ps   # 確認 db 狀態為 running
+docker ps --filter name=mes-db   # 確認狀態為 Up
 ```
 
 **方法 B：本機 PostgreSQL**
@@ -475,7 +479,7 @@ dotnet watch run --urls "http://localhost:5110;https://localhost:7054"
 | D1 | 複製企業 Repo | `git clone ...` | ☐ |
 | D2 | 連結 upstream | `git remote add upstream ...` | ☐ |
 | D3 | 啟用 Hook | `git config core.hooksPath .githooks` | ☐ |
-| D4 | 啟動資料庫 | `docker compose up -d db` | ☐ |
+| D4 | 啟動資料庫 | `docker run … postgres:16-alpine`（見步驟六 選項 A） | ☐ |
 | D5 | 取得申請碼申請授權 | `dotnet run --project SmartFactory.MES.MachineId` → 開啟登記網址 | ☐ |
 | D6 | 安裝授權套件 | 放置 `license.json` 與 DLL | ☐ |
 | D7 | 加密連線字串 | `dotnet run --project tools/EncryptConnectionString` | ☐ |
@@ -486,7 +490,7 @@ dotnet watch run --urls "http://localhost:5110;https://localhost:7054"
 
 ## 正式環境建立程序（完整步驟） `[企業 IT]`
 
-> 生產伺服器**首次部署**時依序執行。後續版本更新只需 `docker compose pull && docker compose up -d`。
+> 生產伺服器**首次部署**時依序執行。後續版本更新見〈版本更新〉——**更新前一定先備份資料庫**。
 
 ### 前置確認
 
@@ -504,41 +508,69 @@ curl --version
 sudo mkdir -p /opt/smartfactory-mes/Security
 sudo chown -R $USER:$USER /opt/smartfactory-mes
 cd /opt/smartfactory-mes
+touch license.json   # 先建空檔佔位，P5 再換成正式授權
 ```
+
+> **`touch license.json` 不可省略**：P4 的 `docker compose run` 會掛載 `./license.json`，
+> 來源不存在時 Docker 會把它建成 **root 擁有的空目錄**，P5 就放不進授權檔、系統永遠找不到授權。
 
 ---
 
 ### 步驟 P2　取得部署檔案
 
-從顧問或 SmartFactory 取得以下檔案，放至部署目錄：
+從顧問或 SmartFactory 取得部署檔案，兩種方式擇一：
+
+- **預建映像（建議）**：顧問提供的 `docker-compose.yml` 中，`app` 以 `image: <registry>/<名稱>:${APP_VERSION}`
+  取代 `build:`。部署目錄只需要下列檔案。
+- **原始碼建置**：取得與授權同版本的**完整原始碼**，以原始碼根目錄作為部署目錄。
+  `docker-compose.yml` 的 `build: context: .` 需要整份原始碼，只拿 `Dockerfile` 建不起來。
 
 ```
 /opt/smartfactory-mes/
 ├── docker-compose.yml       ← 顧問提供
-├── Dockerfile               ← 顧問提供（或使用預建 Image）
-└── .env                     ← 自行建立（見步驟 P3）
+├── deploy/db-init/
+│   └── 10-mes-app-role.sh   ← 顧問提供（與 docker-compose.yml 同版）：第一次建立資料庫時建 app 專用角色
+├── .env                     ← 自行建立（見步驟 P3）
+├── license.json             ← P1 先建空檔，P5 換成正式授權
+└── Security/                ← P5 放入 Security DLL
 ```
+
+> **`deploy/db-init/` 不可漏**：compose 把它掛進資料庫容器的初始化目錄。缺了它 Docker 會建成空目錄，
+> 資料庫照常建立卻**沒有** app 專用角色 `mes_app`，app 連不上（見常見問題）。原始碼建置時它已在原始碼裡。
 
 ---
 
 ### 步驟 P3　建立環境變數檔
 
-套件內含 `.env.example` 作為範本，可擇一方式建立 `.env`：
+`docker-compose.yml` 把下列變數設為**必填**：缺任何一個，**所有** `docker compose` 指令都會直接報錯
+（`required variable … is missing a value`）——compose 會先解析整份檔案，即使只執行工具也一樣。
 
-**方式一：從範本複製再編輯**
-```bash
-cp /opt/smartfactory-mes/.env.example /opt/smartfactory-mes/.env
-nano /opt/smartfactory-mes/.env   # 將 DB_PASSWORD 改為真實密碼
-```
+| 變數 | 填什麼 |
+|------|--------|
+| `DB_PASSWORD` | 資料庫**超級使用者** `dev` 的密碼（至少 16 字元）。只給初始化、備份、還原用，app 不用它連線。只在**第一次**建立資料庫時寫入；之後改這裡**不會**改到資料庫，要另外 `ALTER ROLE` |
+| `ALLOWED_HOSTS` | 使用者在瀏覽器網址列輸入的主機名稱，多個以分號分隔，不含 `https://` 與埠號（例：`mes.example.com`）。其他 Host 一律回 400 |
+| `TRUSTED_PROXY_IP` | 反向代理連進容器時的來源 IP。容器只綁 `127.0.0.1:8080`，反向代理一定在同一台主機，Kestrel 看到的是 compose 網路的**閘道位址**；網路要到 P4 第一次執行 compose 才建立，所以先填 `127.0.0.1`（暫時值，等於尚未信任任何代理），P7 再改成實際值 |
+| `DB_ENCRYPTED` | 加密連線字串，P6 才產生。在那之前的指令以 `DB_ENCRYPTED=pending` 前綴暫時通過檢查 |
 
-**方式二：直接建立**
+另外一項 compose 不檢查、但**全新安裝必填**：
+
+| 變數 | 填什麼 |
+|------|--------|
+| `DB_APP_PASSWORD` | app 專用資料庫角色 `mes_app` 的密碼（至少 16 字元，**不可與 `DB_PASSWORD` 相同**）。第一次建立資料庫時建角色用；P6 加密的連線字串用的就是它。沒設時資料庫初始化會失敗（見常見問題） |
+
+> **為什麼分兩個角色**：`mes_app` 不是超級使用者、不能建庫建角色，但它擁有資料庫，啟動時的 Migration 照常可跑。
+> 萬一系統出現 SQL 注入，攻擊者拿到的只是 `mes_app`——讀不到主機檔案、不能執行系統指令、不能改伺服器設定。
+
+套件（原始碼）內含 `.env.example` 範本，可複製後編輯；或直接建立：
+
 ```bash
 cat > /opt/smartfactory-mes/.env << 'EOF'
 DB_PASSWORD=請設定強密碼（至少16字元，含大小寫數字特殊字元）
+DB_APP_PASSWORD=請設定另一組強密碼（至少16字元，不可與 DB_PASSWORD 相同）
+ALLOWED_HOSTS=mes.example.com
+TRUSTED_PROXY_IP=127.0.0.1
+# DB_ENCRYPTED=（步驟 P6 產生後填入）
 EOF
-```
-
-```bash
 chmod 600 /opt/smartfactory-mes/.env   # 僅擁有者可讀
 ```
 
@@ -553,9 +585,11 @@ chmod 600 /opt/smartfactory-mes/.env   # 僅擁有者可讀
 
 ```bash
 cd /opt/smartfactory-mes
-docker compose build app        # 或使用預建 Image
-docker compose run --rm --no-deps --entrypoint dotnet app tools/MachineId/SmartFactory.MES.MachineId.dll --init
-docker compose run --rm --no-deps --entrypoint dotnet app tools/MachineId/SmartFactory.MES.MachineId.dll
+# DB_ENCRYPTED 要到 P6 才有：每行前面的 DB_ENCRYPTED=pending 只讓 compose 通過必填檢查，
+# 只對該行有效、不會寫進 .env（不要改用 export，否則同一個終端機之後的 up 會吃到佔位值）
+DB_ENCRYPTED=pending docker compose build app       # 預建映像改用：DB_ENCRYPTED=pending docker compose pull app
+DB_ENCRYPTED=pending docker compose run --rm --no-deps --entrypoint dotnet app tools/MachineId/SmartFactory.MES.MachineId.dll --init
+DB_ENCRYPTED=pending docker compose run --rm --no-deps --entrypoint dotnet app tools/MachineId/SmartFactory.MES.MachineId.dll
 # 印出：部署類型「容器」、申請碼、登記網址
 ```
 
@@ -582,12 +616,14 @@ chmod 644 /opt/smartfactory-mes/license.json /opt/smartfactory-mes/Security/Smar
 
 ```bash
 LICENSEID=$(python3 -c "import json;print(json.load(open('license.json'))['licenseId'])")
-docker compose run --rm --no-deps --entrypoint dotnet app tools/EncryptConnectionString/EncryptConnectionString.dll \
+DB_ENCRYPTED=pending docker compose run --rm --no-deps --entrypoint dotnet app tools/EncryptConnectionString/EncryptConnectionString.dll \
   --license-id "$LICENSEID" \
-  --plaintext "Host=db;Port=5432;Database=SmartFactoryMES;Username=dev;Password=<.env 的 DB_PASSWORD>" \
+  --plaintext "Host=db;Port=5432;Database=SmartFactoryMES;Username=mes_app;Password=<.env 的 DB_APP_PASSWORD>" \
   --no-host-binding --verify
 # 指紋自動取自 anchor volume 裡的錨定檔；容器授權沒有主機識別碼，所以用 --no-host-binding（輸出 ENC:v2）
 ```
+
+> 帳號一定是 `mes_app`，**不要用 `dev`**：`dev` 是超級使用者，只給維運。P9 會檢查 app 實際用哪個帳號連線。
 
 把輸出的 `ENC:v2:...` 寫進 `.env`：
 
@@ -599,25 +635,71 @@ echo 'DB_ENCRYPTED=ENC:v2:{上方輸出值}' >> /opt/smartfactory-mes/.env
 
 ---
 
-### 步驟 P7　確認 docker-compose.yml 的 app 設定
+### 步驟 P7　設定反向代理與信任位址
 
-```yaml
-services:
-  app:
-    environment:
-      ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__DefaultConnection: ""
-      ConnectionStrings__DefaultEncrypted: ${DB_ENCRYPTED}
-    volumes:
-      - anchor:/var/lib/smartfactory          # 錨定檔＋授權確認結果（lease.json）
-      - ./license.json:/app/license.json:ro
-      - ./Security:/app/Security:ro
-volumes:
-  anchor:
+容器只綁 `127.0.0.1:8080`、只講 HTTP，**必須**在同一台主機以反向代理（nginx／Caddy／IIS）終結 HTTPS 後轉進來。
+
+**1. 把 `TRUSTED_PROXY_IP` 改成 compose 網路的閘道位址**（網路已在 P4 建立）：
+
+```bash
+cd /opt/smartfactory-mes
+docker network inspect "$(basename "$PWD")_default" -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}'
+# 例：172.19.0.1 → 寫回 .env 的 TRUSTED_PROXY_IP
 ```
 
-> 授權確認結果（`lease.json`）也寫在 `anchor` volume，容器重建後不必重新確認。
+> 網路名稱是「compose 專案名稱＋`_default`」，專案名稱預設為目錄名稱；設過 `COMPOSE_PROJECT_NAME` 就改用它。
+> 主機上的反向代理連 `127.0.0.1:8080` 時，容器看到的來源就是這個閘道位址（已實測）。
+
+**2. 反向代理必須轉送這三個標頭**（nginx 範例）：
+
+```nginx
+location / {
+    proxy_pass         http://127.0.0.1:8080;
+    proxy_set_header   Host              $host;                       # 不設會送 127.0.0.1:8080，被 ALLOWED_HOSTS 擋成 400
+    proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;  # 使用者真實 IP（登入限流、稽核日誌）
+    proxy_set_header   X-Forwarded-Proto $scheme;                     # 讓系統知道是 HTTPS（Secure cookie）
+}
+```
+
+**3. 確認 `docker-compose.yml` 的 app 設定**（範本已包含，顧問改過的版本請逐項核對）：
+
+| 項目 | 用途 |
+|------|------|
+| `AllowedHosts: ${ALLOWED_HOSTS}`、`Security__KnownProxies__0: ${TRUSTED_PROXY_IP}` | Host 白名單、信任的代理 |
+| `ConnectionStrings__DefaultEncrypted: ${DB_ENCRYPTED}`（`DefaultConnection` 留空） | 加密連線字串 |
+| `DATAPROTECTION_KEYS_DIR: /app/keys`＋`dpkeys` volume | 登入金鑰跨容器重建保存，版本更新後不會全員被登出 |
+| `anchor` volume（`/var/lib/smartfactory`） | 錨定檔＋授權確認結果（`lease.json`）；**刪掉＝換身分，要重新申請授權** |
+| `./license.json`、`./Security` 唯讀掛載 | 授權檔與 Security DLL |
+
 > 不要再設定 `hostname` 或 `SMARTFACTORY_INSTANCE_ID`：指紋已不看 hostname，環境變數錨定碼則只限 CI，客戶授權會拒絕。
+
+---
+
+### 步驟 P7b　登入金鑰加密（建議）
+
+登入 cookie 與表單防偽 token 的金鑰（DataProtection）存在 `dpkeys` volume，**Linux 與容器預設是明文**：
+拿到 volume（或它的備份）就能偽造登入。啟動日誌出現「DataProtection 金鑰以明文存於…」就是這種情況。改用憑證加密：
+
+```bash
+cd /opt/smartfactory-mes
+mkdir -p secrets && chmod 700 secrets
+openssl rand -base64 32 > secrets/dp-cert.password
+openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj "/CN=SmartFactory DataProtection" \
+  -keyout secrets/dp-key.pem -out secrets/dp-cert.pem
+openssl pkcs12 -export -inkey secrets/dp-key.pem -in secrets/dp-cert.pem \
+  -out secrets/dp-cert.pfx -passout file:secrets/dp-cert.password
+rm secrets/dp-key.pem secrets/dp-cert.pem
+sudo chown 1000:1000 secrets/dp-cert.pfx secrets/dp-cert.password && sudo chmod 600 secrets/dp-cert.pfx secrets/dp-cert.password
+```
+
+- 取消 `docker-compose.yml` 裡 `DATAPROTECTION_CERT_PATH`／`DATAPROTECTION_CERT_PASSWORD_FILE` 兩行、app 的 `secrets:` 與檔尾 `secrets` 區段的註解。
+- **擁有者必須是 UID 1000**：compose 的 secrets 以原檔權限掛進容器（已實測），容器內以 UID 1000 的 appuser 執行，
+  讀不到就會中止啟動。
+- 設了卻載不起來（路徑、密碼錯、沒有私鑰）會**直接中止啟動**，不會默默退回明文。
+- 憑證**另外**保管，不要跟 `dpkeys` volume 放在同一份備份裡——放在一起就失去意義。
+  弄丟憑證的後果是所有人要重新登入一次，不會遺失資料。
+- 啟用前已產生的明文金鑰仍留在 volume，到期（約 90 天）才汰換。要立即收斂：停服務、刪掉 volume 裡的
+  `key-*.xml`、再啟動（所有人重新登入一次）。
 
 ---
 
@@ -635,11 +717,25 @@ docker compose logs -f app
 
 ---
 
-### 步驟 P9　驗證健康狀態
+### 步驟 P9　驗證健康狀態與代理設定
 
 ```bash
 curl -s http://localhost:8080/health
 # 預期（完成確認後）：{"status":"Healthy"}
+```
+
+從使用者電腦以正式網址登入一次，到「管理系統 › 稽核日誌」看這筆登入紀錄的 IP：
+
+- 是使用者電腦的 IP → 代理設定正確。
+- 是 `172.x.0.1` 這類閘道位址 → `TRUSTED_PROXY_IP` 不對，或反向代理沒送 `X-Forwarded-For`。
+  系統會把所有人當成同一個 IP：**登入限流變成全廠共用一個額度**、稽核紀錄失去來源。修正後 `docker compose up -d`。
+
+確認 app 是以 `mes_app` 連線（不是超級使用者 `dev`）：
+
+```bash
+docker compose exec -T db psql -U dev -d SmartFactoryMES -Atc \
+  "SELECT DISTINCT usename FROM pg_stat_activity WHERE datname = 'SmartFactoryMES' AND pid <> pg_backend_pid()"
+# 預期只印出：mes_app。印出 dev＝P6 用錯帳號，改用 mes_app 重做 P6
 ```
 
 ---
@@ -650,34 +746,117 @@ curl -s http://localhost:8080/health
 |---|------|--------|:----:|
 | P1 | 建立部署目錄 | 企業 IT | ☐ |
 | P2 | 取得部署檔案 | 企業 IT + 顧問 | ☐ |
-| P3 | 建立 `.env`（DB 密碼）| 企業 IT | ☐ |
+| P3 | 建立 `.env`（四個必填變數＋`DB_APP_PASSWORD`，`DB_ENCRYPTED` 留待 P6）| 企業 IT | ☐ |
 | P4 | 產生錨定碼、取得申請碼申請授權 | 企業 IT → SmartFactory | ☐ |
 | P5 | 安裝授權套件 | 企業 IT | ☐ |
 | P6 | 在容器內加密生產連線字串，寫入 `.env` | 企業 IT | ☐ |
-| P7 | 確認 docker-compose.yml 掛載設定 | 企業 IT | ☐ |
+| P7 | 設定反向代理（三個標頭）、`TRUSTED_PROXY_IP` 改為閘道位址 | 企業 IT | ☐ |
+| P7b | （建議）登入金鑰以憑證加密 | 企業 IT | ☐ |
 | P8 | 啟動服務，完成第一次「確認授權」 | 企業 IT | ☐ |
-| P9 | 驗證 `/health` 端點 | 企業 IT | ☐ |
-| — | 備份 `anchor` volume、`license.json`、資料庫 | 企業 IT | ☐ |
+| P9 | 驗證 `/health`、稽核日誌記到使用者真實 IP、app 以 `mes_app` 連線 | 企業 IT | ☐ |
+| — | 備份 `anchor` volume、`license.json`、資料庫（P7b 的憑證另外保管） | 企業 IT | ☐ |
 
 ---
 
 ### 版本更新（日後例行）
 
+新版的資料庫 Migration 會在啟動時**自動套用**；套用後資料表結構就前進了，之後換回舊映像**不等於**回滾。
+所以**每次更新前先備份資料庫**：
+
 ```bash
 cd /opt/smartfactory-mes
-docker compose pull        # 拉取新版 Image
-docker compose up -d       # 滾動更新（舊容器停止，新容器啟動）；新 Migration 於啟動時自動套用
+mkdir -p backups
+docker compose exec -T db pg_dump -U dev -Fc SmartFactoryMES > "backups/$(date +%Y%m%d-%H%M)-before-update.dump"
+ls -lh backups/ | tail -1          # 確認檔案不是 0 位元組
+
+# 預建映像：
+docker compose pull app && docker compose up -d
+# 原始碼建置：換上新版原始碼後
+docker compose up -d --build
 ```
 
-版本回滾：
+### 版本回滾
+
+回滾＝**還原更新前的備份**＋換回舊版。更新後新增的資料會一起消失，回滾前先確認可以接受：
 
 ```bash
-APP_VERSION=v1.1.0 docker compose up -d   # 指定舊版 tag
+cd /opt/smartfactory-mes
+docker compose stop app
+# 刪庫重建再還原。不要只用 pg_restore --clean：它只清掉備份裡有的物件，新版 Migration 建的資料表會殘留，
+# 下次再升級時會撞「資料表已存在」（已實測）。
+# 重建時資料庫要交給 mes_app（-O mes_app）、還原的物件也以 mes_app 身分建立（--no-owner --role=mes_app）：
+# 只用 createdb -U dev 的話資料庫會歸 dev，mes_app 失去建表權限，下一次升級的 Migration 會失敗。
+docker compose exec -T db dropdb -U dev --force SmartFactoryMES
+docker compose exec -T db createdb -U dev -O mes_app SmartFactoryMES
+docker compose exec -T db pg_restore -U dev --no-owner --role=mes_app --exit-on-error --single-transaction \
+  -d SmartFactoryMES < backups/<更新前那份>.dump
+# 尚未轉換、app 仍以 dev 連線的舊部署：去掉 -O mes_app 與 --no-owner --role=mes_app
+
+# 換回舊版：預建映像指定舊版 tag（compose 的 image 有使用 ${APP_VERSION} 時）；原始碼建置則取回舊版原始碼後加 --build
+APP_VERSION=v1.1.0 docker compose up -d
 ```
+
+### 既有部署改用 app 專用資料庫角色（一次性）
+
+2026-12 以前建立的部署，app 以超級使用者 `dev` 連線、資料表也都歸 `dev`。轉換步驟如下，期間系統停機。
+只換 `docker-compose.yml` 而不做下列步驟，系統會照舊以 `dev` 運作（不會壞，但沒有得到保護）。
+
+```bash
+cd /opt/smartfactory-mes
+# 1. 取得新版 docker-compose.yml 與 deploy/db-init/10-mes-app-role.sh；.env 加上 DB_APP_PASSWORD（見 P3）
+# 2. 停 app、備份（這份備份也是下面還原的來源）
+docker compose stop app
+mkdir -p backups
+docker compose exec -T db pg_dump -U dev -Fc SmartFactoryMES > backups/$(date +%Y%m%d-%H%M)-before-app-role.dump
+ls -lh backups/ | tail -1                      # 確認不是 0 位元組
+# 3. 以新設定重建資料庫容器（資料 volume 不動），建立 mes_app
+docker compose up -d db
+docker compose exec -T db bash /docker-entrypoint-initdb.d/10-mes-app-role.sh
+# 4. 重建資料庫交給 mes_app，以 mes_app 身分還原（全部資料表改歸 mes_app）
+docker compose exec -T db dropdb -U dev --force SmartFactoryMES
+docker compose exec -T db createdb -U dev -O mes_app SmartFactoryMES
+docker compose exec -T db pg_restore -U dev --no-owner --role=mes_app --exit-on-error --single-transaction \
+  -d SmartFactoryMES < backups/<上一步那份>.dump
+# 5. 檢查：應印出 0
+docker compose exec -T db psql -U dev -d SmartFactoryMES -Atc "SELECT count(*) FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema')
+  AND n.nspname NOT LIKE 'pg_toast%' AND pg_get_userbyid(c.relowner) <> 'mes_app'"
+# 6. 依 P6 以 mes_app 重新加密連線字串，替換 .env 的 DB_ENCRYPTED，然後啟動；再做一次 P9 的連線帳號檢查
+docker compose up -d
+```
+
+> 為什麼不用 `REASSIGN OWNED BY dev TO mes_app`：容器裡的 `dev` 是建立資料庫叢集的 bootstrap 超級使用者，
+> PostgreSQL 拒絕轉移它的物件（`cannot reassign ownership of objects owned by role dev because they are required by the database system`）。
+> 第 4 步出錯時資料庫還是空的：照第 4 步重做即可，備份不受影響。
 
 ---
 
 ## 常見問題
+
+### Q: `docker compose` 任何指令都報 `required variable … is missing a value`
+
+`.env` 缺必填變數。依步驟 P3 補齊；`DB_ENCRYPTED` 尚未產生（P6 之前）時，在該行指令前加 `DB_ENCRYPTED=pending`。
+
+### Q: app 日誌出現 `role "mes_app" does not exist` 或 `password authentication failed for user "mes_app"`，或 db 一直 unhealthy
+
+資料庫第一次初始化時沒有建好 `mes_app`。常見原因：`.env` 沒有 `DB_APP_PASSWORD`（db 日誌有 `[mes_app] 缺少 DB_APP_PASSWORD`）、
+部署目錄缺 `deploy/db-init/`、或兩個密碼設成一樣。
+初始化腳本失敗後容器會自動重啟，**重啟時 postgres 映像跳過初始化**，所以資料庫照常啟動卻少了角色；
+有設 `DB_APP_PASSWORD` 時健康檢查會因此判為 unhealthy，app 不會啟動。
+
+補齊 `.env` 與 `deploy/db-init/` 後手動建角色（可重複執行；角色已存在時會改成 `.env` 的密碼）：
+
+```bash
+docker compose up -d db
+docker compose exec -T db bash /docker-entrypoint-initdb.d/10-mes-app-role.sh
+```
+
+如果 app 曾經以 `dev` 跑過（資料表已存在且歸 `dev`），改照〈既有部署改用 app 專用資料庫角色〉第 2～6 步做。
+
+### Q: 部署目錄裡的 `license.json` 變成了目錄
+
+P1 沒有先 `touch license.json`，第一次 `docker compose run`／`up` 時 Docker 把它建成 root 擁有的空目錄。
+`sudo rmdir license.json` 後依 P5 放入授權檔，再 `docker compose up -d`。
 
 ### Q: 執行時出現「找不到授權檔案」
 

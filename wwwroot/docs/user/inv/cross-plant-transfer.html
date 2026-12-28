@@ -28,6 +28,7 @@
     <a href="inventory-balance.html" class="nav-link"><span lang="zh">庫存餘額查詢</span><span lang="en">Inventory Balance</span></a>
     <a href="stock-movement.html" class="nav-link"><span lang="zh">庫存異動明細</span><span lang="en">Stock Movements</span></a>
     <a href="stock-ledger.html" class="nav-link"><span lang="zh">庫存異動帳本</span><span lang="en">Inventory Ledger</span></a>
+    <a href="lot-trace.html" class="nav-link"><span lang="zh">批號追溯</span><span lang="en">Lot Traceability</span></a>
     <a href="warehouse-ops.html" class="nav-link"><span lang="zh">倉庫作業</span><span lang="en">Warehouse Operations</span></a>
     <a href="material-staging.html" class="nav-link"><span lang="zh">備料單</span><span lang="en">Material Staging</span></a>
     <a href="scrap-doc.html" class="nav-link"><span lang="zh">報廢單</span><span lang="en">Scrap Doc</span></a>
@@ -72,6 +73,9 @@
     <div class="step-row"><span class="step-badge">3</span><div><span lang="zh">目的廠於本畫面查詢在途單據，辦理入庫（XI），入庫成本＝鎖定移轉成本。</span><span lang="en">The target plant queries in-transit documents on this screen and receives them (XI); the receipt cost is the locked transfer cost.</span></div></div>
     <div class="step-row"><span class="step-badge">4</span><div><span lang="zh">全部入庫自動過帳；短收時可強制結案，差異產生來源廠 IA 調整。</span><span lang="en">Everything received posts automatically; a short receipt can be force-closed, and the difference creates an IA adjustment in the source plant.</span></div></div>
     <div class="note-box"><i class="bi bi-info-circle me-1"></i><span lang="zh">撤回發出後再確認發出，撥出成本以「再次確認當下」來源廠的單位成本為準；目的廠收貨承接的是這次撥出的成本，不是已撤回那一次的。</span><span lang="en">If dispatch is withdrawn and then confirmed again, the transfer cost is the source plant's unit cost at the time of the new confirmation; the receiving plant takes over that cost, not the cost of the withdrawn dispatch.</span></div>
+    <div class="note-box"><i class="bi bi-exclamation-triangle-fill me-1 text-warning"></i>
+      <strong><span lang="zh">客供倉只能調到對方的客供倉：</span><span lang="en">Customer-supplied stock can only go to a customer-supplied warehouse:</span></strong><span lang="zh">一邊是客供倉、另一邊不是的調撥，存檔、發出與收貨時都會擋下，因為客供倉的料不計價，調過去會讓兩廠的存貨總帳對不起來。
+      已發出的單在收貨時被擋下，請來源廠撤回發出，改正儲位後再發出。</span><span lang="en"> A transfer with a customer-supplied warehouse on one side only is rejected when you save, dispatch or receive it. Customer-supplied stock has no cost, so moving it would leave the inventory ledgers of both plants out of balance with the general ledger. If a dispatched document is rejected at receipt, the source plant withdraws the dispatch, corrects the location and dispatches it again.</span></div>
 
     <h3 id="printing"><i class="bi bi-printer me-1"></i><span lang="zh">列印</span><span lang="en">Printing</span></h3>
     <p><span lang="zh">清單每列的 <i class="bi bi-printer"></i> 按鈕（需有列印權限）在新分頁開啟含 QR Code 的列印單，可直接列印或另存 PDF。列印單的出貨廠、收貨廠與兩端倉庫都印出名稱；收貨廠的倉庫依收貨廠的基本資料查名。</span><span lang="en">The <i class="bi bi-printer"></i> button on each row of the list (print permission required) opens a printout with a QR code in a new tab, ready to print or save as PDF. The printout shows the names of both plants and both warehouses; the receiving warehouse name is looked up in the receiving plant's master data.</span></p>

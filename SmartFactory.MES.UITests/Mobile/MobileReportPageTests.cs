@@ -54,7 +54,7 @@ namespace SmartFactory.MES.UITests.Mobile
             _playwright.Dispose();
         }
 
-        [Fact]
+        [UiFact]
         public async Task 線上報工_送出一筆並列入本頁紀錄()
         {
             await using var h = await OpenAsync();
@@ -77,7 +77,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 小數數量原值送出不得被截斷()
         {
             // 曾用 parseInt 讀數量：12.5 公斤送出去變 12，畫面與伺服器都不會報錯
@@ -93,7 +93,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Equal(0.25m, body.RootElement.GetProperty("qtyNg").GetDecimal());
         }
 
-        [Fact]
+        [UiFact]
         public async Task 離線報工_排進佇列且紀錄顯示待同步徽章()
         {
             await using var h = await OpenAsync();
@@ -119,7 +119,7 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Errors);
         }
 
-        [Theory]
+        [UiTheory]
         [InlineData("-5", "1")]
         [InlineData("5", "-1")]
         public async Task 任一數量為負_不送出也不排隊(string qtyOk, string qtyNg)
@@ -135,6 +135,72 @@ namespace SmartFactory.MES.UITests.Mobile
             Assert.Empty(h.Posts);
             Assert.Equal("0", await h.Page.Locator("#historyCount").TextContentAsync());
             Assert.Equal(0, await h.Page.EvaluateAsync<int>("async () => (await offlineQueue.getPending()).length"));
+            Assert.Empty(h.Errors);
+        }
+
+        /// <summary>
+        /// 掃過容器之後，報工成功的後半段原本會擲出例外（2026-12-28）：沒有成功訊息、容器號留在畫面上，
+        /// 下一筆實際送出的卻是空的；而且點「手動輸入」一次切兩下，等於沒反應。
+        /// </summary>
+        [UiFact]
+        public async Task 掃過容器_報工後顯示成功並清空_下一筆可以手動輸入也可以再掃()
+        {
+            await using var h = await OpenAsync();
+            async Task ScanAsync(string code)   // 掃描槍＝很快打完一串字再按 Enter
+            {
+                await h.Page.EvaluateAsync("() => document.activeElement.blur()");
+                await h.Page.Keyboard.TypeAsync(code);
+                await h.Page.Keyboard.PressAsync("Enter");
+                await Assertions.Expect(h.Page.Locator("#containerScanArea")).ToContainTextAsync(code);
+            }
+            async Task SubmitAsync(int count)
+            {
+                await h.Page.FillAsync("#qtyOk", "5");
+                await h.Page.EvaluateAsync("() => document.getElementById('toast-container').replaceChildren()");   // 上一筆的訊息
+                await h.Page.ClickAsync("#btnSubmit");
+                await WaitForHistoryCountAsync(h, count);
+                await Assertions.Expect(h.Page.Locator("#toast-container .text-bg-success")).ToHaveCountAsync(1);
+                Assert.Equal("", await h.Page.InputValueAsync("#containerId"));
+                await Assertions.Expect(h.Page.Locator("#containerScanArea .bi-upc-scan")).ToHaveCountAsync(1);
+            }
+
+            await ScanAsync("BOX-001");
+            await SubmitAsync(1);
+
+            await h.Page.ClickAsync("#containerScanArea");
+            await h.Page.FillAsync("#containerId", "BOX-002");
+            await SubmitAsync(2);
+
+            await ScanAsync("BOX-003");
+            await ScanAsync("BOX-004");   // 掃錯再掃一次
+            await SubmitAsync(3);
+
+            Assert.Equal(new[] { "BOX-001", "BOX-002", "BOX-004" }, h.Posts.Select(p =>
+            {
+                using var body = JsonDocument.Parse(p.Body);
+                return body.RootElement.GetProperty("containerId").GetString();
+            }));
+            Assert.Empty(h.Errors);
+        }
+
+        /// <summary>箱子不能裝時報工照收，但現場要知道箱子沒綁上；原本伺服器回了原因，畫面只顯示報工成功。</summary>
+        [UiTheory]
+        [InlineData("#btnSubmit")]
+        [InlineData("#btnComplete")]
+        public async Task 箱子沒裝成_報工照樣成功且看得到原因(string button)
+        {
+            const string reason = "箱號 BOX-9 已停用";
+            await using var h = await OpenAsync(JsonSerializer.Serialize(new { success = true, data = new { boxWarning = reason } }));
+            h.Page.Dialog += (_, d) => _ = d.AcceptAsync();   // 完工並報工會先確認
+
+            await h.Page.FillAsync("#qtyOk", "5");
+            await h.Page.ClickAsync(button);
+
+            await Assertions.Expect(h.Page.Locator("#toast-container .text-bg-success")).ToHaveCountAsync(1);
+            await Assertions.Expect(h.Page.Locator("#toast-container .text-bg-warning")).ToContainTextAsync(reason);
+            // 跳回清單前要留時間看：正常完工 1.5 秒就跳走
+            await h.Page.WaitForTimeoutAsync(2_000);
+            Assert.Contains("/mobile/mfg/reports.html", h.Page.Url);
             Assert.Empty(h.Errors);
         }
 
@@ -169,7 +235,7 @@ namespace SmartFactory.MES.UITests.Mobile
             }
         }
 
-        private async Task<Harness> OpenAsync()
+        private async Task<Harness> OpenAsync(string writeResponse = "{\"success\":true,\"data\":{}}")
         {
             var context = await _browser.NewContextAsync(new BrowserNewContextOptions
             {
@@ -184,7 +250,7 @@ namespace SmartFactory.MES.UITests.Mobile
                 var req = route.Request;
                 var path = new Uri(req.Url).AbsolutePath;
                 if (req.Method != "GET") h.Posts.Add(new Post(path, req.PostData ?? ""));
-                var body = path switch
+                var body = req.Method != "GET" ? writeResponse : path switch
                 {
                     "/api/mobile/auth/me"    => FakeUserJson,
                     "/api/mobile/dispatches" => FakeDispatchJson,

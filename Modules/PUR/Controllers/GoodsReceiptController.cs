@@ -254,6 +254,7 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
                     WhCode          = l.WhCode ?? "",
                     LocationCode    = l.LocationCode,
                     LotNo           = l.LotNo,
+                    SupplierLotNo   = l.SupplierLotNo,
                     Remarks         = l.Remarks,
                     TypeCode        = "PUR-IN",
                     QtyPutAway      = l.QtyPutAway,
@@ -313,6 +314,7 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
                     WhCode          = l.WhCode ?? "",
                     LocationCode    = l.LocationCode,
                     LotNo           = l.LotNo,
+                    SupplierLotNo   = l.SupplierLotNo,
                     Remarks         = l.Remarks,
                     TypeCode        = "PUR-IN",
                     QtyPutAway      = l.QtyPutAway,
@@ -407,6 +409,9 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
                             TypeCode = gr.TypeCode,
                             TypeCategory = gr.TypeCategory,
                             CreatedBy = userId,
+                            // 追溯鍵（lot-traceability-a1 §D3）：供應商；來源是委外採購單時接回工單
+                            WorkOrderId = await TraceKeyLookup.WorkOrderOfSourceAsync(_context, gr.SourceDocType, gr.SourceDocId),
+                            PartnerCode = gr.SupplierCode,
                             Lines = simplifiedLines,
                             SetDocPosted = () => gr.Status = DocStatus.Posted,
                         });
@@ -470,6 +475,9 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
                     TypeCode = gr.TypeCode,
                     TypeCategory = gr.TypeCategory,
                     CreatedBy = _userContext.UserId,
+                    // 追溯鍵（lot-traceability-a1 §D3）：供應商；來源是委外採購單時接回工單
+                    WorkOrderId = await TraceKeyLookup.WorkOrderOfSourceAsync(_context, gr.SourceDocType, gr.SourceDocId),
+                    PartnerCode = gr.SupplierCode,
                     Lines = simplifiedLines,
                     SetDocPosted = () => gr.Status = DocStatus.Posted,
                 });
@@ -558,6 +566,9 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
                         TypeCode = gr.TypeCode,
                         TypeCategory = gr.TypeCategory,
                         CreatedBy = _userContext.UserId,
+                        // 追溯鍵（lot-traceability-a1 §D3）：供應商；來源是委外採購單時接回工單
+                        WorkOrderId = await TraceKeyLookup.WorkOrderOfSourceAsync(_context, gr.SourceDocType, gr.SourceDocId),
+                        PartnerCode = gr.SupplierCode,
                         Lines = simplifiedLines,
                         SetDocPosted = () => gr.Status = DocStatus.Posted,
                     });

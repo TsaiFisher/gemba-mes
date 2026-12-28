@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace SmartFactory.MES.Models
 {
     /// <summary>手機 IQC 進料檢驗紀錄（mobile-pwa.md §7.2 aiq）。</summary>
-    public class MobileIqcRecord
+    public class MobileIqcRecord : IPlantEntity
     {
         public string Id             { get; set; } = Guid.NewGuid().ToString("N");
         public string GoodsReceiptId { get; set; } = string.Empty;

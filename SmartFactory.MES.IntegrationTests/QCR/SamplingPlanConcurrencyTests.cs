@@ -42,12 +42,14 @@ namespace SmartFactory.MES.IntegrationTests.QCR
             // ctxA：先把 spec 載入（持 xmin v1、ConsecutivePasses=0 的追蹤快照）
             using var scopeA = _factory.Services.CreateScope();
             var dbA = scopeA.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            dbA.CurrentPlantId = Plant;   // 正式程式由登入者帶入
             await dbA.InspectionSpecs.FirstAsync(s => s.SpecId == SpecId);
 
             // ctxB：另一 context 先記錄一筆合格 → DB ConsecutivePasses 0→1、xmin v1→v2
             using (var scopeB = _factory.Services.CreateScope())
             {
                 var dbB = scopeB.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                dbB.CurrentPlantId = Plant;
                 await new SamplingPlanService(dbB)
                     .RecordResultAsync(Product, supplierCode: null, Plant, passed: true);
             }
@@ -60,6 +62,7 @@ namespace SmartFactory.MES.IntegrationTests.QCR
             // 驗證：兩筆增量皆保留（無 lost-update）
             using var scopeV = _factory.Services.CreateScope();
             var dbV = scopeV.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            dbV.CurrentPlantId = Plant;
             var fresh = await dbV.InspectionSpecs.AsNoTracking().FirstAsync(s => s.SpecId == SpecId);
             Assert.Equal(2, fresh.ConsecutivePasses);
             Assert.Equal("Normal", fresh.SamplingState);
@@ -69,6 +72,7 @@ namespace SmartFactory.MES.IntegrationTests.QCR
         {
             using var scope = _factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.CurrentPlantId = Plant;
 
             // 每次重建（可重跑），確保 ConsecutivePasses=0 起點
             var stale = db.InspectionSpecs.Where(s => s.SpecId == SpecId).ToList();

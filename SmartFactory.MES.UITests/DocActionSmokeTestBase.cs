@@ -164,8 +164,9 @@ namespace SmartFactory.MES.UITests
         /// 存檔之後、回列表之前呼叫（預設不做事）。
         ///
         /// 給「列表排序無法保證新單在第一列」的畫面用：派生類可在
-        /// <see cref="FillRequiredFieldsAsync"/> 先掛好 <c>page.WaitForResponseAsync</c>，
+        /// <see cref="FillRequiredFieldsAsync"/> 先掛好 <see cref="ResponseCapture"/>，
         /// 在這裡等到存檔回應、取出新單號，再讓 <see cref="OpenUrlFragments"/> 鎖定那一張。
+        /// 不要用 <c>page.WaitForResponseAsync</c> 再讀本文：存檔成功後頁面 800ms 就 reload，本文可能已被丟掉。
         /// 否則「開第一列」可能開到前一輪留下的舊單——存檔其實失敗了，測試照樣綠。
         /// </summary>
         protected virtual Task AfterSaveAsync(IPage page) => Task.CompletedTask;
@@ -272,7 +273,7 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ① 既有單據的面板可以打開
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public async Task ExistingDoc_EditPanel_Opens()
         {
             var (page, _) = await CreateThenReopenAsync();
@@ -285,7 +286,7 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ② 既有單據的面板不得有 JS 錯誤
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public async Task ExistingDoc_EditPanel_NoJsError()
         {
             var (_, jsErrors) = await CreateThenReopenAsync();
@@ -298,7 +299,7 @@ namespace SmartFactory.MES.UITests
         // ③ 面板內每個 data-action 的目標函式都必須存在
         //    （dispatcher 找不到函式時只 console.warn 然後靜默不動作）
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public async Task ExistingDoc_PanelActions_AllHandlersDefined()
         {
             var (page, _) = await CreateThenReopenAsync();
@@ -329,7 +330,7 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ④ 既有單據仍應有可用的動作按鈕
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public async Task ExistingDoc_PanelHasActionButtons()
         {
             var (page, _) = await CreateThenReopenAsync();
@@ -354,7 +355,7 @@ namespace SmartFactory.MES.UITests
         // ⑤ 面板上的動作真的按下去，狀態真的變了
         //    toast 只代表 API 回了 success；這裡直接讀資料庫。
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public async Task ExistingDoc_ActionSteps_ChangeStatus()
         {
             if (ActionSteps.Count == 0) return;
@@ -398,7 +399,7 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ⑥ 草稿從列表刪除，資料庫裡真的沒了
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public async Task DraftDoc_ListDelete_RemovesDoc()
         {
             if (!DraftDeletableFromList) return;

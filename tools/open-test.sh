@@ -9,6 +9,13 @@
 #
 # ⚠️ 這個網址是「公開」的 —— 任何人取得即可存取 MES 登入頁，沒有額外保護。
 #    測試結束請務必執行 ./open-test.sh stop。
+#    app 以 Development 環境啟動（launchSettings），公開出去的是開發模式：
+#    - 全新資料庫會自動建立 admin／Dev12345（首次登入強制改密碼）。在公開網址上，第一個用預設密碼
+#      登入的人就能設定新密碼、取得管理員——所以開通道前會檢查 admin 是否仍待改密碼（步驟 1b）。
+#    - 未處理的例外會顯示開發者錯誤頁（含 stack trace）。只開給測試手機，測完立刻 stop。
+#
+# 環境變數：MES_DB=<資料庫名稱>                 偵測不到 app 連的庫時才需要（步驟 1b；以 psql＋~/.pgpass 連線）
+#           OPEN_TEST_SKIP_ADMIN_CHECK=1        已人工確認 admin 改過密碼、但本機查不到庫時才用
 #
 # 用法： ./open-test.sh          啟動並印出網址
 #        ./open-test.sh url      重印目前網址
@@ -24,6 +31,8 @@ CF_LOG="$DIR/cf.log"
 URL_FILE="$DIR/current-url.txt"
 # cloudflared 依序尋找：環境變數 > PATH > ~/.local/bin
 CLOUDFLARED="${CLOUDFLARED:-$(command -v cloudflared 2>/dev/null || echo "$HOME/.local/bin/cloudflared")}"
+# 2026.7.3 的快速通道已失效（failed to parse quick Tunnel ID: invalid UUID length: 0），2026.12.0 起正常
+CLOUDFLARED_MIN=2026.12.0
 mkdir -p "$DIR"
 
 case "${1:-start}" in
@@ -44,14 +53,22 @@ esac
 
 if [ ! -x "$CLOUDFLARED" ]; then
     cat >&2 <<EOF
-⚠ 找不到 cloudflared（$CLOUDFLARED）。安裝方式（單一執行檔，免 root）：
+⚠ 找不到 cloudflared（$CLOUDFLARED）。安裝方式（單一執行檔，免 root；版本 ≥ $CLOUDFLARED_MIN）：
 
   mkdir -p ~/.local/bin
-  curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \\
-       -o ~/.local/bin/cloudflared && chmod +x ~/.local/bin/cloudflared
+  curl -fsSL https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED_MIN/cloudflared-linux-amd64 \\
+       -o ~/.local/bin/cloudflared
+  sha256sum ~/.local/bin/cloudflared   # 與 GitHub 該版 Release 頁列出的 SHA256 比對，一致才繼續
+  chmod +x ~/.local/bin/cloudflared
 
 或以環境變數指定既有路徑：CLOUDFLARED=/path/to/cloudflared $0
 EOF
+    exit 1
+fi
+
+CF_VER=$("$CLOUDFLARED" --version 2>/dev/null | grep -oE '[0-9]{4}\.[0-9]+\.[0-9]+' | head -1)
+if [ -z "$CF_VER" ] || [ "$(printf '%s\n%s\n' "$CLOUDFLARED_MIN" "$CF_VER" | sort -V | head -1)" != "$CLOUDFLARED_MIN" ]; then
+    echo "⚠ cloudflared 版本 ${CF_VER:-未知} 低於 $CLOUDFLARED_MIN：舊版快速通道會失敗（invalid UUID length: 0）。請依上方方式更新。" >&2
     exit 1
 fi
 
@@ -64,6 +81,58 @@ else
     echo -n "   啟動中"
     until curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$PORT/"; do echo -n "."; sleep 3; done
     echo " 就緒"
+fi
+
+echo
+echo "── 1b. 公開前檢查：預設管理員帳號 ─────────────"
+# 查的必須是 app「實際連的庫」：同一台常同時有 Core 與部署專案的庫（SmartFactoryMES／ProjectZ），
+# 猜庫名查錯庫，就會在別的庫上放行。做法：先打 /health 讓 app 連一次資料庫（帶 X-Forwarded-Proto
+# 免得被導向 https；與通道回源同一機制），再以 ss 找出監聽 $PORT 的行程連到 5432 的本機埠，
+# 對 pg_stat_activity 查出這些連線所屬的庫。PostgreSQL 不在本機 5432 時偵測不到，改以 MES_DB 指定。
+app_dbs() {
+    local pid ports
+    pid=$(ss -ltnpH "sport = :$PORT" 2>/dev/null | sed -n 's/.*pid=\([0-9][0-9]*\).*/\1/p' | head -1)
+    [ -n "$pid" ] || return 0
+    curl -s -o /dev/null --max-time 10 -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$PORT/health" || true
+    ports=$(ss -tnpH state established '( dport = :5432 )' 2>/dev/null | grep "pid=$pid," | awk '{print $3}' | sed 's/.*://' | paste -sd, -)
+    [ -n "$ports" ] || return 0
+    psql -d postgres -XAtq -c "SELECT DISTINCT datname FROM pg_stat_activity WHERE client_port IN ($ports) AND datname IS NOT NULL" 2>/dev/null
+}
+in_list() { local x; for x in $2; do [ "$x" = "$1" ] && return 0; done; return 1; }
+
+if [ "${OPEN_TEST_SKIP_ADMIN_CHECK:-}" = "1" ]; then
+    echo "   已略過（OPEN_TEST_SKIP_ADMIN_CHECK=1）"
+else
+    DBS=$(app_dbs)
+    if [ -z "$DBS" ]; then
+        DBS="${MES_DB:-}"
+    elif [ -n "${MES_DB:-}" ] && ! in_list "$MES_DB" "$DBS"; then
+        echo "   ✗ MES_DB=$MES_DB，但 app 實際連的是：$(echo $DBS)。不開公開通道。" >&2
+        exit 1
+    fi
+    if [ -z "$DBS" ]; then
+        cat >&2 <<EOF
+   ✗ 偵測不到 app（:$PORT）連的資料庫，不開公開通道。
+     以 MES_DB=<庫名> $0 指定 app 連的庫；本機沒有 psql／連不到庫、且已人工確認 admin 改過密碼時，
+     才用 OPEN_TEST_SKIP_ADMIN_CHECK=1 $0。
+EOF
+        exit 1
+    fi
+    for DB in $DBS; do
+        # MustChangePassword＝還沒改掉種子密碼 Dev12345（或管理員救援發的臨時密碼）
+        pending=$(psql -d "$DB" -XAtq -c 'SELECT count(*) FROM "AspNetUsers" WHERE "NormalizedUserName" = $$ADMIN$$ AND "MustChangePassword"' 2>/dev/null)
+        if [ $? -ne 0 ] || [ -z "$pending" ]; then
+            echo "   ✗ 無法以 psql 查詢資料庫「$DB」，不開公開通道（略過方式見檔頭 OPEN_TEST_SKIP_ADMIN_CHECK）。" >&2
+            exit 1
+        elif [ "$pending" != "0" ]; then
+            cat >&2 <<EOF
+   ✗ 資料庫「$DB」的 admin 仍是預設／臨時密碼（MustChangePassword），不開公開通道。
+     請先在本機 http://localhost:$PORT 以 admin 登入並改密碼，再重新執行 $0。
+EOF
+            exit 1
+        fi
+        echo "   ✓ admin 已改過密碼（$DB）"
+    done
 fi
 
 echo

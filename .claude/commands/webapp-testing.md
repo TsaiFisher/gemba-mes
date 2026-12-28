@@ -153,6 +153,8 @@ using Xunit;
 
 namespace SmartFactory.MES.UITests.{ScreenName};
 
+// 非同步測試一律用 [UiFact]／[UiTheory]：5 分鐘單支逾時，Playwright driver 卡住時只紅這一支、整輪繼續。
+// 原生 [Fact]／[Theory] 會被 UiTestTimeoutGuardTests 擋下（同步測試例外，必須用原生 [Fact]）。見 UiFact.cs。
 [Collection("UI Tests")]
 public class {ScreenName}Tests(UiTestFixture fixture)
 {
@@ -171,7 +173,7 @@ public class {ScreenName}Tests(UiTestFixture fixture)
     }
 
     // ── 查詢測試 ──
-    [Fact]
+    [UiFact]
     public async Task Search_WithKeyword_ShowsFilteredResults()
     {
         var page = await LoginAsAdminAsync();
@@ -185,7 +187,7 @@ public class {ScreenName}Tests(UiTestFixture fixture)
     }
 
     // ── 新增測試 ──
-    [Fact]
+    [UiFact]
     public async Task Create_ValidData_ShowsSuccessToast()
     {
         var page = await LoginAsAdminAsync();
@@ -201,7 +203,7 @@ public class {ScreenName}Tests(UiTestFixture fixture)
     }
 
     // ── 刪除測試 ──
-    [Fact]
+    [UiFact]
     public async Task Delete_ExistingRecord_ShowsSuccessToast()
     {
         var page = await LoginAsAdminAsync();
@@ -216,7 +218,7 @@ public class {ScreenName}Tests(UiTestFixture fixture)
     }
 
     // ── 匯出測試 ──
-    [Fact]
+    [UiFact]
     public async Task Export_SearchResults_DownloadsXlsxFile()
     {
         var page = await LoginAsAdminAsync();
@@ -230,7 +232,7 @@ public class {ScreenName}Tests(UiTestFixture fixture)
     }
 
     // ── 簽核流程測試（HAS_APPROVAL=Y 時加入）──
-    [Fact]
+    [UiFact]
     public async Task ApprovalFlow_Submit_ShowsPendingBadge()
     {
         var page = await LoginAsAdminAsync();

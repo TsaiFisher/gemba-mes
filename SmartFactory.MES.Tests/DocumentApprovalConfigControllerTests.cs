@@ -315,10 +315,10 @@ namespace SmartFactory.MES.Tests
         }
 
         [Fact]
-        public async Task Delete_NonExistent_StillReturnsRedirect()
+        public async Task Delete_NonExistent_ReturnsNotFound()
         {
-            var result = await _controller.DeleteConfirmed("nonexistent");
-            Assert.IsType<RedirectToActionResult>(result);
+            // 只轉回清單的話，使用者會以為刪掉了
+            Assert.IsType<NotFoundResult>(await _controller.DeleteConfirmed("nonexistent"));
         }
 
         // ── helpers ───────────────────────────────────────────────────────────────

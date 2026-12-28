@@ -73,6 +73,13 @@ const OQ_STALE_MS = 24 * 60 * 60 * 1000;
  */
 const OQ_AUTO_SEND_MS = 30 * 60 * 1000;
 
+/**
+ * 檢驗／報工草稿保留多久。主動登出時 auth.js 會整個清空草稿區；這個上限處理的是
+ * 「沒按登出、session 過期就換人用」的共用平板——前人的草稿鍵含他的 userId，別人讀不到，
+ * 但會一直佔著瀏覽器配額、留著輸入跡象。7 天：隔天、跨週末回來接著填的仍保留。
+ */
+const OQ_DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** 連得上網路卻還有待送項目時，多久再試一次（伺服器重啟中、廠區網段短暫斷線時 'online' 事件不會發生）。 */
 const OQ_RETRY_INTERVAL_MS = 60 * 1000;
 
@@ -107,7 +114,8 @@ function describePartialFailure(result) {
 class OfflineQueue {
     constructor() {
         this._db       = null;
-        this._ready    = this._open();
+        // 開好 DB 後順手清過期草稿；清理失敗不影響佇列本身
+        this._ready    = this._open().then(() => this._pruneStaleDrafts().catch(() => {}));
         this._flushing = false;
 
         // 網路恢復自動 flush
@@ -558,6 +566,31 @@ OfflineQueue.prototype.clearDraft = function (userId, dispatchId) {
             req.onsuccess = () => resolve();
             req.onerror   = e => reject(e);
         });
+    });
+};
+
+/**
+ * 刪掉 savedAt 早於 now − maxAgeMs 的草稿（沒有 savedAt 的舊格式一併刪）。回傳刪除筆數。
+ * ⚠️ 直接用 this._db、不經 ready()：它在 _ready 的初始化鏈裡被呼叫，等 ready() 會等到自己。
+ */
+OfflineQueue.prototype._pruneStaleDrafts = function (maxAgeMs = OQ_DRAFT_MAX_AGE_MS, now = Date.now()) {
+    return new Promise((resolve, reject) => {
+        if (!this._db || !this._db.objectStoreNames.contains(DRAFT_STORE)) return resolve(0);
+        const tx    = this._db.transaction(DRAFT_STORE, 'readwrite');
+        const store = tx.objectStore(DRAFT_STORE);
+        const req   = store.getAll();
+        req.onsuccess = e => {
+            const cutoff = now - maxAgeMs;
+            const stale  = (e.target.result || []).filter(d => !(d.savedAt > cutoff));
+            if (!stale.length) return resolve(0);
+            let left = stale.length;
+            stale.forEach(d => {
+                const del = store.delete(d.draftKey);
+                del.onsuccess = () => { if (--left === 0) resolve(stale.length); };
+                del.onerror   = ev => reject(ev);
+            });
+        };
+        req.onerror = e => reject(e);
     });
 };
 

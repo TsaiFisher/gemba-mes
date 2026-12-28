@@ -546,16 +546,16 @@
 
     function buildLineRow(idx, lineNo, data) {
         const productOpts   = productsJson.map(p =>
-            `<option value="${p.productCode}" data-purchase-uom="${p.purchaseUom||''}" data-stock-uom="${p.stockUom||''}" ${data?.productCode === p.productCode ? 'selected' : ''}>${p.productCode} - ${p.productName}</option>`
+            `<option value="${escHtml(p.productCode)}" data-purchase-uom="${escHtml(p.purchaseUom||'')}" data-stock-uom="${escHtml(p.stockUom||'')}" ${data?.productCode === p.productCode ? 'selected' : ''}>${escHtml(p.productCode)} - ${escHtml(p.productName)}</option>`
         ).join('');
         const uomOpts = uomsJson.map(u =>
-            `<option value="${u.uomCode}" ${data?.uomCode === u.uomCode ? 'selected' : ''}>${u.uomCode}</option>`
+            `<option value="${escHtml(u.uomCode)}" ${data?.uomCode === u.uomCode ? 'selected' : ''}>${escHtml(u.uomCode)}</option>`
         ).join('');
         const currencyOpts = currenciesJson.map(c =>
-            `<option value="${c.currencyCode}" ${data?.currencyCode === c.currencyCode ? 'selected' : ''}>${c.currencyCode}</option>`
+            `<option value="${escHtml(c.currencyCode)}" ${data?.currencyCode === c.currencyCode ? 'selected' : ''}>${escHtml(c.currencyCode)}</option>`
         ).join('');
         const taxOpts = taxesJson.map(t =>
-            `<option value="${t.taxCode}" data-tax-rate="${t.taxRate}" ${data?.taxCode === t.taxCode ? 'selected' : ''}>${t.taxCode}</option>`
+            `<option value="${escHtml(t.taxCode)}" data-tax-rate="${escHtml(t.taxRate)}" ${data?.taxCode === t.taxCode ? 'selected' : ''}>${escHtml(t.taxCode)}</option>`
         ).join('');
 
         const prRef = (data?.purchaseRequestId && data?.prLineNo) ? `${data.purchaseRequestId}-${data.prLineNo}` : '';
@@ -564,23 +564,23 @@
         <tr data-idx="${idx}">
             <td><input type="hidden" name="Lines[${idx}].LineNo" value="${lineNo}" />${lineNo}</td>
             <td class="small text-muted">
-                <input type="hidden" name="Lines[${idx}].PurchaseRequestId" value="${data?.purchaseRequestId||''}" />
-                <input type="hidden" name="Lines[${idx}].PrLineNo" value="${data?.prLineNo||''}" />
-                ${prRef}
+                <input type="hidden" name="Lines[${idx}].PurchaseRequestId" value="${escHtml(data?.purchaseRequestId||'')}" />
+                <input type="hidden" name="Lines[${idx}].PrLineNo" value="${escHtml(data?.prLineNo||'')}" />
+                ${escHtml(prRef)}
             </td>
             <td>
                 <select name="Lines[${idx}].ProductCode" class="form-select form-select-sm" required data-action-change="onProductChange">
                     <option value="">${@(Json.Serialize(SL["SelectProductOption"].Value))}</option>${productOpts}
                 </select>
             </td>
-            <td><input name="Lines[${idx}].DeliveryDate" type="date" class="form-control form-control-sm" value="${data?.deliveryDate||''}" /></td>
+            <td><input name="Lines[${idx}].DeliveryDate" type="date" class="form-control form-control-sm" value="${escHtml(data?.deliveryDate||'')}" /></td>
             <td><input name="Lines[${idx}].OrderQty" type="number" class="form-control form-control-sm text-end line-qty" value="${data?.importQty||data?.remainingQty||data?.orderQty||1}" min="0" step="any" required data-action-change="calcLineEl" /></td>
             <td>
                 <select name="Lines[${idx}].UomCode" data-uom-prefer="purchase" class="form-select form-select-sm line-uom" data-action-change="onUomChange">
                     <option value="">--</option>${uomOpts}
                 </select>
-                <input type="hidden" name="Lines[${idx}].StockUomCode" value="${data?.stockUomCode||''}" />
-                <input type="hidden" name="Lines[${idx}].StockQty" value="${data?.stockQty||0}" />
+                <input type="hidden" name="Lines[${idx}].StockUomCode" value="${escHtml(data?.stockUomCode||'')}" />
+                <input type="hidden" name="Lines[${idx}].StockQty" value="${escHtml(data?.stockQty||0)}" />
             </td>
             <td>
                 <select name="Lines[${idx}].CurrencyCode" class="form-select form-select-sm line-currency" data-action-change="onCurrencyChange">
@@ -668,15 +668,15 @@
                     <tr>
                         <td class="text-end">
                             <input type="number" class="form-control form-control-sm text-end pr-line-qty u-width-80px"
-                                value="0" min="0" max="${l.remainingQty}" step="any"
-                                data-pr='${JSON.stringify(l).replace(/'/g, "&#39;")}'
+                                value="0" min="0" max="${escHtml(l.remainingQty)}" step="any"
+                                data-pr='${escHtml(JSON.stringify(l))}'
                                 data-action-focus="selectMaxIfZero" />
                         </td>
-                        <td><code>${l.purchaseRequestId}</code></td>
-                        <td>${l.lineNo}</td>
-                        <td>${l.productCode}</td>
-                        <td class="text-end">${l.remainingQty}</td>
-                        <td>${l.uomCode || ''}</td>
+                        <td><code>${escHtml(l.purchaseRequestId)}</code></td>
+                        <td>${escHtml(l.lineNo)}</td>
+                        <td>${escHtml(l.productCode)}</td>
+                        <td class="text-end">${escHtml(l.remainingQty)}</td>
+                        <td>${escHtml(l.uomCode || '')}</td>
                     </tr>`).join('');
             });
     }

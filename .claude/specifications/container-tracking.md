@@ -305,7 +305,7 @@ L1+ 的代價：一箱不能混裝；「品質批號」與「箱號」合一，�
 | 代碼長度 | `Container.ContainerCode`、`RoutingOperation.ContainerInCode/OutCode` 20→30（與 `ProductionReport`／`ProductionReportContainer` 一致） | migration `BAS_ContainerCodeLength30` |
 | 桌機報工 | 容器改下拉（只列啟用中），預設＝該工序 `ContainerOutCode`；送出不在主檔或已停用 → 拒絕 | `DispatchController.ReportForm／AddReportCoreAsync`、`_ReportForm.cshtml` |
 | 報工容器 | 報工帶有效容器種類且合格數 > 0 → 寫一筆 `ProductionReportContainer`（Seq 1、實際數量＝合格數）。§1.2 的死表就此接上 | `ReportContainers.AttachAsync`（桌機、手機共用） |
-| 手機報工 | **不擋**非主檔代碼：手機掃到的可能是箱標籤（批號），斷線補送也不能卡在佇列；只有命中主檔時才寫報工容器 | `MobileMfgController.AddReportCoreAsync` |
+| 手機報工 | **不擋**非主檔代碼：手機掃到的可能是箱標籤（批號），斷線補送也不能卡在佇列；只有命中主檔時才寫報工容器。⚠️ 2026-12-28 才真的做到：參照有效性檢查把這一欄登錄成「必須是存在的容器種類」，掃到批號或不能裝的箱號時整筆被拒（容器不存在），已改豁免 | `MobileMfgController.AddReportCoreAsync` |
 | 分箱入庫 | 完工入庫確認可勾「分箱入庫」：容器預設＝末道工序完工容器、每箱數量預設＝其 `MaxCapacity`。完工量拆成 N 行 IT 異動，批號＝前綴（空白用工單號）＋`-`＋箱序（至少兩位、依箱數補零），末箱裝餘數；單位成本相同 | `CompletionBoxing`、`ProductionCompletionService.CompleteAsync` 多載 |
 | 守門 | 每箱數量 > 0；最多 999 箱；箱批號 ≤ 50 字；**同品號用過的批號（含零餘額）一律拒絕**——同批號會合成一筆餘額，「一箱一批號」就不成立。全部在開交易前驗完 | `ResolveBoxLotsAsync` |
 | 箱標籤 | `/ProductionCompletion/BoxLabels/{工單}`：依 IT 異動按批號淨額，每個淨額 > 0 的批號一張，QR＝批號；作廢回沖後不再印，可隨時重印。容器只印名稱、不入帳。**2026-11-05 使用者裁決：只給沒綁箱號的分箱入庫**——有綁箱號（§9）時箱子已貼固定 QR（箱號，掃了即時查目前內容），完工入庫不回傳列印連結：同一箱兩種 QR 現場不知道掃哪張，且批號標籤在換箱／換批號後就過時。沒綁箱號時批號標籤是分辨各箱的唯一方式，照舊 | `BoxLabels.cshtml`、`wwwroot/css/box-label.css`、`ProductionCompletionController.Complete`（`labelUrl` 條件）；`Tests/MFG/ProductionCompletionBoxLabelLinkTests` |
@@ -430,7 +430,7 @@ L1+ 的代價：一箱不能混裝；「品質批號」與「箱號」合一，�
 | 在製狀態與數量 | 不另記：在製＝有綁工單且工單未結案／未作廢（結案、作廢後自動視為空箱）；數量＝綁定時間起、同工單同工序裝進這箱的報工合格數合計 | `IContainerUnitService.IsInWipAsync`／`WipQtyAsync` |
 | 報工裝箱 | 可裝：空箱，或已綁同一張工單（同工序＝續裝累加、沿用綁定時間；別的工序＝上一站整箱交來，改綁並重新起算）。裝著庫存批號（餘額 &gt; 0）或別張進行中工單在製品的一律不行（不混裝） | `LoadWipAsync`、`ReportContainers.LoadBoxAsync`（桌機／手機共用） |
 | 桌機報工 | 報工面板加「箱號」欄（可掃描）；容器種類跟著箱子；箱子不能裝整筆不報（即時操作，當場換箱） | `DispatchController.AddReportCoreAsync`、`_ReportForm` |
-| 手機報工 | 原「容器號」掃描欄也認箱號；箱子不能裝時**報工照收、箱子不綁**，成功訊息後接原因（斷線補送不能卡在佇列） | `MobileMfgController.AddReportCoreAsync` |
+| 手機報工 | 原「容器號」掃描欄也認箱號；箱子不能裝時**報工照收、箱子不綁**，原因另以黃色訊息顯示（`data.boxWarning`；2026-12-28 之前畫面沒有顯示）；斷線補送不能卡在佇列 | `MobileMfgController.AddReportCoreAsync` |
 | 完工入庫 | 指定箱號可用本工單的在製箱（直接轉在庫綁新批號，在製欄位清除）；「帶入空箱」本工單在製箱排最前（後段工序優先） | `TakeEmptyForBindingAsync(…, workOrderId)`、`EmptyUnitIdsAsync(…, workOrderId)` |
 | 箱子畫面 | 狀態加「在製」（清單篩選、徽章、工單／工序欄、數量＝在製數量）；內容面板顯示工單、工序、裝箱數量與說明；清空也解除在製 | `ContainerUnitController`、`Index`／`_Details` |
 

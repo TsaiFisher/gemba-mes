@@ -24,6 +24,7 @@ beforeAll(() => {
         const body = INFO[code];
         return Promise.resolve({ ok: !!body, json: () => Promise.resolve(body) });
     });
+    require('../html-escape.js');
     require('../uom-step.js');
 });
 
@@ -97,4 +98,23 @@ test('查不到品號（或網路失敗）就不動，交給伺服器存檔時�
     await window.restrictUomToProduct(u, 'NOPE');
     expect(opts(u)).toContain('M');
     expect(u.value).toBe('M');
+});
+
+test('面板掃描：清單真的限縮完才標記 uomRestricted——取回單位前不得先標（畫面測試以它為完成訊號）', async () => {
+    let release;
+    global.fetch.mockImplementationOnce(() => new Promise(r => { release = r; }));
+    document.body.innerHTML = `<table><tbody><tr>
+        <td><select name="Lines[0].ProductCode"><option value="P3" selected>P3</option></select></td>
+        <td><select name="Lines[0].UomCode">${['', 'PC', 'BOX', 'M'].map(u => `<option value="${u}">${u}</option>`).join('')}</select></td>
+        </tr></tbody></table>`;
+    const u = document.querySelector('[name$=".UomCode"]');
+    await flush(); await flush();
+    expect(release).toBeDefined();                 // 掃描已發出查詢
+    expect(u.dataset.uomRestricted).toBeUndefined(); // 還沒回來：不可宣稱已限縮
+    expect(opts(u)).toEqual(['', 'PC', 'BOX', 'M']);
+
+    release({ ok: true, json: () => Promise.resolve({ stockUom: 'PC', uoms: ['PC'] }) });
+    await flush(); await flush();
+    expect(u.dataset.uomRestricted).toBe('P3');
+    expect(opts(u)).toEqual(['PC']);
 });

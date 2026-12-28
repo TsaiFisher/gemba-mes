@@ -25,7 +25,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 庫存查詢：依品號看各儲位、依儲位看各品號 ─────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task Stock_ByProduct_And_ByLocation_ShowSeededStock()
         {
             var (ctx, page) = await MobileUi.SignInAsync(_fixture);
@@ -51,7 +51,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 依清冊初盤：選清冊 → 改實盤數 → 送出；項目變「已初盤」並記下數量 ─────────────
 
-        [Fact]
+        [UiFact]
         public async Task CountSheet_FirstCount_RecordsQtyAndStatus()
         {
             const string sheet = "E2E-CNT1";
@@ -95,7 +95,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 自由盤點：輸入儲位 → 帶出該儲位庫存 → 加入清單 → 送出；建立無清冊盤點項目 ───────
 
-        [Fact]
+        [UiFact]
         public async Task FreeCount_LoadLocation_AddToCart_Submit_CreatesCountedItems()
         {
             var start = await SeedFixture.ScalarAsync<string>("SELECT to_char(now() - interval '1 second', 'YYYY-MM-DD HH24:MI:SS.US TZH')");

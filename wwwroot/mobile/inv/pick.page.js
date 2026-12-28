@@ -59,10 +59,10 @@
         el.innerHTML = items.map((it, idx) => `
             <div class="card pending-item mb-2 px-3 py-2" data-action="selectItem" data-idx="${allItems.indexOf(it)}">
                 <div class="d-flex justify-content-between small">
-                    <span class="fw-semibold">${it.docNo}</span>
-                    <span class="badge bg-danger-subtle text-danger">${TYPE_LABELS[it.typeCode] ?? it.typeCode}</span>
+                    <span class="fw-semibold">${escHtml(it.docNo)}</span>
+                    <span class="badge bg-danger-subtle text-danger">${escHtml(TYPE_LABELS[it.typeCode] ?? it.typeCode)}</span>
                 </div>
-                <div class="small text-muted">${it.productCode} &nbsp;|&nbsp; ${t('pick.need_pre')}<strong class="text-danger">${it.pending ?? it.stockQty}</strong> ${it.stockUomCode}</div>
+                <div class="small text-muted">${escHtml(it.productCode)} &nbsp;|&nbsp; ${t('pick.need_pre')}<strong class="text-danger">${escHtml(it.pending ?? it.stockQty)}</strong> ${escHtml(it.stockUomCode)}</div>
             </div>`).join('');
     }
 
@@ -89,9 +89,9 @@
             stockEl.innerHTML = data.map(s => `
                 <div class="stock-row d-flex justify-content-between align-items-center py-1 u-cursor-pointer u-border-radius-6px u-padding-4px-6px"
                     
-                     data-action="selectLocation" data-loc-code="${escHtml(s.locationCode)}" data-lot="${escHtml(s.lotNo || '')}" data-qty="${s.qtyAvailable}">
+                     data-action="selectLocation" data-loc-code="${escHtml(s.locationCode)}" data-lot="${escHtml(s.lotNo || '')}" data-qty="${escHtml(s.qtyAvailable)}">
                     <span class="text-primary fw-semibold">${escHtml(s.locationCode)}${s.lotNo ? ` <span class="text-muted fw-normal">${t('pick.lot')}${escHtml(s.lotNo)}</span>` : ''}</span>
-                    <span class="fw-semibold">${s.qtyOnHand} ${uom}
+                    <span class="fw-semibold">${escHtml(s.qtyOnHand)} ${escHtml(uom)}
                         <i class="bi bi-arrow-right-circle ms-1 text-primary u-font-size-p8rem"></i>
                     </span>
                 </div>`).join('');
@@ -149,10 +149,6 @@
         setPickLot(box.lotNo, box.containerUnitId);
         const need = parseFloat(selected.pending ?? selected.stockQty) || 0;
         document.getElementById('pickQty').value = need > 0 ? Math.min(loc.qty, need) : loc.qty;
-    }
-
-    function escHtml(s) {
-        return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
     async function submitPick() {

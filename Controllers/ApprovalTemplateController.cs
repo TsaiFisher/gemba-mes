@@ -316,38 +316,41 @@ namespace SmartFactory.MES.Controllers
         [RequireMenuPermission("ApprovalTemplateSetting", MenuPermissionAction.Update)]
         public async Task<IActionResult> DeleteStepConfirmed(string id, string templateId)
         {
-            var step = await _context.ApprovalSteps.FindAsync(id);
-            if (step != null)
+            // 步驟沒有廠別，經範本（有廠別過濾）取：別廠範本的步驟等同查無資料
+            var step = await _context.ApprovalTemplates.SelectMany(t => t.Steps).FirstOrDefaultAsync(s => s.Id == id);
+            if (step == null)
             {
-                var trustedTemplateId = step.TemplateId;
+                if (IsAjax) return Json(new { success = false, message = CoreText.Get("Msg_StepNotFound") });
+                return NotFound();
+            }
+            var trustedTemplateId = step.TemplateId;
 
-                // 進行中簽核守門：刪除 in-flight 申請單指向的步驟會讓該單永遠卡死
-                if (trustedTemplateId != null && await TemplateHasPendingRequestsAsync(trustedTemplateId))
-                    return Json(new { success = false, message = StepLockedMessage });
+            // 進行中簽核守門：刪除 in-flight 申請單指向的步驟會讓該單永遠卡死
+            if (trustedTemplateId != null && await TemplateHasPendingRequestsAsync(trustedTemplateId))
+                return Json(new { success = false, message = StepLockedMessage });
 
-                // 歷史簽核紀錄引用（CurrentStepId FK Restrict）：先給明確訊息，避免落到 DB 例外的通用訊息
-                if (await _context.ApprovalRequests.IgnoreQueryFilters().AnyAsync(r => r.CurrentStepId == id))
-                    return Json(new { success = false, message = CoreText.Get("Msg_StepInUse") });
+            // 歷史簽核紀錄引用（CurrentStepId FK Restrict）：先給明確訊息，避免落到 DB 例外的通用訊息
+            if (await _context.ApprovalRequests.IgnoreQueryFilters().AnyAsync(r => r.CurrentStepId == id))
+                return Json(new { success = false, message = CoreText.Get("Msg_StepInUse") });
 
-                _context.ApprovalSteps.Remove(step);
-                try
-                {
-                    await _context.SaveChangesAsync();
+            _context.ApprovalSteps.Remove(step);
+            try
+            {
+                await _context.SaveChangesAsync();
 
-                    // 重新排列剩餘步驟的 Sequence
-                    var remaining = await _context.ApprovalSteps
-                        .Where(s => s.TemplateId == trustedTemplateId)
-                        .OrderBy(s => s.Sequence)
-                        .ToListAsync();
-                    for (int i = 0; i < remaining.Count; i++)
-                        remaining[i].Sequence = i + 1;
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateException)
-                {
-                    if (IsAjax) return Json(new { success = false, message = CoreText.Get("Msg_DeleteFailed") });
-                    return StatusCode(500);
-                }
+                // 重新排列剩餘步驟的 Sequence
+                var remaining = await _context.ApprovalSteps
+                    .Where(s => s.TemplateId == trustedTemplateId)
+                    .OrderBy(s => s.Sequence)
+                    .ToListAsync();
+                for (int i = 0; i < remaining.Count; i++)
+                    remaining[i].Sequence = i + 1;
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                if (IsAjax) return Json(new { success = false, message = CoreText.Get("Msg_DeleteFailed") });
+                return StatusCode(500);
             }
             if (IsAjax) return Json(new { success = true, message = CoreText.Get("Msg_StepDeleted") });
             return RedirectToAction(nameof(Details), new { id = templateId });

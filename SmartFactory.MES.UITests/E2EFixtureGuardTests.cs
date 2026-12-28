@@ -34,7 +34,7 @@ namespace SmartFactory.MES.UITests
             return page;
         }
 
-        [Theory]
+        [UiTheory]
         [InlineData("/Product",     "?searched=true&searchTerm=E2E-FG01", "E2E-FG01", "品號")]
         [InlineData("/Product",     "?searched=true&searchTerm=E2E-RM01", "E2E-RM01", "品號")]
         // P2P 流程用的免驗直放料號；沒有它，入庫上架會被品質隔離閘門擋在待驗倉。
@@ -59,7 +59,7 @@ namespace SmartFactory.MES.UITests
         /// 工單與派工是流程測試的起點，且都是 IDataAuthEntity——這支同時驗資料存在
         /// 與資料授權可見。
         /// </summary>
-        [Theory]
+        [UiTheory]
         [InlineData("/WorkOrder", "E2E-WO0001", "工單")]
         [InlineData("/Dispatch",  "E2E-DP0001", "派工單")]
         public async Task SeededDocument_IsVisibleAndNotHiddenByDataAuth(
@@ -77,7 +77,7 @@ namespace SmartFactory.MES.UITests
         /// 會計期間為空時，成本相關畫面的期別下拉會是空的（乾淨資料庫的
         /// AccountingPeriods 沒有任何 seeder）。這支確保種子把期間補上了。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task SeededAccountingPeriods_AreSelectable()
         {
             var page = await GotoAsync("/AccountingPeriod?searched=true");

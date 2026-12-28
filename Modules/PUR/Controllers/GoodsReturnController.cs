@@ -445,6 +445,8 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
                             TypeCode = grt.TypeCode,
                             TypeCategory = grt.TypeCategory,
                             CreatedBy = userId,
+                            // 追溯鍵（lot-traceability-a1 §D3）：退回對象＝供應商
+                            PartnerCode = grt.SupplierCode,
                             Lines = simplifiedLines,
                             SetDocPosted = () => grt.Status = DocStatus.Posted,
                         });
@@ -519,6 +521,8 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
                     TypeCode = grt.TypeCode,
                     TypeCategory = grt.TypeCategory,
                     CreatedBy = _userContext.UserId,
+                    // 追溯鍵（lot-traceability-a1 §D3）：退回對象＝供應商
+                    PartnerCode = grt.SupplierCode,
                     Lines = simplifiedLines,
                     SetDocPosted = () => grt.Status = DocStatus.Posted,
                 });
@@ -606,6 +610,8 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
                         TypeCode = grt.TypeCode,
                         TypeCategory = grt.TypeCategory,
                         CreatedBy = _userContext.UserId,
+                        // 追溯鍵（lot-traceability-a1 §D3）：退回對象＝供應商
+                        PartnerCode = grt.SupplierCode,
                         Lines = simplifiedLines,
                         SetDocPosted = () => grt.Status = DocStatus.Posted,
                     });

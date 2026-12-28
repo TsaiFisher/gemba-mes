@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/PUR/Services/PurchaseService.cs",
-  "sourceHash": "ee0401c36e7ae636df154dec4d77fb42d90ca03ae5dafe15b8311c012c78c01d",
+  "sourceHash": "17fa6608e05a8e4a17efcfb4810afd0674417853f1f5a34dcca12580d03d187b",
   "entries": [
     {
       "slug": "code-pur-purchaseservice-b94bc418",
@@ -35,30 +35,6 @@
       "sourceSectionHash": "9b07e5a23c872bac4dc6b5f0ee1051bd979cb3c42403b04e2fb22e492e62ad16"
     },
     {
-      "slug": "code-pur-purchaseservice-a14a5129",
-      "lang": "zh",
-      "headingPath": "採購 › 目的倉別／儲位／批號原本兩條建行路徑都沒映射——表單收得到",
-      "text": "進貨明細必須指定目的倉儲｜進貨明細要填目的倉別與儲位，批號管控的品號還要填批號。少了倉別，檢驗合格放行會直接不執行，貨永遠留在待驗倉；而應付帳款的認列時機正是「進正常倉」，於是連帶也永遠不認列——整條進料鏈停在半路，而且沒有任何訊號。",
-      "approved": true,
-      "sourceSectionHash": "c6b86f1ab6e1b870081fe6fa29d5762ae386d533deacff463b179a53e25f448c"
-    },
-    {
-      "slug": "code-pur-purchaseservice-88f985a7",
-      "lang": "zh",
-      "headingPath": "採購 › 前端那一份可能是舊的：轉入請購單明細時帶的是請購當下記下的庫存單",
-      "text": "庫存單位以品號主檔為準｜明細的庫存單位會以品號主檔目前設定的單位為準，覆蓋掉使用者在前端輸入的值。只有當系統無法從主檔查到該品號時，才會沿用傳入的值。",
-      "approved": true,
-      "sourceSectionHash": "7503dadbd263dc4f3a85ae4166c1a1193c20f2666c05e0bbb1e85eb620896415"
-    },
-    {
-      "slug": "code-pur-purchaseservice-b2c6bda3",
-      "lang": "zh",
-      "headingPath": "採購 › 累加採購單明細的已進貨量",
-      "text": "採購單已進貨量的計算基準｜採購單明細的已進貨量，是以系統依品號主檔換算出的庫存基準單位數量累加，不採用畫面送出的數量。",
-      "approved": true,
-      "sourceSectionHash": "224391bd5e23d26ba37019f3e95e23c32b0b0fe40b5faeafc3b1834b118e0b71"
-    },
-    {
       "slug": "code-pur-purchaseservice-4a7b0ac4",
       "lang": "zh",
       "headingPath": "採購 › ，舊寫法直接相加是把兩種單位混在一起算",
@@ -75,28 +51,12 @@
       "sourceSectionHash": "9d90219884b6a8dfae7c88bae02de610d0b412cf4dbc53b57c225bdc15529d14"
     },
     {
-      "slug": "code-pur-purchaseservice-db9b4771",
+      "slug": "code-pur-purchaseservice-38257ff0",
       "lang": "zh",
-      "headingPath": "採購 › 同單位時直接回傳，不繞換算——這是絕大多數情形，也避免無謂的捨入",
-      "text": "單價計算與數量轉換規則｜當進貨行的數量需要換算成採購行自身的單位時，如果兩個單位的單位是相同的，則直接回傳該數值，不進行任何換算，以避免產生不必要的捨入誤差。",
+      "headingPath": "採購 › 供應商批號：去頭尾空白、空白視為沒填",
+      "text": "供應商批號的空白處理｜收貨的供應商批號存檔時去掉前後空白，全空白視為沒填；以「供應商＋供應商批號」查詢時以存下來的值比對。",
       "approved": true,
-      "sourceSectionHash": "bbf7d00bda0f179c85af82859ed592ffd999b603eac6c0b99fc517eaad9a6393"
-    },
-    {
-      "slug": "code-pur-purchaseservice-68ee3e22",
-      "lang": "zh",
-      "headingPath": "採購 › 見上方新建路徑的說明：兩條路徑都要映射",
-      "text": "新建與編輯都會保存倉儲欄位｜進貨明細的目的倉別、儲位與批號，在新建與編輯兩條路徑上都會被寫入。只做其中一條的話，單據只要被編輯過一次就會把這些值洗掉。",
-      "approved": true,
-      "sourceSectionHash": "2d0bf8395afc5e69cb54974cf4fb01d07e6443458bad3e36d458ca226e520016"
-    },
-    {
-      "slug": "code-pur-purchaseservice-2b448449",
-      "lang": "zh",
-      "headingPath": "採購 › 凍結每一行的存貨計價基礎",
-      "text": "存貨計價基礎的凍結規則｜系統會針對每一行的存貨計價基礎進行凍結，此功能會在建立和修改時各處呼叫一次。",
-      "approved": true,
-      "sourceSectionHash": "86708e348642b642edbdb3add09b8c1ae3bbf11e72bbc8dfe89e2fbcd8be73fa"
+      "sourceSectionHash": "f8c0a8436b936430723f08a7169f00994e5a7c2c1f016c537d85f5f9116aaa34"
     },
     {
       "slug": "code-pur-purchaseservice-076c47a1",

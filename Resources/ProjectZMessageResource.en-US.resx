@@ -27,6 +27,9 @@
   <data name="Inv_ProductNotFoundFmt" xml:space="preserve"><value>Product {0} not found.</value></data>
   <data name="Inv_ProductCategoryMissingFmt" xml:space="preserve"><value>Product {0} has no product category.</value></data>
   <data name="Inv_LotRequiredFmt" xml:space="preserve"><value>Product {0} is lot-controlled. Enter a lot number.</value></data>
+  <data name="Inv_CustomerSuppliedTransferBlockedFmt" xml:space="preserve"><value>Product {0} cannot be transferred from location {1} to {2}. Stock cannot be transferred between a customer-supplied warehouse and any other warehouse, because the inventory ledger would no longer match the general ledger. To use customer-supplied material in production, create a staging order or a material slip.</value></data>
+  <data name="Bas_LocationHasStock" xml:space="preserve"><value>This location still holds stock and cannot be deleted.</value></data>
+  <data name="Bas_WarehouseTypeHasStock" xml:space="preserve"><value>This warehouse still holds stock, so its type cannot change to or from customer-supplied. Create another warehouse, or change the type after the stock is cleared.</value></data>
   <data name="Inv_CustomerSuppliedWrongWarehouseFmt" xml:space="preserve"><value>Location {1} for customer-supplied transaction ({0}) is not in a customer-supplied warehouse (WarehouseType.CustomerSupplied). Customer-supplied material belongs to the customer; in a normal warehouse it would be counted in the moving average and lower your own material cost. Document {2}.</value></data>
   <data name="Inv_InsufficientAtLocationFmt" xml:space="preserve"><value>Not enough available stock of {1} at location {0} (need {2}, available {3}).</value></data>
   <data name="Inv_NegativeInboundPriceFmt" xml:space="preserve"><value>Inbound unit price cannot be negative (product {0}, UnitPrice = {1}).</value></data>
@@ -227,6 +230,7 @@
   <data name="Osr_NoQuarantineLocation" xml:space="preserve"><value>This plant has no quarantine warehouse (or it has no location), so rejected outsource goods have nowhere to go. Create a quarantine warehouse and location first.</value></data>
   <data name="Mfg_PeriodClosedNoFinalizeFmt" xml:space="preserve"><value>Period {1} of plant {0} is closed; work order costs cannot be finalized.</value></data>
   <data name="Mfg_ScheduleForwardFailFmt" xml:space="preserve"><value>Scheduling could not finish within {0} days ({1:F1} minutes still needed). Check that the work calendar is set up.</value></data>
+  <data name="Mfg_ScheduleOutsourceDaysFailFmt" xml:space="preserve"><value>The outsourced operation needs {0} working days, but the work calendar within the scheduling window is {1} working day(s) short.</value></data>
   <data name="Mfg_ScheduleBackwardFailFmt" xml:space="preserve"><value>Backward scheduling could not finish within {0} days ({1:F1} minutes still needed). Check that the work calendar is set up.</value></data>
   <data name="Mfg_BomTooDeepFmt" xml:space="preserve"><value>Product {0}: BOM nesting exceeds {1} levels (possible circular material).</value></data>
   <data name="Mfg_BomCycleFmt" xml:space="preserve"><value>Circular material: product {0} appears in its own BOM expansion.</value></data>
@@ -257,6 +261,7 @@
   <data name="Qcr_SourceReceiptNotFound" xml:space="preserve"><value>The source goods receipt was not found, so the return cannot be created.</value></data>
   <data name="Qcr_InspectionNotFound" xml:space="preserve"><value>Inspection order not found.</value></data>
   <data name="Qcr_InspectionNotPending" xml:space="preserve"><value>The inspection order is not pending inspection.</value></data>
+  <data name="Qcr_ReceiptLineNotFound" xml:space="preserve"><value>This goods receipt line was not found.</value></data>
   <data name="Qcr_ReceiptIdRequired" xml:space="preserve"><value>Goods receipt number is required.</value></data>
   <data name="Qcr_SampleQtyPositive" xml:space="preserve"><value>Sample quantity must be greater than 0.</value></data>
   <data name="Qcr_IqcAlreadyDone" xml:space="preserve"><value>IQC is already done for this receipt line.</value></data>
@@ -298,6 +303,8 @@
   <data name="Mob_DispatchNotFound" xml:space="preserve"><value>Dispatch not found.</value></data>
   <data name="Mob_SampleQtyInvalid" xml:space="preserve"><value>Sample quantity must be greater than 0, and the defect quantity cannot be negative or exceed the sample quantity.</value></data>
   <data name="Mob_ForbiddenAction" xml:space="preserve"><value>Your role is not authorized for this action. Contact your system administrator.</value></data>
+  <data name="Mob_LotTraceCodeRequired" xml:space="preserve"><value>Scan a box or enter a lot number.</value></data>
+  <data name="Mob_LotTraceNotFound" xml:space="preserve"><value>No box with this number, and no movement of this lot number in the current plant (or you have no access to the box's plant).</value></data>
   <data name="Mob_ForbiddenModule" xml:space="preserve"><value>Your role is not authorized to access this module. Contact your system administrator.</value></data>
   <data name="Mob_RecountSubmittedFmt" xml:space="preserve"><value>Recount submitted: {0}/{1} lines.</value></data>
   <data name="Mob_MachineUnavailableFmt" xml:space="preserve"><value>The machine is currently "{0}" and cannot start work. Check the machine status or use another machine.</value></data>
@@ -361,6 +368,8 @@
   <data name="Mob_SetupDone" xml:space="preserve"><value>Setup complete.</value></data>
   <data name="Mob_StagingCreated" xml:space="preserve"><value>Staging order created.</value></data>
   <data name="Mob_ClockOutOk" xml:space="preserve"><value>Clocked out.</value></data>
+  <data name="Mob_ClockInMaterialOverridden" xml:space="preserve"><value>Clocked in. Note: this work order is short of materials; a supervisor has approved a shortage override.</value></data>
+  <data name="Mob_ClockInMaterialShortageWarn" xml:space="preserve"><value>Clocked in. Note: materials for this work order are not ready. Check that enough material is at the line.</value></data>
   <data name="Mob_ClockInOk" xml:space="preserve"><value>Clocked in.</value></data>
   <data name="Mob_CategoryRequired" xml:space="preserve"><value>category is required.</value></data>
   <data name="Mob_VlRange" xml:space="preserve"><value>VL must be between 1 and 7.</value></data>
@@ -434,6 +443,33 @@
   <data name="RefVal_NotFound" xml:space="preserve"><value>{0} "{1}" does not exist</value></data>
   <data name="RefVal_OtherPlant" xml:space="preserve"><value>{0} "{1}" does not belong to this plant</value></data>
   <data name="RefVal_Inactive" xml:space="preserve"><value>{0} "{1}" is inactive or retired</value></data>
+  <data name="RefVal_DocumentNotInPlant" xml:space="preserve"><value>{0} "{1}" was not found in this plant</value></data>
+  <data name="RefMaster_PurchaseRequest" xml:space="preserve"><value>Purchase request</value></data>
+  <data name="RefMaster_PurchaseOrder" xml:space="preserve"><value>Purchase order</value></data>
+  <data name="RefMaster_GoodsReceipt" xml:space="preserve"><value>Goods receipt</value></data>
+  <data name="RefMaster_OutsourcePurchaseOrder" xml:space="preserve"><value>Outsource purchase order</value></data>
+  <data name="RefMaster_SalesOrder" xml:space="preserve"><value>Sales order</value></data>
+  <data name="RefMaster_GoodsShipment" xml:space="preserve"><value>Goods shipment</value></data>
+  <data name="RefMaster_SalesOrInternalOrder" xml:space="preserve"><value>Sales or internal order</value></data>
+  <data name="RefMaster_MrpRun" xml:space="preserve"><value>MRP run</value></data>
+  <data name="RefMaster_ProductionBatch" xml:space="preserve"><value>Production batch</value></data>
+  <data name="RefMaster_WorkOrder" xml:space="preserve"><value>Work order</value></data>
+  <data name="RefMaster_Dispatch" xml:space="preserve"><value>Dispatch</value></data>
+  <data name="RefMaster_ProductionReport" xml:space="preserve"><value>Production report</value></data>
+  <data name="RefMaster_InspectionOrder" xml:space="preserve"><value>Inspection order</value></data>
+  <data name="RefMaster_NonConformanceReport" xml:space="preserve"><value>Non-conformance report</value></data>
+  <data name="RefMaster_AnyReceipt" xml:space="preserve"><value>Goods or outsource receipt</value></data>
+  <data name="RefMaster_APInvoice" xml:space="preserve"><value>AP invoice</value></data>
+  <data name="RefMaster_ARInvoice" xml:space="preserve"><value>AR invoice</value></data>
+  <data name="RefMaster_ApprovalTemplate" xml:space="preserve"><value>Approval template</value></data>
+  <data name="RefMaster_LoanDoc" xml:space="preserve"><value>Loan document</value></data>
+  <data name="RefMaster_SampleDoc" xml:space="preserve"><value>Sample document</value></data>
+  <data name="RefMaster_ReworkMaterialDoc" xml:space="preserve"><value>Rework material document</value></data>
+  <data name="RefMaster_OutsourceMaterialDoc" xml:space="preserve"><value>Outsource material document</value></data>
+  <data name="RefMaster_ScrapDoc" xml:space="preserve"><value>Scrap document</value></data>
+  <data name="RefMaster_StockAdjustment" xml:space="preserve"><value>Stock adjustment</value></data>
+  <data name="RefMaster_StockTransfer" xml:space="preserve"><value>Stock transfer</value></data>
+  <data name="RefMaster_SourceDocument" xml:space="preserve"><value>Source document</value></data>
   <data name="RefMaster_Product" xml:space="preserve"><value>Product</value></data>
   <data name="RefMaster_Company" xml:space="preserve"><value>Business partner</value></data>
   <data name="RefMaster_Uom" xml:space="preserve"><value>Unit</value></data>
@@ -490,4 +526,43 @@
   <data name="Mfg_SessionEndBeforeStart" xml:space="preserve"><value>The actual clock-out time must be after the clock-in time.</value></data>
   <data name="Mfg_SessionEndInFuture" xml:space="preserve"><value>The actual clock-out time cannot be in the future.</value></data>
   <data name="Mfg_SessionEndRequired" xml:space="preserve"><value>Please enter the actual clock-out time.</value></data>
+  <data name="Qa_ModelAllowlistOk" xml:space="preserve"><value>All configured AI models are on the allowlist.</value></data>
+  <data name="Qa_ModelUnlistedFmt" xml:space="preserve"><value>Model {0} is not on the allowlist (deploy/model-allowlist.md) and has not been validated against the test sets; AI features keep working.</value></data>
+  <data name="Qa_ModelForbiddenFmt" xml:space="preserve"><value>Model {0} is on the forbidden list (developed in mainland China); switch to a model on the allowlist. AI features keep working.</value></data>
+  <data name="AiFeature_QaAsk" xml:space="preserve"><value>Manual Q&amp;A</value></data>
+  <data name="AiFeature_QaAskStream" xml:space="preserve"><value>Manual Q&amp;A (streaming)</value></data>
+  <data name="AiFeature_QaAskData" xml:space="preserve"><value>Data query (natural language)</value></data>
+  <data name="AiFeature_QaConfirmData" xml:space="preserve"><value>Data query: confirm and run</value></data>
+  <data name="AiFeature_QaRebuild" xml:space="preserve"><value>Manual index rebuild</value></data>
+  <data name="AiFeature_DocIndex" xml:space="preserve"><value>Index build (at startup)</value></data>
+  <data name="AiFeature_Unattributed" xml:space="preserve"><value>Unattributed</value></data>
+  <data name="AiStage_ToolSelect" xml:space="preserve"><value>Tool selection</value></data>
+  <data name="AiStage_Chat" xml:space="preserve"><value>Generation</value></data>
+  <data name="AiStage_ChatStream" xml:space="preserve"><value>Generation (streaming)</value></data>
+  <data name="AiStage_QueryEmbed" xml:space="preserve"><value>Query embedding</value></data>
+  <data name="AiStage_IndexEmbed" xml:space="preserve"><value>Index embedding</value></data>
+  <data name="AiUsageExport_Title" xml:space="preserve"><value>AI usage</value></data>
+  <data name="AiUsageExport_Feature" xml:space="preserve"><value>Feature</value></data>
+  <data name="AiUsageExport_Stage" xml:space="preserve"><value>Stage</value></data>
+  <data name="AiUsageExport_Questions" xml:space="preserve"><value>Questions</value></data>
+  <data name="AiUsageExport_Calls" xml:space="preserve"><value>Inference calls</value></data>
+  <data name="AiUsageExport_InferenceSeconds" xml:space="preserve"><value>Inference time (s)</value></data>
+  <data name="AiUsageExport_LoadSeconds" xml:space="preserve"><value>Model load time (s)</value></data>
+  <data name="AiUsageExport_PromptTokens" xml:space="preserve"><value>Prompt tokens</value></data>
+  <data name="AiUsageExport_EvalTokens" xml:space="preserve"><value>Generated tokens</value></data>
+  <data name="AiUsageExport_Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="AiUsageExport_Discarded" xml:space="preserve"><value>Discarded</value></data>
+  <data name="AiUsageExport_Busy" xml:space="preserve"><value>Busy rejections</value></data>
+  <data name="AiUsageExport_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="AiUsageExport_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="AiUsageExport_Incomplete" xml:space="preserve"><value>Incomplete</value></data>
+  <data name="AiUsage_UserRequired" xml:space="preserve"><value>Specify one user (there is no "all users" option).</value></data>
+  <data name="AiUsageAudit_UserQuery" xml:space="preserve"><value>AI usage: a system administrator queried the inference records of user {0}</value></data>
+  <data name="AiOutcome_Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="AiOutcome_Discarded" xml:space="preserve"><value>Discarded</value></data>
+  <data name="AiOutcome_Busy" xml:space="preserve"><value>Busy</value></data>
+  <data name="AiOutcome_Unavailable" xml:space="preserve"><value>Service paused</value></data>
+  <data name="AiOutcome_Timeout" xml:space="preserve"><value>Timed out</value></data>
+  <data name="AiOutcome_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="AiOutcome_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
 </root>

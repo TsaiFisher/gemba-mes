@@ -35,14 +35,14 @@ window.showSourcePicker = function (lines, onSelect) {
                         </thead>
                         <tbody>
                             ${lines.map(l => `<tr>
-                                <td>${l.docNo}</td>
-                                <td>${l.lineNo}</td>
-                                <td>${l.productCode}</td>
-                                <td class="text-end">${l.qty}</td>
-                                <td class="text-end fw-semibold text-primary">${l.remaining}</td>
-                                <td>${l.uomCode ?? ''}</td>
+                                <td>${escHtml(l.docNo)}</td>
+                                <td>${escHtml(l.lineNo)}</td>
+                                <td>${escHtml(l.productCode)}</td>
+                                <td class="text-end">${escHtml(l.qty)}</td>
+                                <td class="text-end fw-semibold text-primary">${escHtml(l.remaining)}</td>
+                                <td>${escHtml(l.uomCode ?? '')}</td>
                                 <td><button type="button" class="btn btn-sm btn-primary btn-pick"
-                                    data-val='${JSON.stringify(l)}'>${invT('InvActionSelect')}</button></td>
+                                    data-val='${escHtml(JSON.stringify(l))}'>${invT('InvActionSelect')}</button></td>
                             </tr>`).join('')}
                         </tbody>
                     </table>

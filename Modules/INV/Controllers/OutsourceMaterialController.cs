@@ -346,7 +346,7 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                 {
                     // 委外退料以在外原料的淨加權成本收回（單價欄位隱藏、新增時為空）
                     await new Modules.PUR.Services.OutsourceMaterialFlowReader(_context).FillReturnCostsAsync(doc);
-                    await _postingService.PostDocSimplifiedAsync(BuildSimplifiedRequest(doc, _userContext.UserId));
+                    await _postingService.PostDocSimplifiedAsync(await BuildSimplifiedRequestAsync(doc, _userContext.UserId));
                     await _context.SaveChangesAsync();
                     await tx.CommitAsync();
                     return Ok(new { success = true, message = _localizer["PostedSimple"].Value });
@@ -529,7 +529,7 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             if (simplified && doc.Status != DocStatus.Posted)
             {
                 await new Modules.PUR.Services.OutsourceMaterialFlowReader(_context).FillReturnCostsAsync(doc);
-                await _postingService.PostDocSimplifiedAsync(BuildSimplifiedRequest(doc, userId));
+                await _postingService.PostDocSimplifiedAsync(await BuildSimplifiedRequestAsync(doc, userId));
             }
             else if (!simplified)
                 doc.Status = DocStatus.Confirmed;
@@ -539,8 +539,12 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             await _plantParams.GetAsync(ProjectZSystemParamKeys.InvSimplifiedMode, _userContext.PlantId),
             "true", StringComparison.OrdinalIgnoreCase);
 
-        private PostDocSimplifiedRequest BuildSimplifiedRequest(OutsourceMaterialDoc doc, string? userId)
+        private async Task<PostDocSimplifiedRequest> BuildSimplifiedRequestAsync(OutsourceMaterialDoc doc, string? userId)
         {
+            // 追溯鍵（lot-traceability-a1 §D3）：發給哪張工單的委外（派工單 → 已驗證的工單號 → 委外採購單），
+            // 發給哪家加工廠。查不到工單時留空，不猜（見 TraceKeyLookup）。
+            var workOrderId = await TraceKeyLookup.WorkOrderOfOutsourceMaterialDocAsync(
+                _context, doc.DispatchId, doc.WorkOrderCode, doc.OutsourcePurchaseOrderId);
             var lines = doc.Lines.OrderBy(l => l.LineNo).Select(l =>
             {
                 var line = l;
@@ -560,6 +564,7 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                 PlantId = doc.PlantId ?? "", DocNo = doc.OutsourceMaterialDocId,
                 MovementDate = doc.IssueDate, TypeCode = doc.TypeCode,
                 TypeCategory = doc.TypeCategory, CreatedBy = userId,
+                WorkOrderId = workOrderId, PartnerCode = doc.SupplierCode,
                 Lines = lines, SetDocPosted = () => doc.Status = DocStatus.Posted,
             };
         }

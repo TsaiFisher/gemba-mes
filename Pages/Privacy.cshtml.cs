@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.ViewEngines;
 using SmartFactory.MES.Models;
@@ -22,6 +23,7 @@ namespace SmartFactory.MES.Pages;
 /// （例如推播、問答助理、自動清除排程），放一個 <c>Pages/_PrivacyExtra.{語系}.cshtml</c>
 /// 即會接在通用內容之後——新增檔案即可，不必改本頁（不製造 Core 漂移）。找不到就不顯示。</para>
 /// </summary>
+[AllowAnonymous]
 public class PrivacyModel : PageModel
 {
     public const string OrganizationKey = "PrivacyPolicy:Organization";

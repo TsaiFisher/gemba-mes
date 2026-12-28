@@ -153,15 +153,15 @@ function renderInvoiceTable() {
             <th>${_arMsgs.invoiceNo}</th><th>${_arMsgs.sourceDoc}</th><th>${_arMsgs.invoiceDate}</th><th class="text-end">${_arMsgs.outstandingAmt}</th><th>${_arMsgs.allocAmt}</th>
         </tr></thead><tbody>`;
     _arInvoices.forEach((inv, i) => {
-        html += `<input type="hidden" name="Allocations[${i}].InvoiceId" value="${inv.arInvoiceId}" />
+        html += `<input type="hidden" name="Allocations[${i}].InvoiceId" value="${escHtml(inv.arInvoiceId)}" />
         <tr>
-            <td class="small">${inv.arInvoiceId}</td>
-            <td class="small text-muted">${inv.sourceDocId || ''}</td>
-            <td>${inv.invoiceDate || ''}</td>
+            <td class="small">${escHtml(inv.arInvoiceId)}</td>
+            <td class="small text-muted">${escHtml(inv.sourceDocId || '')}</td>
+            <td>${escHtml(inv.invoiceDate || '')}</td>
             <td class="text-end">${Number(inv.outstanding).toFixed(2)}</td>
             <td><input type="number" name="Allocations[${i}].Amount" class="form-control form-control-sm alloc-amt"
                        step="any" min="${Math.min(0, inv.outstanding)}" max="${Math.max(0, inv.outstanding)}" value="0"
-                       data-outstanding="${inv.outstanding}" data-action-input="calcTotal" /></td>
+                       data-outstanding="${escHtml(inv.outstanding)}" data-action-input="calcTotal" /></td>
         </tr>`;
     });
     html += '</tbody></table></div>';

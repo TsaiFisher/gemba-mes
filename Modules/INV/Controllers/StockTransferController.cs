@@ -172,6 +172,8 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                     await PrepareFormDropdowns(); return PartialView("_Form", vm);
                 }
 
+                await CustomerSuppliedTransferRule.EnsureAsync(_context, vm.Lines.Select(l => (l.ProductCode, l.FromLocationCode, l.ToLocationCode)));
+
                 var config        = await _approvalService.GetApprovalConfig(DocType, plantId);
                 var needsApproval = config?.ApprovalTemplateId != null;
                 var targetStatus  = needsApproval ? DocumentApprovalStatus.Draft : DocumentApprovalStatus.Approved;
@@ -473,8 +475,11 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                 await PostTransferCoreAsync(doc, userId);
         }
 
-        private Task PostTransferCoreAsync(StockTransfer doc, string? userId) =>
-            _postingService.PostSamePlantTransferAsync(new PostSamePlantTransferRequest
+        private async Task PostTransferCoreAsync(StockTransfer doc, string? userId)
+        {
+            // 過帳時再查一次：存檔之後倉庫類型可能改過，這條規則上線前存的草稿也還沒查過
+            await CustomerSuppliedTransferRule.EnsureAsync(_context, doc.Lines.Select(l => (l.ProductCode, l.FromLocationCode, l.ToLocationCode)));
+            await _postingService.PostSamePlantTransferAsync(new PostSamePlantTransferRequest
             {
                 PlantId = doc.PlantId ?? "",
                 DocNo = doc.StockTransferId,
@@ -495,6 +500,7 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                 }).ToList(),
                 SetDocPosted = () => { doc.Status = DocStatus.Posted; },
             });
+        }
 
         [HttpGet]
         public async Task<IActionResult> Print(string id)

@@ -24,7 +24,7 @@ namespace SmartFactory.MES.UITests.INV
         /// 覆寫：InventoryCount 表單預設 CountMode="WithSheet" 已合法，
         /// 空白送出應成功建立清冊而非回傳驗證錯誤，基類斷言不適用此畫面。
         /// </summary>
-        [Fact]
+        [UiFact]
         public override async Task NewPanel_EmptySubmit_ShowsValidationError_StaysOnPanel()
         {
             var (page, panel) = await NewLoggedInPageAsync();

@@ -298,6 +298,29 @@ namespace SmartFactory.MES.Tests
             Assert.Empty(_context.ApprovalSteps.Where(s => s.TemplateId == "T1"));
         }
 
+        /// <summary>步驟沒有廠別，拿別廠的步驟編號直接刪會刪掉別廠的簽核關卡；查無資料也曾回報「已刪除」。</summary>
+        [Theory]
+        [InlineData("P1", true)]
+        [InlineData("P2", false)]
+        public async Task DeleteStep_只能刪本廠範本的步驟(string templatePlant, bool deleted)
+        {
+            _context.CurrentPlantId = "P1";
+            _context.ApprovalTemplates.Add(new ApprovalTemplate { Id = "T1", Name = "T", PlantId = templatePlant });
+            _context.ApprovalSteps.Add(new ApprovalStep { Id = "S1", TemplateId = "T1", Sequence = 1 });
+            await _context.SaveChangesAsync();
+
+            var result = await _controller.DeleteStepConfirmed("S1", "T1");
+
+            Assert.Equal(deleted, result is RedirectToActionResult);
+            Assert.Equal(!deleted, result is NotFoundResult);
+            Assert.Equal(!deleted, _context.ApprovalSteps.Any(s => s.Id == "S1"));
+
+            _controller.ControllerContext.HttpContext.Request.Headers["X-Requested-With"] = "XMLHttpRequest";
+            var json = Assert.IsType<JsonResult>(await _controller.DeleteStepConfirmed("not-exist", "T1")).Value!;
+            Assert.Equal((false, SmartFactory.MES.Services.CoreText.Get("Msg_StepNotFound")),
+                ((bool)json.GetType().GetProperty("success")!.GetValue(json)!, (string)json.GetType().GetProperty("message")!.GetValue(json)!));
+        }
+
         // ── MoveStep ──────────────────────────────────────────────────────────────
 
         [Fact]

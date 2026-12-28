@@ -161,7 +161,7 @@ public class LaborTimeAllocationTests : TestBase
     [Fact]
     public void 生產線製費工時取聯集_重疊只算一次()
     {
-        var hours = ActualRateReestimationService.UnionHours(
+        var hours = SmartFactory.MES.Services.IntervalUnion.Hours(
             [(H(0), H(2)), (H(1), H(3)), (H(5), H(6))]);
 
         Assert.Equal(4m, hours);   // 0–3 ＋ 5–6

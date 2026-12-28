@@ -119,9 +119,9 @@ namespace SmartFactory.MES.Filters
         internal static readonly HashSet<string> MobilePlantControllers =
             ["MobileMfg", "MobileInv", "MobileMaterial", "MobileApproval"];
 
-        /// <summary>登入、切換廠別／角色、推播訂閱、模組清單：不寫廠別資料，或本身就是復原入口。</summary>
+        /// <summary>登入、切換廠別／角色、推播訂閱、模組清單、批號追溯摘要（只有 GET）：不寫廠別資料，或本身就是復原入口。</summary>
         internal static readonly HashSet<string> MobileOtherControllers =
-            ["MobileAuth", "MobilePlant", "MobileRole", "MobilePush", "MobileModule"];
+            ["MobileAuth", "MobilePlant", "MobileRole", "MobilePush", "MobileModule", "MobileLotTrace"];
 
         internal static bool RequiresContext(ControllerActionDescriptor? action)
         {

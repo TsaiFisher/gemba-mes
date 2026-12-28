@@ -484,20 +484,20 @@
         var rows = rOps.map(function (op) {
             var active = op.OperationSeq === selSeq ? 'table-active' : '';
             var actions = ro ? '' :
-                '<button type="button" class="btn btn-xs btn-outline-warning me-1" data-action="showOpForm" data-seq="' + op.OperationSeq + '"><i class="bi bi-pencil"></i></button>' +
-                '<button type="button" class="btn btn-xs btn-outline-danger" data-action="deleteOp" data-seq="' + op.OperationSeq + '"><i class="bi bi-trash"></i></button>';
-            return '<tr class="' + active + ' u-cursor-pointer" data-action="selectOp" data-seq="' + op.OperationSeq + '">' +
-                '<td>' + op.OperationSeq + '</td>' +
-                '<td>' + (op.OperationName || '') + '</td>' +
-                '<td>' + op.WorkCenterId + '</td>' +
-                '<td>' + (cdBorLabels[op.CD_BOR] || op.CD_BOR) + '</td>' +
-                '<td>' + op.QT_BOR + ' ' + (op.UomCode || '') + '</td>' +
-                '<td>' + (op.ContainerInCode || '') + '</td>' +
-                '<td>' + (op.ContainerOutCode || '') + '</td>' +
-                '<td>' + op.TM_SETUP + ' ' + (timeUnitLabels[op.SetupTimeUnit || op.TimeUnit] || '') + '</td>' +
-                '<td>' + op.TM_UNIT + ' ' + (timeUnitLabels[op.TimeUnit] || '') + '</td>' +
-                '<td>' + (op.YieldRate != null ? op.YieldRate + '%' : '') + '</td>' +
-                '<td>' + (op.SopNumber || '') + '</td>' +
+                '<button type="button" class="btn btn-xs btn-outline-warning me-1" data-action="showOpForm" data-seq="' + escHtml(op.OperationSeq) + '"><i class="bi bi-pencil"></i></button>' +
+                '<button type="button" class="btn btn-xs btn-outline-danger" data-action="deleteOp" data-seq="' + escHtml(op.OperationSeq) + '"><i class="bi bi-trash"></i></button>';
+            return '<tr class="' + active + ' u-cursor-pointer" data-action="selectOp" data-seq="' + escHtml(op.OperationSeq) + '">' +
+                '<td>' + escHtml(op.OperationSeq) + '</td>' +
+                '<td>' + escHtml(op.OperationName || '') + '</td>' +
+                '<td>' + escHtml(op.WorkCenterId) + '</td>' +
+                '<td>' + escHtml(cdBorLabels[op.CD_BOR] || op.CD_BOR) + '</td>' +
+                '<td>' + escHtml(op.QT_BOR) + ' ' + escHtml(op.UomCode || '') + '</td>' +
+                '<td>' + escHtml(op.ContainerInCode || '') + '</td>' +
+                '<td>' + escHtml(op.ContainerOutCode || '') + '</td>' +
+                '<td>' + escHtml(op.TM_SETUP) + ' ' + (timeUnitLabels[op.SetupTimeUnit || op.TimeUnit] || '') + '</td>' +
+                '<td>' + escHtml(op.TM_UNIT) + ' ' + (timeUnitLabels[op.TimeUnit] || '') + '</td>' +
+                '<td>' + escHtml(op.YieldRate != null ? op.YieldRate + '%' : '') + '</td>' +
+                '<td>' + escHtml(op.SopNumber || '') + '</td>' +
                 '<td>' + actions + '</td>' +
                 '</tr>';
         });
@@ -517,15 +517,15 @@
         var tbody = document.getElementById('bomsTbody');
         var rows = (op.Boms || []).map(function (b) {
             var actions = ro ? '' :
-                '<button type="button" class="btn btn-xs btn-outline-warning me-1" data-action="showBomForm" data-bom-seq="' + b.BomSeq + '"><i class="bi bi-pencil"></i></button>' +
-                '<button type="button" class="btn btn-xs btn-outline-danger" data-action="deleteBom" data-bom-seq="' + b.BomSeq + '"><i class="bi bi-trash"></i></button>';
+                '<button type="button" class="btn btn-xs btn-outline-warning me-1" data-action="showBomForm" data-bom-seq="' + escHtml(b.BomSeq) + '"><i class="bi bi-pencil"></i></button>' +
+                '<button type="button" class="btn btn-xs btn-outline-danger" data-action="deleteBom" data-bom-seq="' + escHtml(b.BomSeq) + '"><i class="bi bi-trash"></i></button>';
             return '<tr>' +
-                '<td>' + b.BomSeq + '</td>' +
-                '<td>' + b.ProductCode + '</td>' +
-                '<td>' + b.Quantity + '</td>' +
-                '<td>' + b.UomCode + '</td>' +
-                '<td>' + b.ScrapRate + '</td>' +
-                '<td>' + (b.OffcutRate || 0) + '</td>' +
+                '<td>' + escHtml(b.BomSeq) + '</td>' +
+                '<td>' + escHtml(b.ProductCode) + '</td>' +
+                '<td>' + escHtml(b.Quantity) + '</td>' +
+                '<td>' + escHtml(b.UomCode) + '</td>' +
+                '<td>' + escHtml(b.ScrapRate) + '</td>' +
+                '<td>' + escHtml(b.OffcutRate || 0) + '</td>' +
                 '<td>' + (issueMethodLabels[b.IssueMethod || 0] || '') + '</td>' +
                 '<td>' + actions + '</td>' +
                 '</tr>';

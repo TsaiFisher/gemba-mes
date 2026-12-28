@@ -14,7 +14,7 @@ namespace SmartFactory.MES.UITests
             _fixture = fixture;
         }
 
-        [Fact]
+        [UiFact]
         public async Task Login_ValidCredentials_RedirectsToHome()
         {
             // 乾淨 cookie：共用 Context 早已由 fixture 登入，用它驗不到「登入」這件事本身。
@@ -33,7 +33,7 @@ namespace SmartFactory.MES.UITests
             }
         }
 
-        [Fact]
+        [UiFact]
         public async Task Login_InvalidCredentials_ShowsError()
         {
             var (context, page) = await _fixture.NewAnonymousPageAsync();

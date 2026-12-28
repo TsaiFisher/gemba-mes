@@ -141,6 +141,7 @@
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
                 <div class="pt-3 pb-2 mb-3">
                     @await Component.InvokeAsync("LicenseBanner")
+                    @await Component.InvokeAsync("BackupStatusBanner")
                     @RenderBody()
                 </div>
             </main>
@@ -160,6 +161,7 @@
     @await Html.PartialAsync("/Views/Shared/_PlantContextScripts.cshtml")
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/data-action.js" asp-append-version="true"></script>
+    <script src="~/js/html-escape.js" asp-append-version="true"></script>
     <script src="~/js/uom-step.js" asp-append-version="true"></script>
     <script src="~/js/currency-format.js" asp-append-version="true"></script>
     <script src="~/js/inv-source-picker.js" asp-append-version="true"></script>

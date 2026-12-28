@@ -1,0 +1,172 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@using SmartFactory.MES.Modules.MFG.Services
+@inject IViewLocalizer Localizer
+@model DeliveryWhatIfDetailsVm
+
+@{
+    var run = Model.Run;
+    var r = Model.Result;
+    string T(DateTime t) => DeliveryWhatIfPresenter.Time(t);
+    var ruleKey = $"Rule_{run.Rule}";
+}
+
+<div id="whatIfResult" data-run-id="@run.RunId">
+    @if (Model.IsStale)
+    {
+        <div class="alert alert-warning d-flex justify-content-between align-items-center" id="whatIfStale">
+            <span><i class="bi bi-exclamation-triangle"></i> @Localizer["StaleBanner"]</span>
+            <button type="button" class="btn btn-sm btn-warning"
+                    data-action="reloadWhatIfForm" value="@run.BatchId"><i class="bi bi-arrow-repeat"></i> @Localizer["Rerun"]</button>
+        </div>
+    }
+
+    <dl class="row small mb-2">
+        <dt class="col-sm-3">@Localizer["Batch"]</dt><dd class="col-sm-9">@run.BatchId</dd>
+        <dt class="col-sm-3">@Localizer["TargetDue"]</dt><dd class="col-sm-9">@T(r.DueBy)</dd>
+        <dt class="col-sm-3">@Localizer["Rule"]</dt>
+        <dd class="col-sm-9">@Localizer[ruleKey]@(run.FreezeHours is { } fh ? Localizer["FreezeInfo", fh.ToString("0.##")].Value : "")</dd>
+        <dt class="col-sm-3">@Localizer["DataAsOf"]</dt><dd class="col-sm-9">@DateTimeSvc.ToLocalTime(run.DataAsOf).ToString("yyyy-MM-dd HH:mm:ss")</dd>
+    </dl>
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold"><i class="bi bi-chat-left-text"></i> @Localizer["SummaryTitle"]</div>
+        <div class="card-body" id="whatIfSummary">
+            @foreach (var line in Model.Summary)
+            {
+                <p class="mb-1">@Localizer[line.Key, line.Args]</p>
+            }
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="toggleWhatIfGantt"
+                data-url="@Url.Action("PlanGantt", new { id = run.RunId, plan = 0 })" data-target="whatIfGantt-0">
+            <i class="bi bi-bar-chart-steps"></i> @Localizer["GanttPreview"]</button>
+        <div id="whatIfGantt-0" class="whatif-gantt d-none mt-2"></div>
+    </div>
+
+    @if (r.Baseline.CriticalPath.Count > 0)
+    {
+        <details class="mb-3">
+            <summary class="fw-semibold">@Localizer["CriticalPathTitle"]</summary>
+            <table class="table table-sm mt-2">
+                <thead class="table-light">
+                    <tr>
+                        <th>@Localizer["ColStep"]</th>
+                        <th>@Localizer["ColResource"]</th>
+                        <th>@Localizer["ColReady"]</th>
+                        <th>@Localizer["ColStart"]</th>
+                        <th>@Localizer["ColEnd"]</th>
+                        <th>@Localizer["ColWait"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in r.Baseline.CriticalPath)
+                    {
+                        <tr>
+                            <td>@s.WorkOrderId / @s.OperationSeq</td>
+                            <td>@(s.Resource ?? Localizer["Outsourced"].Value)</td>
+                            <td>@T(s.Ready)</td>
+                            <td>@T(s.Start)</td>
+                            <td>@T(s.End)</td>
+                            <td>@DeliveryWhatIfPresenter.Hours(s.Wait)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </details>
+    }
+
+    @foreach (var pv in Model.Plans)
+    {
+        var p = pv.Plan;
+        var kindKey = $"Kind_{p.Kind}";
+        <div class="card mb-3 @(p.MeetsDue ? "border-success" : "")" data-plan-kind="@p.Kind">
+            <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+                <span class="fw-semibold">@Localizer["PlanTitle", pv.Number, Localizer[kindKey].Value]</span>
+                @if (p.MeetsDue)
+                {
+                    <span class="badge text-bg-success">@Localizer["MeetsDue"]</span>
+                }
+                else
+                {
+                    <span class="badge text-bg-secondary">@Localizer["NotMeetsDue"]</span>
+                }
+                @if (p.MakesOthersLate)
+                {
+                    <span class="badge text-bg-danger">@Localizer["MakesOthersLate"]</span>
+                }
+                @if (p.HasUnverifiedOutsource)
+                {
+                    <span class="badge text-bg-warning">@Localizer["UnverifiedOutsource"]</span>
+                }
+                @if (p.OvertimeTotalMinutes > 0)
+                {
+                    <span class="badge text-bg-info">@Localizer["OvertimeUserCap"]</span>
+                }
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="toggleWhatIfGantt"
+                            data-url="@Url.Action("PlanGantt", new { id = run.RunId, plan = pv.Number })" data-target="whatIfGantt-@pv.Number">
+                        <i class="bi bi-bar-chart-steps"></i> @Localizer["GanttPreview"]</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="toggleWhatIfCompare" title="@Localizer["ComparePlanHint"]"
+                            data-url="@Url.Action("Compare", new { id = run.RunId, plan = pv.Number })" data-target="whatIfCompare-@pv.Number">
+                        <i class="bi bi-arrow-left-right"></i> @Localizer["ComparePlan"]</button>
+                    <div id="whatIfGantt-@pv.Number" class="whatif-gantt d-none mt-2"></div>
+                    <div id="whatIfCompare-@pv.Number" class="whatif-compare-box d-none mt-2"></div>
+                </div>
+                @foreach (var line in pv.Lines)
+                {
+                    <p class="mb-1">@Localizer[line.Key, line.Args]</p>
+                }
+
+                @if (pv.Apply.Count > 0)
+                {
+                    <h6 class="mt-3">@Localizer["ApplyTitle"]</h6>
+                    <div class="form-text mb-1">@Localizer["ApplyHint"]</div>
+                    @if (pv.Apply.Any(a => a.Kind == WhatIfApplyKind.Overtime))
+                    {
+                        <div class="form-text mb-1">@Localizer["ApplyOvertimeNote"]</div>
+                    }
+                    <ol class="small mb-0">
+                        @foreach (var a in pv.Apply)
+                        {
+                            <li>
+                                @switch (a.Kind)
+                                {
+                                    case WhatIfApplyKind.Overtime:
+                                        @Localizer["ApplyOvertime", a.Resource ?? "", a.WorkCenter ?? "", a.Date?.ToString("yyyy-MM-dd") ?? "", Math.Round(a.Minutes / 60m, 1)]
+                                        <a href="@Url.Action("Index", "WorkCalendar", new { searched = true, workCenterId = a.WorkCenter, fromDate = a.Date?.ToString("yyyy-MM-dd"), toDate = a.Date?.ToString("yyyy-MM-dd") })"
+                                           target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> @Localizer["OpenWorkCalendar"]</a>
+                                        break;
+                                    case WhatIfApplyKind.Priority:
+                                        @Localizer["ApplyPriority", a.BatchId ?? "", a.PriorityFrom ?? 0, a.PriorityTo ?? 0]
+                                        <a href="@Url.Action("Index", "ProductionBatch", new { searched = true, searchText = a.BatchId })"
+                                           target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> @Localizer["OpenProductionBatch"]</a>
+                                        break;
+                                    case WhatIfApplyKind.Reassign:
+                                        @Localizer["ApplyReassign", a.DispatchId ?? "", a.Machine ?? "—"]
+                                        <a href="@Url.Action("Index", "Schedule")"
+                                           target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> @Localizer["OpenSchedule"]</a>
+                                        break;
+                                    case WhatIfApplyKind.Outsource:
+                                        @Localizer["ApplyOutsource", a.WorkOrderId ?? "", a.OperationSeq ?? 0, a.Days]
+                                        break;
+                                }
+                            </li>
+                        }
+                    </ol>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="text-muted small border-top pt-2">
+        @Localizer["Footer", r.Evaluations, run.ElapsedMs, DateTimeSvc.ToLocalTime(run.CreatedAt).ToString("yyyy-MM-dd HH:mm")]
+        @if (!r.Exhaustive)
+        {
+            <span class="badge text-bg-warning">@Localizer["NotExhaustive"]</span>
+        }
+    </div>
+</div>

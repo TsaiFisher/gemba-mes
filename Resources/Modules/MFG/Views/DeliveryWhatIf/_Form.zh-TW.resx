@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true"><xsd:complexType><xsd:choice maxOccurs="unbounded">
+      <xsd:element name="data"><xsd:complexType><xsd:sequence>
+        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+      </xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" /><xsd:attribute ref="xml:space" /></xsd:complexType></xsd:element>
+      <xsd:element name="resheader"><xsd:complexType><xsd:sequence>
+        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+      </xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" /></xsd:complexType></xsd:element>
+    </xsd:choice></xsd:complexType></xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="FormIntro" xml:space="preserve"><value>選生產批與目標交期，再勾選允許的調整方式。系統用正式排程同一套規則試算，最多列出三個方案；不會改動任何資料。</value></data>
+  <data name="BatchId" xml:space="preserve"><value>生產批</value></data>
+  <data name="SelectBatch" xml:space="preserve"><value>—— 請選擇</value></data>
+  <data name="BatchOptionInfo" xml:space="preserve"><value>優先序 {0}，計畫完工 {1}</value></data>
+  <data name="TargetDueDate" xml:space="preserve"><value>目標交期</value></data>
+  <data name="TargetDueDateHint" xml:space="preserve"><value>當天結束前完工即算趕上。</value></data>
+  <data name="LeversTitle" xml:space="preserve"><value>允許的調整</value></data>
+  <data name="AllowOvertime" xml:space="preserve"><value>加班</value></data>
+  <data name="MaxOvertimeHoursPerDay" xml:space="preserve"><value>每台每天最多再加</value></data>
+  <data name="Hours" xml:space="preserve"><value>小時</value></data>
+  <data name="OvertimeHint" xml:space="preserve"><value>在工作日曆原有的加班之上再加；只在有正班的日子，且正班＋加班不超過 24 小時、不跨過午夜。上限由你決定，方案會標示「加班上限為試算者輸入」。</value></data>
+  <data name="AllowPriority" xml:space="preserve"><value>提高優先序</value></data>
+  <data name="ProtectPriorityUpTo" xml:space="preserve"><value>不越過優先序 ≤</value></data>
+  <data name="PriorityHint" xml:space="preserve"><value>只在本廠自動重排的排序規則是「優先順序」時有效；0＝不保護任何批。</value></data>
+  <data name="AllowUnlock" xml:space="preserve"><value>解除這批派工的機台鎖定</value></data>
+  <data name="UnlockHint" xml:space="preserve"><value>換過機台的派工會鎖在那台；解除後可排到同工作中心最早有空的機台。只動這一批自己的派工。</value></data>
+  <data name="OutsourceTitle" xml:space="preserve"><value>試算委外（選填）</value></data>
+  <data name="OutsourceHint" xml:space="preserve"><value>填了天數的工序會當作委外、需要那麼多個工作天。天數由你輸入，系統不知道有沒有廠商能做，方案會標示「可行性未經確認」。</value></data>
+  <data name="OutsourcePickBatch" xml:space="preserve"><value>先選生產批。</value></data>
+  <data name="OutsourceNone" xml:space="preserve"><value>這一批沒有尚未開工的自製工序。</value></data>
+  <data name="ColWorkOrder" xml:space="preserve"><value>工單</value></data>
+  <data name="ColOperation" xml:space="preserve"><value>工序</value></data>
+  <data name="ColOutsourceDays" xml:space="preserve"><value>委外工作天</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="RunWhatIf" xml:space="preserve"><value>執行試算</value></data>
+</root>

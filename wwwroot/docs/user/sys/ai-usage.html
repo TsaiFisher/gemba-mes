@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-doc-lang="zh" data-title-en="AI Usage — System Administration Guide">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 用量 — 系統管理使用說明</title>
+<link rel="stylesheet" href="../../../lib/bootstrap/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="../../../lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="screen.page.css">
+    <link rel="stylesheet" href="../doc-i18n.css">
+    <script src="../doc-i18n.js"></script>
+    <link rel="stylesheet" href="../doc-search.css">
+    <script src="../doc-search.js" defer></script>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark px-3 u-height-56px">
+  <span class="navbar-brand fw-bold fs-6"><i class="bi bi-book me-2"></i><span lang="zh">SmartFactory MES — 使用手冊</span><span lang="en">SmartFactory MES — User Manual</span></span>
+  <div class="d-flex gap-2">
+    <button type="button" id="docLangToggle" class="btn btn-sm btn-outline-light"><span lang="zh">English</span><span lang="en">中文</span></button>
+    <a href="index.html" class="btn btn-sm btn-outline-light"><span lang="zh">系統管理目錄</span><span lang="en">System Administration contents</span></a>
+    <a href="../index.html" class="btn btn-sm btn-outline-light"><span lang="zh">使用手冊首頁</span><span lang="en">User manual home</span></a>
+    <a href="/" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left me-1"></i><span lang="zh">返回系統</span><span lang="en">Back to the system</span></a>
+  </div>
+</nav>
+<div class="d-flex">
+  <nav class="sidebar">
+    <div class="sidebar-heading"><span lang="zh">系統管理畫面</span><span lang="en">System Administration Screens</span></div>
+    <a href="user.html" class="nav-link"><span lang="zh">使用者管理</span><span lang="en">User Management</span></a>
+    <a href="role.html" class="nav-link"><span lang="zh">角色管理</span><span lang="en">Role Management</span></a>
+    <a href="organization.html" class="nav-link"><span lang="zh">組織架構</span><span lang="en">Organization Structure</span></a>
+    <a href="plant.html" class="nav-link"><span lang="zh">廠別管理</span><span lang="en">Plant Management</span></a>
+    <a href="permission.html" class="nav-link"><span lang="zh">功能權限設定</span><span lang="en">Permission Settings</span></a>
+    <a href="mobile-permission.html" class="nav-link"><span lang="zh">手機模組權限</span><span lang="en">Mobile Module Permissions</span></a>
+    <a href="audit-log.html" class="nav-link"><span lang="zh">稽核日誌</span><span lang="en">Audit Log</span></a>
+    <a href="two-factor-admin.html" class="nav-link"><span lang="zh">兩階段驗證重置</span><span lang="en">Two-Factor Reset</span></a>
+    <a href="license.html" class="nav-link"><span lang="zh">授權狀態</span><span lang="en">License Status</span></a>
+    <a href="code-entry.html" class="nav-link"><span lang="zh">代碼維護</span><span lang="en">Code Maintenance</span></a>
+    <a href="system-param.html" class="nav-link"><span lang="zh">系統參數</span><span lang="en">System Parameters</span></a>
+    <a href="user-settings.html" class="nav-link"><span lang="zh">個人設定</span><span lang="en">Personal Settings</span></a>
+    <a href="qa-assistant.html" class="nav-link"><span lang="zh">手冊問答</span><span lang="en">Ask the Manual</span></a>
+    <a href="ai-usage.html" class="nav-link active"><span lang="zh">AI 用量</span><span lang="en">AI Usage</span></a>
+    <div class="sidebar-heading"><span lang="zh">相關模組</span><span lang="en">Related modules</span></div>
+    <a href="../apr/index.html" class="nav-link"><span lang="zh">簽核管理（APR）</span><span lang="en">Approval Management (APR)</span></a>
+    <a href="../bas/index.html" class="nav-link"><span lang="zh">基本資料（BAS）</span><span lang="en">Master Data (BAS)</span></a>
+  </nav>
+
+    <main class="content">
+    <div class="doc-header">
+      <h1 class="h4 fw-bold mb-0"><i class="bi bi-cpu me-2 text-primary"></i><span lang="zh">AI 用量</span><span lang="en">AI Usage</span></h1>
+      <div class="text-muted small mt-1"><span lang="zh">選單位置：管理系統 → AI 用量（網址 <code>/AiUsage</code>） &nbsp;|&nbsp; 權限：預設只有系統管理員（Admin）；可在功能權限設定另外授給其他角色，他們看到的也只是彙總。「匯出 Excel」需要列印權限；「指定使用者查詢」只限作用中角色為系統管理員</span><span lang="en">Menu: System Administration → AI Usage (address <code>/AiUsage</code>) &nbsp;|&nbsp; Permission: system administrators (Admin) only by default; you can grant it to other roles under Permission Settings, and they also see totals only. "Export Excel" needs the print permission; "Query a specific user" is limited to users whose active role is system administrator</span></div>
+    </div>
+
+    <p><span lang="zh">AI 用量畫面回答「AI 功能用了多少推論主機的時間、有沒有人因為忙碌被拒、什麼時段最忙、要不要加硬體」。手冊問答、資料查詢、索引建置都壓在同一台推論主機上，每送一次推論就記一筆數字（不記提問與答案內容），這一頁把它們彙總起來。</span><span lang="en">The AI usage page answers "how much inference-host time the AI features use, whether anyone was turned away as busy, which hours are busiest, and whether more hardware is needed". Manual Q&amp;A, data queries and index building all run on the same inference host; each inference request records one line of numbers (never the question or the answer), and this page totals them.</span></p>
+
+    <div class="tip-box"><i class="bi bi-lightbulb-fill me-1 text-primary"></i>
+      <strong><span lang="zh">AI 功能沒開時：</span><span lang="en">When AI features are off:</span></strong><span lang="zh">畫面上方顯示「未啟用」說明，不會產生新的紀錄；開啟期間留下的紀錄照常顯示，直到過了保留期。</span><span lang="en"> a "not enabled" note appears at the top and nothing new is recorded; what was recorded while they were on is still shown until it passes the retention period.</span>
+    </div>
+
+    <h2 id="three-times"><i class="bi bi-stopwatch me-2 text-primary"></i><span lang="zh">三種時間（分開算、不加在一起）</span><span lang="en">Three kinds of time (counted separately, never added together)</span></h2>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">時間</span><span lang="en">Time</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">推論時間（GPU 時間／CPU 時間）</span><span lang="en">Inference time (GPU time / CPU time)</span></td><td><span lang="zh">推論主機讀提示＋生成答案的時間，由推論服務回報。模型全部在顯示卡上時稱為 GPU 時間、全部在主記憶體時稱為 CPU 時間，兩者混合或目前沒有載入模型時稱為推論時間。依功能統計的都是這個數字。</span><span lang="en">Time the inference host spends reading the prompt and generating the answer, as reported by the inference service. It is called GPU time when the model sits entirely on the graphics card, CPU time when it sits entirely in main memory, and inference time when mixed or when no model is loaded. Per-feature figures use this number.</span></td></tr>
+        <tr><td><span lang="zh">模型載入時間</span><span lang="en">Model load time</span></td><td><span lang="zh">把模型讀進記憶體的時間，單獨列出，<b>不算進提問者的推論時間</b>——它取決於模型是否還留在記憶體，不是那一題本身的成本。載入很多次、很久，是該調整部署的訊號（見下方容量提示）。</span><span lang="en">Time to read the model into memory. It is listed on its own and <b>not charged to the person asking</b>: it depends on whether the model was still in memory, not on the question itself. Many or long loads are a sign the deployment needs adjusting (see capacity hints below).</span></td></tr>
+        <tr><td><span lang="zh">等候時間、使用者等待時間</span><span lang="en">Queue wait, user wait</span></td><td><span lang="zh">推論主機同時只處理有限的幾題，其餘排隊。等候時間＝排隊等名額的時間；使用者等待時間＝等候＋輪到之後處理的時間，也就是提問的人實際等了多久。冷啟動時使用者等待時間會比推論服務回報的時間長好幾秒。</span><span lang="en">The inference host only handles a few questions at a time; the rest queue. Queue wait = time spent waiting for a slot; user wait = queue wait + processing time once it is your turn, which is how long the person actually waited. On a cold start user wait can be several seconds longer than what the inference service reports.</span></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="screen-fields"><i class="bi bi-table me-2 text-primary"></i><span lang="zh">畫面內容</span><span lang="en">What the page shows</span></h2>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">區塊</span><span lang="en">Section</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">期間、推論主機</span><span lang="en">Period, inference host</span></td><td><span lang="zh">最近 24 小時、7 天、30 天、90 天；選了就重新查詢。有多台推論主機時可只看其中一台。</span><span lang="en">Last 24 hours, 7, 30 or 90 days; the page refreshes when you pick one. With several inference hosts you can look at just one.</span></td></tr>
+        <tr><td><span lang="zh">目前模型位置</span><span lang="en">Where models run now</span></td><td><span lang="zh">每顆已載入的模型跑在 GPU、CPU，或 GPU＋CPU 混合（顯示記憶體不夠時會這樣，速度明顯變慢）。沒有載入任何模型是正常的：模型閒置一段時間後會自動卸載，下一題再載入。</span><span lang="en">Each loaded model runs on GPU, CPU, or GPU + CPU mixed (this happens when graphics memory is short, and it is noticeably slower). No model loaded is normal: models unload after a while idle and reload on the next question.</span></td></tr>
+        <tr><td><span lang="zh">容量提示</span><span lang="en">Capacity hints</span></td><td><span lang="zh">前一天超過門檻時才出現，見下一節。</span><span lang="en">Appears only when the previous day went over a threshold; see the next section.</span></td></tr>
+        <tr><td><span lang="zh">總覽</span><span lang="en">Overview</span></td><td><span lang="zh">提問數與推論呼叫數（一題通常包含查詢嵌入與生成兩次呼叫）、推論時間與模型載入時間、忙碌拒絕的次數與比例、失敗比例（含逾時與服務中斷）與作廢、取消次數、等候時間與使用者等待時間的中位數／P90（只算互動請求）。</span><span lang="en">Questions and inference calls (one question usually makes two calls: query embedding and generation), inference time and model load time, busy rejections and their share, failure rate (including timeouts and outages) plus discarded and cancelled counts, and median / P90 of queue wait and user wait (interactive requests only).</span></td></tr>
+        <tr><td><span lang="zh">依功能與階段</span><span lang="en">By feature and stage</span></td><td><span lang="zh">每個功能、每個階段的提問數、呼叫數、時間、token 數與各種結果的次數。標著「未登錄」的是還沒有顯示名稱的新功能，用量照常計算，請通知系統維護者補上名稱。</span><span lang="en">Questions, calls, time, tokens and outcome counts per feature and stage. Rows marked "Not registered" are new features without a display name yet; their usage is still counted, so ask your system maintainer to add the name.</span></td></tr>
+        <tr><td><span lang="zh">時段佔用率</span><span lang="en">Occupancy by hour</span></td><td><span lang="zh">星期×小時，推論主機有多少時間在忙（%）。同時處理好幾題時不重複計算，所以最多 100%。顏色越深越忙；長期接近 100% 的時段就是瓶頸。</span><span lang="en">Day of week × hour: how much of the time the inference host was busy (%). Questions processed at the same time are not double-counted, so the maximum is 100%. Darker means busier; hours that sit near 100% are the bottleneck.</span></td></tr>
+        <tr><td><span lang="zh">忙碌拒絕的時段分布</span><span lang="en">Busy rejections by hour</span></td><td><span lang="zh">被拒的請求發生在哪些時段。集中在上班尖峰通常代表名額不足；集中在固定時刻則可能是背景工作撞上了上班時間。</span><span lang="en">When rejected requests happened. Clustering at working-hour peaks usually means too few slots; clustering at a fixed time may mean background work clashing with working hours.</span></td></tr>
+        <tr><td><span lang="zh">模型速度</span><span lang="en">Model speed</span></td><td><span lang="zh">每個模型每週讀提示與生成的速度（token／秒）中位數。換模型、換硬體前後比對這裡。</span><span lang="en">Weekly median speed of each model for reading prompts and generating (tokens/s). Compare here before and after changing models or hardware.</span></td></tr>
+        <tr><td><span lang="zh">模型載入</span><span lang="en">Model loads</span></td><td><span lang="zh">每個模型的載入次數（1 秒以上才算，模型已在記憶體時也會回報幾百毫秒）與載入時間合計。</span><span lang="en">Number of loads per model (only loads of 1 second or more count; a model already in memory still reports a few hundred milliseconds) and total load time.</span></td></tr>
+        <tr><td><span lang="zh">集中度</span><span lang="en">Concentration</span></td><td><span lang="zh">忙碌拒絕與推論時間中，用得最多的前 10% 使用者（至少 1 位）佔多少。<b>只顯示比例，不顯示是誰</b>，用來評估日後是否需要每人上限。使用者很少時比例自然偏高。</span><span lang="en">How much of the busy rejections and inference time comes from the heaviest 10% of users (at least one). <b>Only the share is shown, never who</b>; it is there to judge later whether per-person limits are needed. With few users the share is naturally high.</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="note-box"><i class="bi bi-calendar-range me-1 text-warning"></i>
+      <strong><span lang="zh">較長的期間：</span><span lang="en">Longer periods:</span></strong><span lang="zh">逐筆紀錄預設保留 90 天，之後只留每日彙總（預設 3 年）。期間的前段只剩每日彙總時，畫面會說明：總覽與「依功能與階段」涵蓋整個期間，等候時間、熱圖、模型速度與集中度只涵蓋還有逐筆紀錄的那幾天。</span><span lang="en"> individual records are kept for 90 days by default, after which only daily totals remain (3 years by default). When the early part of a period only has daily totals the page says so: the overview and "By feature and stage" cover the whole period, while wait times, heatmaps, model speed and concentration only cover the days that still have individual records.</span>
+    </div>
+
+    <h2 id="capacity-hints"><i class="bi bi-exclamation-triangle me-2 text-primary"></i><span lang="zh">容量提示</span><span lang="en">Capacity hints</span></h2>
+    <p><span lang="zh">每天凌晨的彙總排程會評估前一天，超過門檻時在本頁上方顯示，並寫一行警告到系統日誌。<b>只提示、不擋</b>，任何功能都照常運作。樣本少於 20 筆的指標不提示。</span><span lang="en">The nightly rollup evaluates the previous day; anything over a threshold is shown at the top of this page and written as a warning to the system log. <b>Hints only, nothing is blocked</b>; every feature keeps working. Indicators with fewer than 20 samples are not flagged.</span></p>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">提示</span><span lang="en">Hint</span></th><th><span lang="zh">意思與處理方式</span><span lang="en">Meaning and what to do</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">名額不足</span><span lang="en">Not enough slots</span></td><td><span lang="zh">互動請求被拒的比例（不含「本人已有一則」——那是同一個人重複送出，加硬體也不會少），或使用者等待時間的 P90 超過門檻。處理方式：加硬體、調整同時處理的名額，或把背景工作移到離峰時段。</span><span lang="en">The share of interactive requests rejected as busy (excluding "you already have one in progress", which is the same person sending again and would not drop with more hardware), or the user wait P90, went over its threshold. What to do: add hardware, raise the number of concurrent slots, or move background work to off-peak hours.</span></td></tr>
+        <tr><td><span lang="zh">模型反覆載入</span><span lang="en">Models reloading repeatedly</span></td><td><span lang="zh">模型載入時間佔推論服務總時間的比例超過門檻。處理方式：檢查模型常駐時間，或記憶體是否容得下嵌入與生成兩個模型同時留著。</span><span lang="en">Model load time as a share of total inference-service time went over its threshold. What to do: check the model keep-alive time, or whether memory can hold the embedding and generation models at the same time.</span></td></tr>
+      </tbody>
+    </table>
+    <p><span lang="zh">三個門檻在<a href="system-param.html#ai-capacity-hints">系統參數 → AI 容量提示</a>設定（預設：忙碌拒絕 5%、使用者等待 P90 60 秒、模型載入 20%），全公司共用一組，不分廠別。</span><span lang="en">The three thresholds are set under <a href="system-param.html#ai-capacity-hints">System Parameters → AI capacity hints</a> (defaults: busy rejections 5%, user wait P90 60 seconds, model load 20%). There is one company-wide set, not one per plant.</span></p>
+
+    <h2 id="user-query"><i class="bi bi-person-lock me-2 text-primary"></i><span lang="zh">指定使用者查詢</span><span lang="en">Query a specific user</span></h2>
+    <p><span lang="zh">用來處理個案，例如有人反映「我一直被說忙碌」：查這一位使用者在一段期間內每一次 AI 推論的時間、功能、結果與等待時間。這張卡片在本頁最下方，<b>只有作用中角色為系統管理員時才會出現</b>。</span><span lang="en">This is for individual cases, for example when someone says "it keeps telling me it is busy": it lists, for one user over a period, the time, feature, result and wait time of every AI inference. The card is at the bottom of this page and <b>only appears when your active role is system administrator</b>.</span></p>
+    <ol>
+      <li><span lang="zh">在「使用者」選一位使用者（可輸入帳號搜尋）。<b>一定要選一位</b>，沒有「全部使用者」這個選項；沒選就按查詢會被拒絕。</span><span lang="en">Pick one user under "User" (you can type to search by account). <b>You must pick one</b>; there is no "all users" option, and querying without one is refused.</span></li>
+      <li><span lang="zh">選期間（過去 24 小時、7 天、30 天、90 天），按「查詢」。</span><span lang="en">Choose the period (last 24 hours, 7, 30 or 90 days) and click "Query".</span></li>
+    </ol>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">欄位</span><span lang="en">Column</span></th><th><span lang="zh">說明</span><span lang="en">Description</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">時間</span><span lang="en">Time</span></td><td><span lang="zh">送出推論的時間（依您的時區顯示），新的在前。一次最多列 500 筆，超過時上方會註明總筆數。</span><span lang="en">When the inference was sent (in your time zone), newest first. At most 500 rows are listed; if there are more, the total is noted above the table.</span></td></tr>
+        <tr><td><span lang="zh">功能／階段</span><span lang="en">Feature / Stage</span></td><td><span lang="zh">哪個 AI 功能、哪一個步驟（例如手冊問答的「生成（串流）」），與上方「依功能與階段」同一組名稱。</span><span lang="en">Which AI feature and which step (for example "Generation (streaming)" in Ask the Manual), using the same names as "By feature and stage" above.</span></td></tr>
+        <tr><td><span lang="zh">結果</span><span lang="en">Result</span></td><td><span lang="zh">完成、作廢、忙碌、服務暫停、逾時、失敗或取消；括號內是原因代碼，例如忙碌的 <code>QueueFull</code>（排隊已滿）、<code>UserInFlight</code>（本人已有一則）、<code>NoSlotInTime</code>（等不到名額）。</span><span lang="en">Completed, discarded, busy, service paused, timed out, failed or cancelled; the code in brackets is the reason, for example for busy <code>QueueFull</code> (queue full), <code>UserInFlight</code> (you already have one in progress) or <code>NoSlotInTime</code> (no slot in time).</span></td></tr>
+        <tr><td><span lang="zh">排隊／使用者等待</span><span lang="en">Queue / User wait</span></td><td><span lang="zh">秒數。排隊是等名額的時間；使用者等待是排隊加上處理，與上方「使用者等待」同一口徑。背景工作（例如索引建置）沒有人在等，使用者等待留空。</span><span lang="en">In seconds. Queue is the time spent waiting for a slot; user wait is queueing plus processing, the same measure as "User wait" above. Background work (such as index building) has nobody waiting, so its user wait is blank.</span></td></tr>
+      </tbody>
+    </table>
+    <div class="note-box"><i class="bi bi-journal-check me-1 text-warning"></i>
+      <strong><span lang="zh">每次查詢都會留下紀錄：</span><span lang="en">Every query is recorded:</span></strong><span lang="zh">寫進<a href="audit-log.html">稽核日誌</a>，類型為「AI 用量・指定使用者查詢」，記下查詢者、對象與期間（在變更內容裡）。被拒絕的查詢（沒選使用者、不是系統管理員）不會查到資料，也不算一次查詢。</span><span lang="en"> it is written to the <a href="audit-log.html">audit log</a> with the type "AI Usage · User Query", recording who queried, which user and which period (in the changes). A refused query (no user picked, not a system administrator) returns no data and does not count as a query.</span>
+    </div>
+    <ul>
+      <li><span lang="zh">只查得到逐筆紀錄保留期（預設 90 天）內的資料；每日彙總不含使用者，更早的查不到。</span><span lang="en">Only records within the individual-record retention period (90 days by default) can be found; daily totals contain no users, so anything older cannot be looked up.</span></li>
+      <li><span lang="zh">只有數字，沒有提問或答案內容（本來就沒有記）。</span><span lang="en">Numbers only, never the question or the answer (they are never recorded).</span></li>
+      <li><span lang="zh">在功能權限設定把「AI 用量」授給其他角色，<b>不會</b>讓他們看到這張卡片；他們只看得到彙總，直接呼叫查詢也會被拒絕。</span><span lang="en">Granting "AI Usage" to other roles under Permission Settings does <b>not</b> give them this card; they see totals only, and calling the query directly is refused.</span></li>
+      <li><span lang="zh">沒有本人或主管查看個人用量的畫面。</span><span lang="en">There is no page for users or their supervisors to see personal usage.</span></li>
+    </ul>
+
+    <h2 id="privacy"><i class="bi bi-shield-lock me-2 text-primary"></i><span lang="zh">隱私</span><span lang="en">Privacy</span></h2>
+    <ul>
+      <li><span lang="zh">只記數字：時間、token 數、結果、哪個功能、哪台主機與模型；<b>不記提問與答案內容</b>。</span><span lang="en">Only numbers are recorded: times, token counts, outcome, feature, host and model; <b>never the question or the answer</b>.</span></li>
+      <li><span lang="zh">畫面與匯出的 Excel 都只有彙總，<b>沒有依人排序的清單或排行</b>，也不含使用者。唯一的例外是系統管理員一次查一位的<a href="#user-query">指定使用者查詢</a>，每次都寫稽核紀錄。</span><span lang="en">The page and the exported Excel contain totals only: <b>no list or ranking by person</b>, and no users. The only exception is the <a href="#user-query">query for a specific user</a>, one user at a time and only for system administrators, and every such query is written to the audit log.</span></li>
+      <li><span lang="zh">逐筆紀錄（含是誰送出的）預設 90 天後自動刪除，可設定 7–365 天、不能永久保留；每日彙總不含使用者，預設保留 3 年。刪除前一定先彙總。完整說明見隱私權頁的〈AI 功能用量紀錄〉。</span><span lang="en">Individual records (including who sent them) are deleted automatically after 90 days by default; this can be set to 7–365 days but never kept forever. Daily totals contain no users and are kept for 3 years by default. Records are always totalled before being deleted. See "AI feature usage records" on the privacy page for the full statement.</span></li>
+    </ul>
+
+    <h2 id="related"><i class="bi bi-link-45deg me-2 text-primary"></i><span lang="zh">相關畫面</span><span lang="en">Related screens</span></h2>
+    <p><a href="qa-assistant.html"><span lang="zh">手冊問答</span><span lang="en">Ask the Manual</span></a><span lang="zh">、</span><span lang="en">、</span><a href="system-param.html"><span lang="zh">系統參數</span><span lang="en">System Parameters</span></a><span lang="zh">（容量提示門檻）、</span><span lang="en">(capacity hint thresholds), </span><a href="permission.html"><span lang="zh">功能權限設定</span><span lang="en">Permission Settings</span></a><span lang="zh">（授權其他角色查看）。</span><span lang="en">(letting other roles view this page).</span></p>
+  </main>
+</div>
+</body>
+</html>

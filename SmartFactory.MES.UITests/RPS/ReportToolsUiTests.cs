@@ -57,7 +57,7 @@ namespace SmartFactory.MES.UITests.RPS
         /// 照樣通過；而這三頁倒出來的是誰收到了哪一份含金額的報表，
         /// 那正是 §八「機密報表不得由靜態路徑直出」要擋的東西的畫面版本。</para>
         /// </summary>
-        [Theory]
+        [UiTheory]
         [InlineData("/ReportSchedule")]
         [InlineData("/ReportInbox")]
         [InlineData("/ReportRunHistory")]
@@ -83,7 +83,7 @@ namespace SmartFactory.MES.UITests.RPS
             Assert.Empty(jsErrors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 新增排程的側面板真的展開而且表單欄位在裡面()
         {
             var page = await OpenAsync("/ReportSchedule");
@@ -106,7 +106,7 @@ namespace SmartFactory.MES.UITests.RPS
         /// 兩列永遠都顯示也會通過——而那正是使用者會填錯資料的方向：
         /// 每月排程的畫面上還留著「星期幾」，填了它，存進去的是一筆自相矛盾的規則。</para>
         /// </summary>
-        [Theory]
+        [UiTheory]
         [InlineData("Daily", false, false)]
         [InlineData("Weekly", true, false)]
         [InlineData("Monthly", false, true)]
@@ -136,7 +136,7 @@ namespace SmartFactory.MES.UITests.RPS
         /// 這裡用狀態篩選器各查一次，確認**篩出來的每一列**都掛著該狀態的徽章——
         /// 只看第一列的話，篩選器沒生效（把全部列都倒出來）也會通過。</para>
         /// </summary>
-        [Theory]
+        [UiTheory]
         [InlineData("Success", "bg-success")]
         [InlineData("Failed", "bg-danger")]
         public async Task 執行紀錄依狀態篩選後_每一列的徽章都是那個狀態(string status, string badgeClass)
@@ -168,7 +168,7 @@ namespace SmartFactory.MES.UITests.RPS
         /// 每一列都指向同一個 runId 是會發生的（迴圈變數寫錯），
         /// 而症狀是使用者不管點哪一列都下載到同一份報表。</para>
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 收件匣的下載連結各自指向自己那一列的執行編號()
         {
             var page = await OpenAsync("/ReportInbox?searched=true");

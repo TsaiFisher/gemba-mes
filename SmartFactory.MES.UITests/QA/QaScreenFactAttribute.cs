@@ -30,6 +30,7 @@ namespace SmartFactory.MES.UITests.QA
     {
         public QaScreenFactAttribute()
         {
+            Timeout = UiTestTimeout.TimeoutMs;   // 見 UiFact.cs：driver 卡住時讓單支判紅、整輪繼續
             if (Environment.GetEnvironmentVariable("QA_UI_SCREENS") != "1")
                 Skip = "需要受測 app 開啟 Features__QaAssistant__Enabled=true，並設 QA_UI_SCREENS=1。";
         }

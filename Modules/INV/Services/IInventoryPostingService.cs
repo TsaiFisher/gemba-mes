@@ -79,6 +79,18 @@ namespace SmartFactory.MES.Modules.INV.Services
         public string? SourceDocId { get; set; }
         public int? SourceLineNo { get; set; }
 
+        /// <summary>
+        /// 追溯鍵：這筆異動為哪張工單投入、或由哪張工單產出（lot-traceability-a1.md D1／D3）。
+        /// 空白視同未填（寫入 null）。
+        /// </summary>
+        public string? WorkOrderId { get; set; }
+
+        /// <summary>
+        /// 追溯鍵：外部往來對象代碼——採購與委外填供應商，出貨與銷退填客戶（lot-traceability-a1.md D1／D3）。
+        /// 空白視同未填（寫入 null）。
+        /// </summary>
+        public string? PartnerCode { get; set; }
+
         /// <summary>回寫用：過帳後更新 Line.QtyPutAway 的 callback</summary>
         public required Func<decimal, Task> UpdateQtyPutAwayAsync { get; set; }
 
@@ -99,6 +111,18 @@ namespace SmartFactory.MES.Modules.INV.Services
         public string? TypeCategory { get; set; }
         public string? CreatedBy { get; set; }
         public required List<SimplifiedPostLine> Lines { get; set; }
+
+        /// <summary>
+        /// 追溯鍵（整張單的預設值，行上有值時以行為準）：這筆異動為哪張工單投入、或由哪張工單產出（lot-traceability-a1.md D1／D3）。
+        /// 空白視同未填（寫入 null）。
+        /// </summary>
+        public string? WorkOrderId { get; set; }
+
+        /// <summary>
+        /// 追溯鍵（整張單的預設值，行上有值時以行為準）：外部往來對象代碼——採購與委外填供應商，出貨與銷退填客戶（lot-traceability-a1.md D1／D3）。
+        /// 空白視同未填（寫入 null）。
+        /// </summary>
+        public string? PartnerCode { get; set; }
 
         /// <summary>
         /// 工單的發退料（來源是工單的發退料單）：料只是進出在製品、仍在存貨科目裡，**不產生分錄**，
@@ -130,6 +154,15 @@ namespace SmartFactory.MES.Modules.INV.Services
         public decimal ExchangeRate { get; set; } = 1m;
         public string? SourceDocId { get; set; }
         public int? SourceLineNo { get; set; }
+
+        /// <summary>
+        /// 行層級的追溯鍵覆寫：有值時取代 <see cref="PostDocSimplifiedRequest.WorkOrderId"/>，
+        /// 空白時沿用表頭。用於一張單涵蓋多張工單（例如委外發料單的各行來自不同工單）。
+        /// </summary>
+        public string? WorkOrderId { get; set; }
+
+        /// <summary>行層級的往來對象覆寫：有值時取代 <see cref="PostDocSimplifiedRequest.PartnerCode"/>，空白時沿用表頭。</summary>
+        public string? PartnerCode { get; set; }
 
         /// <summary>覆蓋文件層級的 Direction（+1 或 -1）。用於調整單（IA）每行可獨立指定方向。</summary>
         public int? DirectionOverride { get; set; }

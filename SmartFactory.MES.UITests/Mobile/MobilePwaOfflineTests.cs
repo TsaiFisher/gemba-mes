@@ -46,7 +46,7 @@ namespace SmartFactory.MES.UITests.Mobile
         /// 清單直接從**線上供應的 sw.js** 解析，不在測試裡另抄一份：抄一份的話，
         /// 兩邊一起漏掉同一個檔時測試照樣綠。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 預快取清單裡的每一個檔都必須真的進到快取()
         {
             var (context, page) = await _fixture.NewAnonymousPageAsync();
@@ -91,7 +91,7 @@ namespace SmartFactory.MES.UITests.Mobile
         /// 這支刻意斷言「拿到的是報工頁」而不是「沒有錯誤」：掉到 offline.html 時
         /// 頁面一樣載入成功、一樣沒有 JS error，只有標題不一樣。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 離線時帶查詢字串的導覽仍要拿到快取裡的那一頁()
         {
             var (context, page) = await _fixture.NewAnonymousPageAsync();
@@ -120,7 +120,7 @@ namespace SmartFactory.MES.UITests.Mobile
         /// 不是瀏覽器原生錯誤頁——原生錯誤頁上沒有「你的報工還在佇列裡」這個訊息，
         /// 現場只會以為資料不見了。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 離線且未快取的頁面要落到離線替代頁而不是瀏覽器錯誤頁()
         {
             var (context, page) = await _fixture.NewAnonymousPageAsync();
@@ -154,7 +154,7 @@ namespace SmartFactory.MES.UITests.Mobile
         /// 同時斷言兩個方向：舊的全不見、目前的殼層還在——只驗「舊的不見」的話，
         /// 一個什麼都刪的 activate 也會通過（那樣斷線時連 offline.html 都沒有）。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task SW重新啟用後只留目前的殼層_舊版殼層與資料快取都被刪掉()
         {
             var (context, page) = await _fixture.NewAnonymousPageAsync();
@@ -199,7 +199,7 @@ namespace SmartFactory.MES.UITests.Mobile
         ///
         /// 「新分頁」是關鍵：在同一個分頁裡斷網，sessionStorage 還在，驗不到冷啟動。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 斷線冷啟動時首頁認得人_但不顯示舊資料而是提示需要連線()
         {
             await SeedFixture.ResetAsync();   // ㉓ Admin 的手機作業權限
@@ -240,7 +240,7 @@ namespace SmartFactory.MES.UITests.Mobile
         /// 反面：登出之後離線冷啟動**不得**認得人。離線沿用的身分存在 localStorage，
         /// 登出沒清掉的話，斷網等於自動登回上一個人——共用手機上正是交班那一刻。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 登出後離線冷啟動不得沿用上一個人的身分()
         {
             await SeedFixture.ResetAsync();   // ㉓ Admin 的手機作業權限
@@ -285,7 +285,7 @@ namespace SmartFactory.MES.UITests.Mobile
         /// 「伺服端已處理、回應在路上斷線、佇列恢復連線後又送一次」。
         /// 改動前自由盤點每送一次就多建一筆明細。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 盤點離線排隊後自動送出且同一筆重送不會多建明細()
         {
             await SeedFixture.ResetAsync();

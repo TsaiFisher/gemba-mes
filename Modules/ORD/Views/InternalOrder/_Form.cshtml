@@ -303,12 +303,11 @@
     }
 
     var lineIdx = @(Model?.Lines.Count ?? 0);
-    var productOpts = `<option value="">--</option>@foreach(var p in products){
-@:<option value="@p.ProductCode" data-stock-uom="@p.StockUom">@p.ProductCode — @p.ProductName</option>
-}`;
-    var uomOpts = `@foreach(var u in uoms){
-@:<option value="@u.UomCode">@u.UomCode</option>
-}`;
+    var productOpts = optionsHtml(
+        @Json.Serialize(products.Select(p => new {
+            value = p.ProductCode, text = $"{p.ProductCode} — {p.ProductName}", data = new { stockUom = p.StockUom } })),
+        { placeholder: '--' });
+    var uomOpts = optionsHtml(@Json.Serialize(uoms.Select(u => new { value = u.UomCode })));
 
     function addLine() {
         const i = lineIdx++;
@@ -323,7 +322,7 @@
                 <input type="hidden" name="Lines[${i}].StockQty" value="0" />
             </td>
             <td><select name="Lines[${i}].UomCode" class="form-select form-select-sm line-uom u-width-80px" data-action-change="onUomChange">${uomOpts}</select></td>
-            @Html.Raw(isNew ? "" : "<td class=\"text-end text-muted small\">0</td>")
+            ${@Json.Serialize(isNew) ? '' : '<td class="text-end text-muted small">0</td>'}
             <td></td>
             <td><input name="Lines[${i}].Remarks" class="form-control form-control-sm" /></td>
             <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0" data-action="removeLine" title="@Localizer["RemoveLine"]" aria-label="@Localizer["RemoveLine"]"><i class="bi bi-x-lg"></i></button></td>`;

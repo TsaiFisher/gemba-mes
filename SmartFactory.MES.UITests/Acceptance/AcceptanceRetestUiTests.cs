@@ -16,7 +16,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         private readonly UiTestFixture _fixture;
         public AcceptanceRetestUiTests(UiTestFixture fixture) => _fixture = fixture;
 
-        [Fact]
+        [UiFact]
         public async Task R3_報表排程_從列表刪除_確認框顯示排程名稱_資料庫真的刪掉()
         {
             var name = "E2E-R3-" + Guid.NewGuid().ToString("N")[..8];
@@ -44,7 +44,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             Assert.DoesNotContain(dialogs, d => d.Type == DialogType.Alert);
         }
 
-        [Fact]
+        [UiFact]
         public async Task R3_銀行帳戶_新增後從列表刪除_資料庫真的刪掉()
         {
             var accountId = "E2ER3" + Random.Shared.Next(100000, 999999);
@@ -69,7 +69,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             Assert.DoesNotContain(dialogs, d => d.Type == DialogType.Alert);
         }
 
-        [Fact]
+        [UiFact]
         public async Task R5_試算表_不改條件就是本期到本期_未來期間有標示()
         {
             var page = await SignedInAsync();
@@ -90,7 +90,7 @@ namespace SmartFactory.MES.UITests.Acceptance
                 Assert.NotEqual(v, texts[Array.IndexOf(values, v)].Trim());   // 之後的期間都有後綴
         }
 
-        [Fact]
+        [UiFact]
         public async Task R4_手動傳票_貼上逐筆說明略過原因_任一列可刪_存檔後沖銷產生借貸對調_不能沖第二次()
         {
             await SeedFixture.ResetAsync();   // ⑱ 兩個可手動選用的 E2E 科目

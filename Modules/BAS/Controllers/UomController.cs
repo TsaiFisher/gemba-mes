@@ -212,26 +212,30 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
         {
             if (!await _permissionService.CanDelete(MenuKey)) return Forbid();
             var rec = await _context.Uoms.FindAsync(code);
-            if (rec != null)
+            if (rec == null)
             {
-                // 品號庫存單位、單位換算、途程用料皆以 UomCode 鬆散字串參照（無 DB 層 FK 可攔截），
-                // 主動查核，避免計量單位刪除後留下孤兒資料或數量欄位精度失準。
-                if (await IsUomInUseAsync(code))
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["UomInUseCannotDelete"].Value });
-                    TempData["ErrorMessage"] = _localizer["UomInUseCannotDelete"].Value;
-                    return RedirectToAction(nameof(Index), new { searched = true });
-                }
-
-                _context.Uoms.Remove(rec);
-                try { await _context.SaveChangesAsync(); }
-                catch (DbUpdateException)
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
-                    return StatusCode(500);
-                }
-                _uomService.InvalidateDecimalPlacesCache();
+                if (IsAjax) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                return NotFound();
             }
+
+            // 品號庫存單位、單位換算、途程用料皆以 UomCode 鬆散字串參照（無 DB 層 FK 可攔截），
+            // 主動查核，避免計量單位刪除後留下孤兒資料或數量欄位精度失準。
+            if (await IsUomInUseAsync(code))
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["UomInUseCannotDelete"].Value });
+                TempData["ErrorMessage"] = _localizer["UomInUseCannotDelete"].Value;
+                return RedirectToAction(nameof(Index), new { searched = true });
+            }
+
+            _context.Uoms.Remove(rec);
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
+                return StatusCode(500);
+            }
+            _uomService.InvalidateDecimalPlacesCache();
+
             if (IsAjax) return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
             return RedirectToAction(nameof(Index), new { searched = true });
         }
@@ -407,12 +411,14 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             if (string.IsNullOrWhiteSpace(productCode))
             {
                 var rec = await _context.UomConversions.FindAsync(fromCode, toCode);
-                if (rec != null) _context.UomConversions.Remove(rec);
+                if (rec == null) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                _context.UomConversions.Remove(rec);
             }
             else
             {
                 var rec = await _context.ProductUomConversions.FindAsync(productCode, fromCode, toCode);
-                if (rec != null) _context.ProductUomConversions.Remove(rec);
+                if (rec == null) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                _context.ProductUomConversions.Remove(rec);
             }
 
             try { await _context.SaveChangesAsync(); }

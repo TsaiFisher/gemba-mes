@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/MFG/Services/MrpEngine.cs",
-  "sourceHash": "8abf3fbe1b6527aad8e1b7ecccbfffb69b577384422e36c40e50fd5b64b7f46c",
+  "sourceHash": "a013c06830f7291248cc2d95885444b73f30ced4c7c4fb08ca922e6272b63570",
   "entries": [
     {
       "slug": "code-mfg-mrpengine-012191ac",
@@ -150,9 +150,9 @@
       "slug": "code-mfg-mrpengine-e30c2f16",
       "lang": "zh",
       "headingPath": "生產製造 › 逐工序倒推：以廠別工作日曆，自需求日往回**逐道工序**算出",
-      "text": "計算工序時間範圍的規則說明｜系統會根據廠別的工作日曆，從需求日期開始往回依序計算每一個工序的時間區間。此時，後續的工序會先排定，最最後一個工序結束於需求日，而前一個工序的結束日則決定了後一個工序的開始日。",
+      "text": "計算工序時間範圍的規則說明｜系統會根據廠別的工作日曆，從需求日期開始往前回推，依序計算每個工序的時間區間。此時計算不會考慮設備的負荷情況，僅依照工作日曆來消耗工時。若廠別沒有可用的工作日曆，則改以天數估算。",
       "approved": true,
-      "sourceSectionHash": "0aa1a664230ab68337fa34f2e4d44db433e9c9256c9cd5caa7fc02eedf898483"
+      "sourceSectionHash": "e1e1c54a12dd6e4d371bb0ea37317f90894a6cace493cd812a544b5dd53938d3"
     },
     {
       "slug": "code-mfg-mrpengine-b2f26377",

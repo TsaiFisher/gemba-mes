@@ -1,6 +1,6 @@
 {
   "sourcePath": "Services/ProjectZMenuContributor.cs",
-  "sourceHash": "7c8b4835e1c7d83a22c46eb6738ae2109bb25a0fc11176db37ab78f4c4dd3c27",
+  "sourceHash": "db515e8db04b7a1d41e89b909a6027e1ce33bf37cbefa4b559a86d514522b6da",
   "entries": [
     {
       "slug": "code-core-projectzmenucontributor-7ce05de4",
@@ -9,14 +9,6 @@
       "text": "委外進度追蹤資料來源與顯示範圍｜此功能所使用的委外進度追蹤資訊，是從委外採購訂單和委外收貨的紀錄中取得，其資料來源與一般採購流程（如採購單或收貨）的稽催路徑不同。",
       "approved": false,
       "sourceSectionHash": "0c43a60f2bdf87e5c35e631bd2b3087f7d2ea6c8261e29026897f4f9afde4717"
-    },
-    {
-      "slug": "code-core-projectzmenucontributor-1ef48cce",
-      "lang": "zh",
-      "headingPath": "系統共用 › 委外價格分析",
-      "text": "委外價格分析功能入口說明｜此功能在系統選單中提供一個專門的入口，用於進行委外價格的分析。",
-      "approved": true,
-      "sourceSectionHash": "ed82c6c6ffec7bf79c3a0e8083c1a989ad7f90823c24faed828484b062eaefdf"
     },
     {
       "slug": "code-core-projectzmenucontributor-5bbe291f",
@@ -33,6 +25,14 @@
       "text": "科目表位置變動與權限影響｜會計科目的顯示順序已調整，現在它會排在所有交易單據的資料之前。",
       "approved": true,
       "sourceSectionHash": "81a9f90af08c6dcd8686690e8afe632d2a97e5b7a1fdfdd149ebdf296db16733"
+    },
+    {
+      "slug": "code-core-projectzmenucontributor-9909b454",
+      "lang": "zh",
+      "headingPath": "系統共用 › AI 用量：推論主機的容量與用量，系統管理員看的維運畫面",
+      "text": "「AI 用量」畫面的權限與資料保留｜「AI 用量」選單不隨 AI 功能開關隱藏：關閉後保留期內的歷史資料仍在（預設明細 90 天、每日彙總 3 年），畫面另顯示「未啟用」說明。權限預設只給系統管理員，可另外授給其他角色，他們看到的也只是彙總；Excel 匯出只有彙總。",
+      "approved": true,
+      "sourceSectionHash": "5545577fd5ade51529af775a3d7619214773bc54403818148d0d9674159ee108"
     },
     {
       "slug": "code-core-projectzmenucontributor-012f6918",
@@ -73,14 +73,6 @@
       "text": "權限判斷依據與報表功能限制｜報表只能被檢視或列印，無法執行新增、修改或刪除等動作。此外，若系統需要根據特定條件篩選資料的範圍，則必須同時設定「可讀取」的權限，否則相關的功能按鈕將不會顯示。",
       "approved": true,
       "sourceSectionHash": "e319f3ac7aa158e2fb067d98d22ffc8ec48ece23b5c39f7eb3722e04886778c9"
-    },
-    {
-      "slug": "code-core-projectzmenucontributor-ae23133b",
-      "lang": "zh",
-      "headingPath": "系統共用 › 2026-09-21 起這支不只是報表：手動傳票畫面掛在它底下",
-      "text": "新增功能後權限與儲存規則｜此介面現在可以透過「CanCreate」的權限來控制是否能建立新的傳票紀錄。如果沒有宣告這個權限，則無法將該權限授給使用者，且下次儲存時系統會自動將其設定為不允許建立。",
-      "approved": true,
-      "sourceSectionHash": "52aed8875ec22b7355de075556d68e3b99fd84516492302ebc6a566ca8aec717"
     },
     {
       "slug": "code-core-projectzmenucontributor-6092b315",

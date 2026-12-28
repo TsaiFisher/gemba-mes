@@ -189,10 +189,10 @@
             const statusKey  = 'machine.status.' + String(d.targetStatus || '').toLowerCase();
             const statusText = t(statusKey) !== statusKey ? t(statusKey) : (d.targetStatus || '');
             document.getElementById('affectBody').innerHTML = `
-                <p class="mb-1">${tf('machine.affect_intro', statusText)}</p>
+                <p class="mb-1">${escHtml(tf('machine.affect_intro', statusText))}</p>
                 <ul class="mb-0">
-                    ${d.affectedScheduled  ? `<li>${tf('machine.affect_sched', d.affectedScheduled)}</li>` : ''}
-                    ${d.affectedInProgress ? `<li>${tf('machine.affect_run', d.affectedInProgress)}</li>` : ''}
+                    ${d.affectedScheduled  ? `<li>${escHtml(tf('machine.affect_sched', d.affectedScheduled))}</li>` : ''}
+                    ${d.affectedInProgress ? `<li>${escHtml(tf('machine.affect_run', d.affectedInProgress))}</li>` : ''}
                 </ul>`;
             affectModal.show();
         } else {

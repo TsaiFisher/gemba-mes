@@ -265,7 +265,7 @@
             const list = whCode ? allLocations.filter(l => l.whCode === whCode) : allLocations;
             return '<option value=""></option>' + list.map(l => {
                 const name = l.locationName ? ' — ' + l.locationName : '';
-                return `<option value="${l.locationCode}">${l.locationCode}${name}</option>`;
+                return `<option value="${escHtml(l.locationCode)}">${escHtml(l.locationCode)}${escHtml(name)}</option>`;
             }).join('');
         }
 

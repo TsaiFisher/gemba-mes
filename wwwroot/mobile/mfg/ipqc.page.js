@@ -33,14 +33,14 @@
         el.innerHTML = items.map((d, i) => `
             <div class="card dispatch-item mb-2 px-3 py-2" data-action="openProcess" data-idx="${allDispatches.indexOf(d)}">
                 <div class="d-flex justify-content-between small">
-                    <span class="fw-semibold">${d.workOrderId}</span>
+                    <span class="fw-semibold">${escHtml(d.workOrderId)}</span>
                     <span class="badge bg-success">${t('dispatch.status.inprogress')}</span>
                 </div>
                 <div class="small text-muted">
-                    ${t('ipqc.op_seq')} ${d.operationSeq ?? '—'} &nbsp;|&nbsp; ${t('ipqc.machine')}：${d.machineCode ?? '—'}
+                    ${t('ipqc.op_seq')} ${escHtml(d.operationSeq ?? '—')} &nbsp;|&nbsp; ${t('ipqc.machine')}：${escHtml(d.machineCode ?? '—')}
                 </div>
                 <div class="d-flex gap-2 flex-wrap mt-1">
-                    <span class="small text-muted">${t('ipqc.reported')}：${d.qtyDone ?? 0} / ${d.quantity ?? 0}</span>
+                    <span class="small text-muted">${t('ipqc.reported')}：${escHtml(d.qtyDone ?? 0)} / ${escHtml(d.quantity ?? 0)}</span>
                 </div>
                 <div class="mt-1">
                     <span class="badge bg-warning text-dark small">

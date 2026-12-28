@@ -42,6 +42,13 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             /// </summary>
             public string? ContainerUnitId { get; set; }
 
+            /// <summary>
+            /// 這次上架的貨在供應商那邊的批號（選填，只用於採購收貨；lot-traceability-a1.md F5、§10.8）。
+            /// 記在這次的上架明細；沒填就沿用收貨明細的供應商批號。
+            /// </summary>
+            [System.ComponentModel.DataAnnotations.MaxLength(50)]
+            public string? SupplierLotNo { get; set; }
+
             /// <summary>離線佇列去重鍵（mobile-pwa.md §8.3）。線上直接送出不帶。</summary>
             public string? ClientId   { get; set; }
             public DateTime? ClientTimestamp { get; set; }
@@ -198,15 +205,26 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             if (!allowNormal && targetWhType != WarehouseType.Quarantine)
                 return BadRequest(new { success = false, message = _localizer["GoodsReceiptMustPutawayToQuarantineFirst"].Value });
 
+            // 批號：這次沒指定、也沒裝箱（裝箱會自己產生新批號）時，用收貨單上的批號。
+            // 收貨單存檔時批號管控品就必須有批號（PurchaseService.ValidateLotTrackingAsync），
+            // 手機上架畫面卻不送批號——沒有這一步，批號管控品不裝箱就上架不了（過帳要求批號）。
+            if (string.IsNullOrWhiteSpace(req.LotNo) && string.IsNullOrWhiteSpace(req.ContainerUnitId))
+                req.LotNo = line.LotNo ?? "";
+            var supplierLot = string.IsNullOrWhiteSpace(req.SupplierLotNo) ? null : req.SupplierLotNo.Trim();
+
             // 存貨計價一律以採購單價為基礎（《對帳規格》§1.1）；收貨改價的差額
             // 由應付認列端落到進料差異，不回刷存貨。
             var accrualUnitPrice = await GoodsReceiptCostBasis.ResolveAccrualUnitPriceAsync(_context, line);
+
+            // 追溯鍵（lot-traceability-a1 §D3）：往來對象＝供應商；來源是委外採購單時接回工單。
+            var grWorkOrderId = await TraceKeyLookup.WorkOrderOfSourceAsync(_context, gr.SourceDocType, gr.SourceDocId);
 
             var result = await PutAwayCoreAsync(req,
                 BuildDoc(gr.PlantId, gr.GoodsReceiptId, gr.TypeCode, gr.TypeCategory, gr.ReceiptDate,
                     gr.Status, gr.ApprovalStatus, () => gr.Status.ToString(),
                     () => Task.FromResult(gr.Lines.All(l => l.QtyPutAway >= l.StockQty)),
-                    () => gr.Status = DocStatus.Posted),
+                    () => gr.Status = DocStatus.Posted,
+                    workOrderId: grWorkOrderId, partnerCode: gr.SupplierCode),
                 new FulfillmentLine
                 {
                     LineNo = line.LineNo, ProductCode = line.ProductCode, StockQty = line.StockQty,
@@ -219,6 +237,7 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                     {
                         GoodsReceiptId = gr.GoodsReceiptId, LineNo = line.LineNo,
                         LocationCode = locCode, WhCode = whCode, LotNo = lotNo, Qty = qty,
+                        SupplierLotNo = supplierLot,
                     }),
                 },
                 // 貨實際進正常倉（非待驗倉）→ 就這批上架量認列應付（免驗品直放的認列點；
@@ -290,11 +309,16 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             // 重工工單的收回：加工費不進存貨、轉 5250 重工損失（見 OutsourceReworkCosting）
             var isRework = (await Modules.PUR.Services.OutsourceReworkCosting.ReworkLineNosAsync(_context, rec)).Contains(line.LineNo);
 
+            // 追溯鍵（§D3）：委外收回屬於委外採購單該行的來源工單；往來對象＝加工廠。
+            var recWorkOrderId = await TraceKeyLookup.WorkOrderOfOutsourceOrderAsync(
+                _context, rec.OutsourcePurchaseOrderId, line.OpoLineNo);
+
             var result = await PutAwayCoreAsync(req,
                 BuildDoc(rec.PlantId, rec.OutsourceReceiptId, rec.TypeCode, rec.TypeCategory, rec.ReceiptDate,
                     rec.Status, rec.ApprovalStatus, () => rec.Status.ToString(),
                     () => Task.FromResult(rec.Lines.All(l => l.QtyPutAway >= l.StockQty)),
-                    () => rec.Status = DocStatus.Posted),
+                    () => rec.Status = DocStatus.Posted,
+                    workOrderId: recWorkOrderId, partnerCode: rec.SupplierCode),
                 new FulfillmentLine
                 {
                     LineNo = line.LineNo, ProductCode = line.ProductCode, StockQty = line.StockQty,
@@ -435,7 +459,8 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                 BuildDoc(gr.PlantId, gr.GoodsReturnId, gr.TypeCode, gr.TypeCategory, gr.ReturnDate,
                     gr.Status, gr.ApprovalStatus, () => gr.Status.ToString(),
                     () => Task.FromResult(gr.Lines.All(l => l.QtyPutAway >= l.StockQty)),
-                    () => gr.Status = DocStatus.Posted),
+                    () => gr.Status = DocStatus.Posted,
+                    partnerCode: gr.SupplierCode),   // 追溯鍵（§D3）：退回對象＝供應商
                 new FulfillmentLine
                 {
                     LineNo = line.LineNo, ProductCode = line.ProductCode, StockQty = line.StockQty,
@@ -626,12 +651,16 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             if (line == null) return NotFound(new { success = false, message = _localizer["RecordNotFound"].Value });
             // 委外退料上架：以在外原料的淨加權成本收回（同桌機確認路徑）
             await new Modules.PUR.Services.OutsourceMaterialFlowReader(_context).FillReturnCostsAsync(doc);
+            // 追溯鍵（§D3）：發給哪張工單的委外、發給哪家加工廠。
+            var omWorkOrderId = await TraceKeyLookup.WorkOrderOfOutsourceMaterialDocAsync(
+                _context, doc.DispatchId, doc.WorkOrderCode, doc.OutsourcePurchaseOrderId);
 
             return await core(
                 BuildDoc(doc.PlantId, doc.OutsourceMaterialDocId, doc.TypeCode, doc.TypeCategory, doc.IssueDate,
                     doc.Status, doc.ApprovalStatus, () => doc.Status.ToString(),
                     () => Task.FromResult(doc.Lines.All(l => l.QtyPutAway >= l.StockQty)),
-                    () => doc.Status = DocStatus.Posted),
+                    () => doc.Status = DocStatus.Posted,
+                    workOrderId: omWorkOrderId, partnerCode: doc.SupplierCode),
                 new FulfillmentLine
                 {
                     LineNo = line.LineNo, ProductCode = line.ProductCode, StockQty = line.StockQty,
@@ -673,7 +702,8 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                 BuildDoc(doc.PlantId, doc.GoodsShipmentId, "GS", "Sales", doc.ShipDate,
                     doc.Status, doc.ApprovalStatus, () => doc.Status.ToString(),
                     () => Task.FromResult(doc.Lines.All(l => l.QtyPutAway >= l.StockQty)),
-                    () => doc.Status = DocStatus.Posted),
+                    () => doc.Status = DocStatus.Posted,
+                    partnerCode: doc.CompanyCode),   // 追溯鍵（§D3）：出貨對象＝客戶
                 new FulfillmentLine
                 {
                     LineNo = line.LineNo, ProductCode = line.ProductCode, StockQty = line.StockQty,
@@ -724,7 +754,8 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                 BuildDoc(doc.PlantId, doc.SalesReturnId, "GR", "Sales", doc.ReturnDate,
                     doc.Status, doc.ApprovalStatus, () => doc.Status.ToString(),
                     () => Task.FromResult(doc.Lines.All(l => l.QtyPutAway >= l.StockQty)),
-                    () => doc.Status = DocStatus.Posted),
+                    () => doc.Status = DocStatus.Posted,
+                    partnerCode: doc.CompanyCode),   // 追溯鍵（§D3）：退回來自＝客戶
                 new FulfillmentLine
                 {
                     LineNo = line.LineNo, ProductCode = line.ProductCode, StockQty = line.StockQty,
@@ -811,6 +842,10 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             public required Func<string> StatusText { get; init; }       // 回應時讀活值（過帳後可能已轉 Posted）
             public required Func<Task<bool>> AllLinesComplete { get; init; }
             public required Action SetPosted { get; init; }
+            /// <summary>追溯鍵：工單號（lot-traceability-a1 §D3）。行層 <see cref="FulfillmentLine.WorkOrderId"/> 有值時以行為準。</summary>
+            public string? WorkOrderId { get; init; }
+            /// <summary>追溯鍵：往來對象（收貨／退貨＝供應商、出貨／銷退＝客戶、委外＝加工廠）。</summary>
+            public string? PartnerCode { get; init; }
         }
 
         /// <summary>行層抽象：承載過帳欄位、上架量累加與儲位明細建立委派。</summary>
@@ -837,6 +872,9 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             public Func<decimal, decimal>? CarriedInCostFor { get; init; }
             public required Func<decimal, Task> AddPutAway { get; init; }
             public required AddLocationDetailDelegate AddDetail { get; init; }
+            /// <summary>行層追溯鍵：一張單據對多張工單時（委外採購單各行來源工單不同）由行覆寫表頭。</summary>
+            public string? WorkOrderId { get; init; }
+            public string? PartnerCode { get; init; }
         }
 
         /// <summary>
@@ -871,11 +909,13 @@ namespace SmartFactory.MES.Modules.INV.Controllers
         private static FulfillmentDoc BuildDoc(
             string? plantId, string docNo, string typeCode, string? typeCategory, DateOnly movementDate,
             DocStatus status, DocumentApprovalStatus approvalStatus,
-            Func<string> statusText, Func<Task<bool>> allLinesComplete, Action setPosted) => new()
+            Func<string> statusText, Func<Task<bool>> allLinesComplete, Action setPosted,
+            string? workOrderId = null, string? partnerCode = null) => new()
         {
             PlantId = plantId ?? "", DocNo = docNo, TypeCode = typeCode, TypeCategory = typeCategory,
             MovementDate = movementDate, Status = status, ApprovalStatus = approvalStatus,
             StatusText = statusText, AllLinesComplete = allLinesComplete, SetPosted = setPosted,
+            WorkOrderId = workOrderId, PartnerCode = partnerCode,
         };
 
         /// <summary>
@@ -932,7 +972,8 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                     doc.MovementDate, line.UomCode ?? "", line.StockUomCode ?? "", line.UnitPrice,
                     line.ExchangeRate, line.SourceDocId, line.SourceLineNo,
                     line.AddPutAway, doc.AllLinesComplete, doc.SetPosted,
-                    line.CarriedInCostFor?.Invoke(req.Qty) ?? 0m);
+                    line.CarriedInCostFor?.Invoke(req.Qty) ?? 0m,
+                    line.WorkOrderId ?? doc.WorkOrderId, line.PartnerCode ?? doc.PartnerCode);
                 if (box != null)
                     units.Bind(box, line.ProductCode, req.LotNo, req.Qty, doc.DocNo, _userContext.UserId);
 
@@ -986,7 +1027,9 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                         pick.LocationCode, pick.LotNo, pick.Qty, doc.TypeCode, doc.TypeCategory,
                         doc.MovementDate, line.UomCode ?? "", line.StockUomCode ?? "", line.UnitPrice,
                         line.ExchangeRate, line.SourceDocId, line.SourceLineNo,
-                        line.AddPutAway, doc.AllLinesComplete, doc.SetPosted);
+                        line.AddPutAway, doc.AllLinesComplete, doc.SetPosted,
+                        workOrderId: line.WorkOrderId ?? doc.WorkOrderId,
+                        partnerCode: line.PartnerCode ?? doc.PartnerCode);
                 }
                 await _context.SaveChangesAsync();
                 if (afterPostAsync != null)
@@ -1023,7 +1066,8 @@ namespace SmartFactory.MES.Modules.INV.Controllers
             Func<decimal, Task> updateQtyPutAway,
             Func<Task<bool>> checkAllComplete,
             Action setPosted,
-            decimal carriedInCost = 0m)
+            decimal carriedInCost = 0m,
+            string? workOrderId = null, string? partnerCode = null)
         {
             return _postingService.PostLineDetailAsync(new PostLineDetailRequest
             {
@@ -1044,6 +1088,8 @@ namespace SmartFactory.MES.Modules.INV.Controllers
                 ExchangeRate     = exchangeRate,
                 SourceDocId      = sourceDocId,
                 SourceLineNo     = sourceLineNo,
+                WorkOrderId      = workOrderId,
+                PartnerCode      = partnerCode,
                 CreatedBy        = _userContext.UserId,
                 UpdateQtyPutAwayAsync    = updateQtyPutAway,
                 CheckAllLinesCompleteAsync = checkAllComplete,

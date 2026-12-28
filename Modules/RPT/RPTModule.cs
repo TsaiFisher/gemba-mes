@@ -24,7 +24,15 @@ namespace SmartFactory.MES.Modules.RPT
             services.AddMemoryCache();
             services.AddScoped<IClientTelemetryService, ClientTelemetryService>();
             services.AddScoped<IFieldTelemetryReportService, FieldTelemetryReportService>();
+            // AI 用量畫面（ai-usage-b6.md D6）：只讀明細與每日彙總
+            services.AddScoped<Services.AiUsage.IAiUsageReportService, Services.AiUsage.AiUsageReportService>();
             services.AddHostedService<Services.Jobs.ClientTelemetryRetentionJobService>();
+
+            // 推論用量（B6）：記錄器放在一定會註冊的 RPT——QA 只在 Q&A 開啟時註冊，而日後的語音可以單獨開啟。
+            // 推論出口（OllamaClient）以選用參數取得它；沒有任何 AI 功能開啟時它只是閒置。
+            services.AddHttpContextAccessor();
+            services.AddSingleton<SmartFactory.MES.Services.Ai.IInferenceUsageRecorder, InferenceUsageRecorder>();
+            services.AddHostedService<Services.Jobs.InferenceUsageRollupJobService>();
 
             // 報表工具（RPT 批次 2）。這六支的查詢早就在 service 層，
             // 工具只做期間解算與欄位宣告；同時以 IReportToolDescriptor 登錄供 ReportToolCatalog 列舉。

@@ -8,6 +8,8 @@ using Microsoft.Extensions.Logging;
 using SmartFactory.MES.Modules.QA.Contracts;
 using SmartFactory.MES.Modules.RPS.Contracts;
 using SmartFactory.MES.Modules.RPS.Services;
+using SmartFactory.MES.Models;
+using SmartFactory.MES.Services;
 
 namespace SmartFactory.MES.Modules.QA.Services;
 
@@ -48,6 +50,7 @@ public class QaToolQueryService : IQaToolQueryService
     private readonly IReportToolCatalog _catalog;
     private readonly IQaTurnStore _turns;
     private readonly IInferenceEgressPolicy _egress;
+    private readonly ISystemParamService _sysParams;
     private readonly ILogger<QaToolQueryService> _log;
     private readonly int _budgetSeconds;
 
@@ -59,6 +62,7 @@ public class QaToolQueryService : IQaToolQueryService
         IReportToolCatalog catalog,
         IQaTurnStore turns,
         IInferenceEgressPolicy egress,
+        ISystemParamService sysParams,
         IConfiguration configuration,
         ILogger<QaToolQueryService> log)
     {
@@ -69,6 +73,7 @@ public class QaToolQueryService : IQaToolQueryService
         _catalog = catalog;
         _turns = turns;
         _egress = egress;
+        _sysParams = sysParams;
         _log = log;
         _budgetSeconds = ResolveBudget(configuration);
     }
@@ -303,7 +308,10 @@ public class QaToolQueryService : IQaToolQueryService
 
         try
         {
-            var summary = await _llm.ChatAsync(SummarySystemPrompt, BuildSummaryInput(question, run), bt);
+            var cellMax = PromptDataEncoder.ParseCellMaxChars(
+                await _sysParams.GetAsync(ProjectZSystemParamKeys.AiPromptCellMaxChars))
+                ?? PromptDataEncoder.DefaultCellMaxChars;
+            var summary = await _llm.ChatAsync(SummarySystemPrompt, BuildSummaryInput(question, run, cellMax), bt);
 
             var id = await RecordAsync(thread, round, userId, question,
                 QaToolQueryOutcome.Answered, toolKey, paramsJson, [], run.Rows.Count,
@@ -527,29 +535,20 @@ public class QaToolQueryService : IQaToolQueryService
         "請用繁體中文，依據資料本身簡潔說明查詢結果，不要杜撰資料中沒有的數字。";
 
     /// <summary>
-    /// 讓儲存格內容無法跳出 <c>"""</c> 資料區塊（安全評估 2026-10-07 #3）。
-    /// <para>儲存格是使用者可維護的業務資料（品名、客戶名…）。內容含 <c>"""</c> 就能提早關閉區塊，
-    /// 含換行就能偽造「使用者的問題：」這類結構行——之後的文字對模型而言就不再是「資料」了。
-    /// 連續三個以上的半形引號換成全形、換行換成空白；數字與一般文字不受影響。</para>
+    /// 摘要的使用者訊息。儲存格一律經 <see cref="PromptDataEncoder.EncodeCell"/>
+    /// （安全評估 2026-10-07 #3 的中和，2026-12-24 起擴充為 C4 D3 的共用編碼器）：
+    /// 格內的 <c>"""</c>、換行、<c>|</c> 改不了區塊邊界、結構行與欄位；看不見的字元拿掉；超長截斷。
     /// </summary>
-    internal static string NeutralizeForPrompt(string? cell)
-    {
-        if (string.IsNullOrEmpty(cell)) return string.Empty;
-
-        var oneLine = cell.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
-        return System.Text.RegularExpressions.Regex.Replace(
-            oneLine, "\"{3,}", m => new string('\u201D', m.Length));
-    }
-
-    internal static string BuildSummaryInput(string question, ReportToolRunResult run)
+    internal static string BuildSummaryInput(
+        string question, ReportToolRunResult run, int cellMaxChars = PromptDataEncoder.DefaultCellMaxChars)
     {
         var sb = new StringBuilder();
         sb.Append("使用者的問題：").AppendLine(question);
         sb.AppendLine().AppendLine("查詢結果：\"\"\"");
-        sb.AppendLine(string.Join(" | ", run.Headers.Select(NeutralizeForPrompt)));
+        sb.AppendLine(string.Join(" | ", run.Headers.Select(h => PromptDataEncoder.EncodeCell(h, cellMaxChars))));
 
         foreach (var row in run.Rows.Take(MaxSummaryRows))
-            sb.AppendLine(string.Join(" | ", row.Select(c => NeutralizeForPrompt(c?.ToString()))));
+            sb.AppendLine(string.Join(" | ", row.Select(c => PromptDataEncoder.EncodeCell(c?.ToString(), cellMaxChars))));
 
         if (run.Rows.Count > MaxSummaryRows)
             sb.AppendLine($"（以上為前 {MaxSummaryRows} 筆，總共 {run.Rows.Count} 筆）");

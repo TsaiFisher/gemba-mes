@@ -259,16 +259,20 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             }
 
             var rec = await _context.ProductCategories.FindAsync(code);
-            if (rec != null)
+            if (rec == null)
             {
-                _context.ProductCategories.Remove(rec);
-                try { await _context.SaveChangesAsync(); }
-                catch (DbUpdateException)
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
-                    return StatusCode(500);
-                }
+                if (IsAjax) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                return NotFound();
             }
+
+            _context.ProductCategories.Remove(rec);
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
+                return StatusCode(500);
+            }
+
             if (IsAjax) return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
             return RedirectToAction(nameof(Index), new { searched = true });
         }

@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/PUR/Controllers/GoodsReceiptController.cs",
-  "sourceHash": "da6dd2e8fe9abb68c14510d49170663a53637e138c91ebd061e5f5f4643b8bd5",
+  "sourceHash": "d52bc428d4001110fe41238041594e22fbe63ff992559e80d90a7048ebc52139",
   "entries": [
     {
       "slug": "code-pur-goodsreceiptcontroller-fe4b3501",
@@ -19,28 +19,12 @@
       "sourceSectionHash": "cdf822069c3f16a30c202a7f96a8220b1246d3b52aa3a9a69cfabbd60bf94aed"
     },
     {
-      "slug": "code-pur-goodsreceiptcontroller-7118ad83",
-      "lang": "zh",
-      "headingPath": "採購 › 未設簽核流程時存檔即核准並自動過帳完成",
-      "text": "流程控制與自動化處理｜當未設定簽核流程時，系統在儲存資料的同時會直接完成核准並自動過帳作業；此過程必須包含後置作業（委外鉤子和應付發票的自動產生），否則已完成核准的進貨單將不會出現在應付帳款中。因此，過帳、儲存與後置作業必須視為一個單一交易來執行，若其中任何環節失敗，整批資料都會回滾。",
-      "approved": true,
-      "sourceSectionHash": "5222c33e5ac958f261ad87bc5e9cc1a4dc311f7da2d97f5fa8243a6cc20c9c22"
-    },
-    {
       "slug": "code-pur-goodsreceiptcontroller-4185933b",
       "lang": "zh",
       "headingPath": "採購 › 核准即完成的進貨單不會出現在應付帳款",
       "text": "採購進貨單與應付帳款關聯性｜核准即完成的進貨單，必須產生應付發票，否則該筆進貨單將不會出現在應付帳款明細中。",
       "approved": true,
       "sourceSectionHash": "81d21c89fac6ebca6820ac417197aaf241c9cef4b8e2996a1b55e12426f7438d"
-    },
-    {
-      "slug": "code-pur-goodsreceiptcontroller-86345149",
-      "lang": "zh",
-      "headingPath": "採購 › 庫存過帳、委外鉤子、自動產生 AP 發票須為單一原子作業：",
-      "text": "交易必須是單一原子作業｜當進行庫存過帳或自動產生應付帳款發票時，所有相關的動作會被視為一個不可分割的整體操作，以確保資料的一致性。如果這個流程中的任何環節失敗了，則整個過帳和發票建置的動作都會全部回退，避免出現庫存已經過帳但對應發票尚未建立的情況。",
-      "approved": true,
-      "sourceSectionHash": "cc46be5c5c09d658ebf4d6887772bb82f77a089f2f1765c98fa96bcfd1f7a87b"
     },
     {
       "slug": "code-pur-goodsreceiptcontroller-d47cf2a8",

@@ -20,9 +20,9 @@ async function loadApproved() {
     document.getElementById('approvedCard').classList.toggle('u-display-none', list.length === 0);
     document.getElementById('approvedList').innerHTML = list.map(r => `
         <div class="d-flex justify-content-between align-items-center border rounded p-2 mb-2">
-            <div><div class="fw-semibold">${matEsc(r.outsourceReceiptId)}</div>
-                 <div class="small text-muted">${matEsc(r.outsourcePurchaseOrderId)} · ${matEsc(r.supplierCode)}</div></div>
-            <button class="btn btn-sm btn-primary" data-action="confirmApproved" data-id="${matEsc(r.outsourceReceiptId)}">${t('osr.confirm')}</button>
+            <div><div class="fw-semibold">${escHtml(r.outsourceReceiptId)}</div>
+                 <div class="small text-muted">${escHtml(r.outsourcePurchaseOrderId)} · ${escHtml(r.supplierCode)}</div></div>
+            <button class="btn btn-sm btn-primary" data-action="confirmApproved" data-id="${escHtml(r.outsourceReceiptId)}">${t('osr.confirm')}</button>
         </div>`).join('');
 }
 
@@ -35,12 +35,12 @@ async function searchOpos() {
     // 掃到的單號剛好唯一命中就直接打開
     if (q && list.length === 1 && list[0].outsourcePurchaseOrderId === q) { await openOpo(null, { dataset: { id: q } }); return; }
     box.innerHTML = list.map(o => `
-        <div class="border rounded p-2 mb-2 slip-item" data-action="openOpo" data-id="${matEsc(o.outsourcePurchaseOrderId)}">
+        <div class="border rounded p-2 mb-2 slip-item" data-action="openOpo" data-id="${escHtml(o.outsourcePurchaseOrderId)}">
             <div class="d-flex justify-content-between">
-                <span class="fw-semibold">${matEsc(o.outsourcePurchaseOrderId)}</span>
-                <span class="small text-muted">${o.expectedDeliveryDate ? matEsc(o.expectedDeliveryDate) : ''}</span>
+                <span class="fw-semibold">${escHtml(o.outsourcePurchaseOrderId)}</span>
+                <span class="small text-muted">${o.expectedDeliveryDate ? escHtml(o.expectedDeliveryDate) : ''}</span>
             </div>
-            <div class="small text-muted">${matEsc(o.supplierCode)} ${matEsc(o.supplierName || '')} · ${t('osr.remaining')} ${o.remainingQty}</div>
+            <div class="small text-muted">${escHtml(o.supplierCode)} ${escHtml(o.supplierName || '')} · ${t('osr.remaining')} ${escHtml(o.remainingQty)}</div>
         </div>`).join('');
 }
 
@@ -67,22 +67,22 @@ function renderLines() {
         const done = l.remainingQty <= 0;
         return `<div class="mat-line${done ? ' mat-done' : ''}">
             <div class="d-flex justify-content-between">
-                <span class="mat-product">${matEsc(l.productCode)}</span>
-                <span class="small text-muted">${matEsc(l.uomCode || '')}</span>
+                <span class="mat-product">${escHtml(l.productCode)}</span>
+                <span class="small text-muted">${escHtml(l.uomCode || '')}</span>
             </div>
-            <div class="small text-muted">${t('osr.ordered')} ${l.orderedQty} · ${t('osr.received')} ${l.receivedQty}${l.draftQty > 0 ? ' · ' + t('osr.in_draft') + ' ' + l.draftQty : ''} · <b>${t('osr.remaining')} ${l.remainingQty}</b></div>
+            <div class="small text-muted">${t('osr.ordered')} ${escHtml(l.orderedQty)} · ${t('osr.received')} ${escHtml(l.receivedQty)}${escHtml(l.draftQty > 0 ? ' · ' + t('osr.in_draft') + ' ' + l.draftQty : '')} · <b>${t('osr.remaining')} ${escHtml(l.remainingQty)}</b></div>
             <div class="row g-2 mt-1">
                 <div class="col-6"><input type="number" class="form-control form-control-sm" min="0" step="any" inputmode="decimal"
-                     value="${v.qty}" placeholder="${t('osr.qty')}" data-action-change="onRecvInput" data-line="${l.lineNo}" data-field="qty"></div>
-                <div class="col-6"><input type="text" class="form-control form-control-sm" maxlength="30" value="${matEsc(v.lot)}"
-                     placeholder="${t('osr.lot')}" data-action-change="onRecvInput" data-line="${l.lineNo}" data-field="lot"></div>
+                     value="${escHtml(v.qty)}" placeholder="${t('osr.qty')}" data-action-change="onRecvInput" data-line="${escHtml(l.lineNo)}" data-field="qty"></div>
+                <div class="col-6"><input type="text" class="form-control form-control-sm" maxlength="30" value="${escHtml(v.lot)}"
+                     placeholder="${t('osr.lot')}" data-action-change="onRecvInput" data-line="${escHtml(l.lineNo)}" data-field="lot"></div>
                 ${current.inspectAtReceipt ? `<div class="col-6"><input type="number" class="form-control form-control-sm" min="0" step="1" inputmode="numeric"
-                     value="${v.fail}" placeholder="${t('osr.fail_qty')}" aria-label="${t('osr.fail_qty')}" data-action-change="onRecvInput" data-line="${l.lineNo}" data-field="fail"></div>
+                     value="${escHtml(v.fail)}" placeholder="${t('osr.fail_qty')}" aria-label="${t('osr.fail_qty')}" data-action-change="onRecvInput" data-line="${escHtml(l.lineNo)}" data-field="fail"></div>
                      <div class="col-6 small text-muted align-self-center">${t('osr.fail_qty')}</div>` : ''}
                 ${current.requiresLocation || (current.inspectAtReceipt && !current.isOperation) ? `<div class="col-12"><div class="input-group input-group-sm">
-                     <input type="text" class="form-control" value="${matEsc(v.loc)}" placeholder="${t('mslip.return_loc_ph')}"
-                            data-action-change="onRecvInput" data-line="${l.lineNo}" data-field="loc">
-                     <button class="btn btn-outline-secondary" data-action="openLocScanner" data-line="${l.lineNo}"><i class="bi bi-upc-scan"></i></button>
+                     <input type="text" class="form-control" value="${escHtml(v.loc)}" placeholder="${t('mslip.return_loc_ph')}"
+                            data-action-change="onRecvInput" data-line="${escHtml(l.lineNo)}" data-field="loc">
+                     <button class="btn btn-outline-secondary" data-action="openLocScanner" data-line="${escHtml(l.lineNo)}"><i class="bi bi-upc-scan"></i></button>
                    </div></div>` : ''}
             </div>
         </div>`;

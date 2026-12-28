@@ -20,7 +20,7 @@ namespace SmartFactory.MES.UITests
             _fixture = fixture;
         }
 
-        [Fact]
+        [UiFact]
         public async Task RoutingCreatePanel_QuantityInputs_UseStepAny()
         {
             // 登入

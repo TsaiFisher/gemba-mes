@@ -136,9 +136,10 @@ namespace SmartFactory.MES.IntegrationTests.QA
             // 症狀是 404，而 404 看起來像「服務沒開」。
             foreach (var baseUrl in new[] { "http://10.0.0.20:8000", "http://10.0.0.20:8000/" })
             {
-                var body = JsonNode.Parse(new OpenAiCompatibleEvalClient(baseUrl, null, "qwen", 1024, "")
+                // 假模型名稱也用允許列（C7 D4）：範例會被照抄，定案 #24 的來源限制同樣適用於評測。
+                var body = JsonNode.Parse(new OpenAiCompatibleEvalClient(baseUrl, null, "gemma3:12b", 1024, "")
                     .BuildBody("s", "u"))!.AsObject();
-                Assert.Equal("qwen", body["model"]!.GetValue<string>());
+                Assert.Equal("gemma3:12b", body["model"]!.GetValue<string>());
             }
         }
 
@@ -159,7 +160,7 @@ namespace SmartFactory.MES.IntegrationTests.QA
         public void OpenAi_正常回應()
         {
             var json = """
-            {"model":"qwen2.5:14b","choices":[{"finish_reason":"stop",
+            {"model":"gemma3:12b","choices":[{"finish_reason":"stop",
              "message":{"role":"assistant","content":"改交期請至訂單維護。"}}],
              "usage":{"prompt_tokens":2900,"completion_tokens":30}}
             """;

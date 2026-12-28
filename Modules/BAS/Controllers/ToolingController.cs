@@ -205,25 +205,29 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
         {
             if (!await _permissionService.CanDelete(MenuKey)) return Forbid();
             var rec = await _context.Toolings.FindAsync(toolingCode);
-            if (rec != null)
+            if (rec == null)
             {
-                // 途程模穴規劃、換模設置、派工、生產工時皆以 ToolingCode 鬆散字串參照（無 DB 層 FK 可攔截），
-                // 主動查核，避免模具刪除後留下孤兒資料。
-                if (await IsToolingInUseAsync(toolingCode))
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["ToolingInUseCannotDelete"].Value });
-                    TempData["ErrorMessage"] = _localizer["ToolingInUseCannotDelete"].Value;
-                    return RedirectToAction(nameof(Index), new { searched = true });
-                }
-
-                _context.Toolings.Remove(rec);
-                try { await _context.SaveChangesAsync(); }
-                catch (DbUpdateException)
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
-                    return StatusCode(500);
-                }
+                if (IsAjax) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                return NotFound();
             }
+
+            // 途程模穴規劃、換模設置、派工、生產工時皆以 ToolingCode 鬆散字串參照（無 DB 層 FK 可攔截），
+            // 主動查核，避免模具刪除後留下孤兒資料。
+            if (await IsToolingInUseAsync(toolingCode))
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["ToolingInUseCannotDelete"].Value });
+                TempData["ErrorMessage"] = _localizer["ToolingInUseCannotDelete"].Value;
+                return RedirectToAction(nameof(Index), new { searched = true });
+            }
+
+            _context.Toolings.Remove(rec);
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
+                return StatusCode(500);
+            }
+
             if (IsAjax) return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
             return RedirectToAction(nameof(Index), new { searched = true });
         }

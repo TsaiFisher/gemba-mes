@@ -7,6 +7,8 @@
     var shiftGroups    = ViewBag.ShiftGroups as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
     var workCenters    = ViewBag.WorkCenters as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
     string curWorkCenter = ViewBag.WorkCenterId as string ?? "";
+    var machineOnly    = ViewBag.MachineOnly as IReadOnlyList<SmartFactory.MES.Modules.MFG.Services.MachineOnlyCalendar>
+                         ?? Array.Empty<SmartFactory.MES.Modules.MFG.Services.MachineOnlyCalendar>();
 }
 
 <div class="container-fluid">
@@ -29,6 +31,41 @@
             </div>
         }
     </div>
+
+    @if (machineOnly.Count > 0)
+    {
+        <div class="alert alert-warning" id="machineOnlyBanner">
+            <div class="fw-semibold"><i class="bi bi-exclamation-triangle"></i> @Localizer["MachineOnlyTitle", machineOnly.Count]</div>
+            <div class="small mb-2">@Localizer["MachineOnlyExplain"]</div>
+            <ul class="small mb-2">
+                @foreach (var m in machineOnly)
+                {
+                    <li>
+                        @Localizer["MachineOnlyItem", m.MachineCode, m.From.ToString("yyyy-MM-dd"), m.To.ToString("yyyy-MM-dd"), m.Headers, m.Segments]
+                        @if (m.WorkCenterId != null)
+                        {
+                            <span>→ @m.WorkCenterId</span>
+                        }
+                        else if (m.MachineWorkCenters.Count == 0)
+                        {
+                            <span class="text-danger">@Localizer["MachineOnlyUnknown"]</span>
+                        }
+                        else
+                        {
+                            <span class="text-danger">@Localizer["MachineOnlyAmbiguous", string.Join(", ", m.MachineWorkCenters)]</span>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (ViewBag.CanUpdate && machineOnly.Any(m => m.WorkCenterId != null))
+            {
+                <button type="button" class="btn btn-sm btn-warning" id="repairMachineScopeBtn" data-action="repairMachineScope">
+                    <i class="bi bi-wrench"></i> @Localizer["RepairMachineScope"]
+                </button>
+            }
+            <div id="repairMachineScopeResult" class="small mt-2 d-none"></div>
+        </div>
+    }
 
     <div class="card mb-3">
         <div class="card-body">
@@ -174,6 +211,7 @@
                 <div class="mb-3">
                     <label class="form-label">@Localizer["MachineCode"]</label>
                     <input type="text" id="batchMachineCode" class="form-control" maxlength="20" placeholder="@Localizer["MachinePh"]" />
+                    <div class="form-text text-muted">@Localizer["MachineScopeHint"]</div>
                 </div>
                 <div class="mb-3 form-check">
                     <input type="checkbox" id="batchOverwrite" class="form-check-input" />
@@ -218,8 +256,34 @@
             shiftRequired: "@Localizer["JsShiftRequired"]",
             processing: "@Localizer["JsProcessing"]",
             runFailed: "@Localizer["JsRunFailed"]",
-            runGenerate: "@Localizer["JsRunGenerate"]"
+            runGenerate: "@Localizer["JsRunGenerate"]",
+            repairConfirm: "@Localizer["JsRepairConfirm"]"
         };
+        function repairMachineScope() {
+            if (!confirm(wcL.repairConfirm)) return;
+            const btn = document.getElementById('repairMachineScopeBtn');
+            const out = document.getElementById('repairMachineScopeResult');
+            const fd = new FormData();
+            fd.append('__RequestVerificationToken',
+                document.querySelector('input[name="__RequestVerificationToken"]')?.value || '');
+            btn.disabled = true;
+            fetch('@Url.Action("RepairMachineScope")', {
+                method: 'post', body: fd,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(r => r.json())
+                .then(data => {
+                    out.textContent = data.message;
+                    out.classList.remove('d-none');
+                    if (data.success) setTimeout(() => location.reload(), 2500);
+                    else btn.disabled = false;
+                })
+                .catch(() => {
+                    out.textContent = wcL.runFailed;
+                    out.classList.remove('d-none');
+                    btn.disabled = false;
+                });
+        }
         function submitBatchGenerate() {
             const year = document.getElementById('batchYear').value;
             const month = document.getElementById('batchMonth').value;

@@ -17,7 +17,7 @@ namespace SmartFactory.MES.UITests.SYS
 
         public PlantDefaultLanguageUiTests(UiTestFixture fixture) => _fixture = fixture;
 
-        [Fact]
+        [UiFact]
         public async Task 個人語言留空_登入後用廠別預設語言_有個人語言時以個人為準()
         {
             var plant = await SeedFixture.ScalarAsync<string>("""SELECT "ActivePlantId" FROM "AspNetUsers" WHERE "UserName"='admin'""");

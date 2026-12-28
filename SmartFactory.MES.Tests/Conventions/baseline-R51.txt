@@ -1,0 +1,89 @@
+# R51 baseline — 直接查明細、方法裡看不到廠別依據的既有位置。2026-12-28 逐一看過呼叫端，依理由分組。
+# 新增位置請先改寫（從單頭查、或先確認單頭存在）；確定安全才加進對應的組。
+
+# ── 刪主檔前查有沒有被用到：本來就要看全部的廠 ──
+Controllers/RoleController.cs#DeleteConfirmed: ApprovalSteps
+Modules/BAS/Controllers/ChartOfAccountController.cs#DeleteConfirmed: APInvoiceLines
+Modules/BAS/Controllers/ChartOfAccountController.cs#DeleteConfirmed: ARInvoiceLines
+Modules/BAS/Controllers/ChartOfAccountController.cs#DeleteConfirmed: JournalLines
+
+# ── 產品類別是全公司共用的主檔，預設儲位可以指到任何一個廠（同 R30 baseline 的說明）──
+Modules/BAS/Controllers/ProductCategoryController.cs#GetLocationsByWarehouse: StorageLocations
+
+# ── 簽核步驟：由申請單的 CurrentStepId 取得，能不能看由申請單的簽核關係決定，不是由廠別決定 ──
+Api/Mobile/MobileApprovalController.cs#GetPending: ApprovalSteps
+Controllers/ApprovalController.cs#AllRequests: ApprovalSteps
+Controllers/ApprovalController.cs#PendingIndex: ApprovalSteps
+Controllers/ApprovalController.cs#Process: ApprovalSteps
+Controllers/ApprovalTemplateController.cs#TemplateHasPendingRequestsAsync: ApprovalSteps
+Modules/_Shared/ModuleControllerBase.cs#CanReadDocumentAsync: ApprovalSteps
+Services/ApprovalService.cs#ApplyDelegationToPendingAsync: ApprovalSteps
+Services/ApprovalService.cs#CanViewRequestAsync: ApprovalSteps
+Services/ApprovalService.cs#MyPendingQuery: ApprovalSteps
+Services/ApprovalService.cs#ReassignApprover: ApprovalSteps
+
+# ── 簽核摘要：讀的是簽核人正在審的那張單 ──
+Modules/FIN/Services/InvoiceApprovalSummaries.cs#LoadLinesAsync: APInvoiceLines
+Modules/FIN/Services/InvoiceApprovalSummaries.cs#LoadLinesAsync: ARInvoiceLines
+Modules/ORD/Services/OrderApprovalSummaries.cs#LoadLinesAsync: GoodsShipmentLines
+Modules/ORD/Services/OrderApprovalSummaries.cs#LoadLinesAsync: SalesOrderLines
+Modules/ORD/Services/OrderApprovalSummaries.cs#LoadLinesAsync: SalesReturnLines
+Modules/PUR/Services/PurchaseApprovalSummaries.cs#LoadLinesAsync: GoodsReceiptLines
+Modules/PUR/Services/PurchaseApprovalSummaries.cs#LoadLinesAsync: GoodsReturnLines
+Modules/PUR/Services/PurchaseApprovalSummaries.cs#LoadLinesAsync: OutsourceReceiptLines
+
+# ── 呼叫端已由本廠的派工單／工單／訂單載入，這裡拿它的鍵值往下查 ──
+Api/Mobile/MobileMfgController.cs#IsProductionLineDispatchAsync: WorkOrderOperations
+Modules/INV/Services/InventoryReservationService.cs#GetStagingLineNosAsync: MaterialStagingLines
+Modules/INV/Services/InventoryReservationService.cs#ReleaseWorkOrderStagingAsync: MaterialStagingLines
+Modules/MFG/Controllers/DispatchController.cs#IsProductionLineDispatchAsync: WorkOrderOperations
+Modules/MFG/Controllers/DispatchController.cs#SetupForm: WorkOrderOperations
+Modules/MFG/Controllers/OutsourcePurchaseOrderController.cs#Details: DispatchMaterials
+Modules/MFG/Controllers/ScheduleController.cs#DispatchPanel: WorkCenterMachines
+Modules/MFG/Controllers/ScheduleQueryController.cs#Details: MrpRunLines
+Modules/MFG/Controllers/SessionReviewController.cs#Index: WorkOrderOperations
+Modules/MFG/Services/FpiGateService.cs#EvaluateAsync: WorkOrderOperations
+Modules/MFG/Services/MachineAvailability.cs#SyncDispatchToActualMachineAsync: WorkOrderOperations
+Modules/MFG/Services/MrpRunExecutionService.cs#PersistValidationErrorsAsync: MrpRunLines
+Modules/MFG/Services/ReportContainers.cs#OperationOutContainerAsync: RoutingOperations
+Modules/MFG/Services/WorkOrderDemandReservation.cs#LockForDemandAsync: MrpRunLines
+Modules/MFG/Services/WorkOrderOutput.cs#CompletedQtyAsync: WorkOrderOperations
+Modules/ORD/Controllers/InternalOrderController.cs#Delete: MrpRunLines
+Modules/ORD/Controllers/SalesOrderController.cs#Delete: MrpRunLines
+Modules/ORD/Controllers/SalesOrderController.cs#ReleaseMrpReservationsForSoAsync: MrpRunLines
+Modules/ORD/Controllers/SalesOrderController.cs#ReleaseMrpReservationsForSoLineAsync: MrpRunLines
+
+# ── 換機台：新機台由參照有效性檢查核對（別廠的機台存不進去）──
+Modules/MFG/Controllers/DispatchController.cs#ReassignMachine: WorkCenterMachines
+
+# ── 沒有呼叫端 ──
+Modules/PUR/Services/PurchaseService.cs#GetOpenPrLinesAsync: PurchaseRequestLines
+
+# ── 引用來源單：來源單號由請求帶入，核對集中在存檔時的參照檢查（security-findings-20261226 #11）──
+Modules/FIN/Services/APInvoiceService.cs#GenerateFromGoodsReceiptAsync: PurchaseOrderLines
+Modules/INV/Services/InventoryReservationService.cs#ConsumeForSalesOrderLineAsync: MrpRunLines
+Modules/INV/Services/InventoryReservationService.cs#RestoreForSalesOrderLineAsync: MrpRunLines
+Modules/INV/Services/InventoryReservationService.cs#RestoreForSalesOrderLineAsync: SalesOrderLines
+Modules/INV/Services/SourceDocHelper.cs#GetRemainingQtyAsync: GoodsReceiptLines
+Modules/INV/Services/SourceDocHelper.cs#GetRemainingQtyAsync: LoanDocLines
+Modules/INV/Services/SourceDocHelper.cs#GetRemainingQtyAsync: OutsourceMaterialDocLines
+Modules/INV/Services/SourceDocHelper.cs#GetRemainingQtyAsync: ReworkMaterialDocLines
+Modules/INV/Services/SourceDocHelper.cs#GetRemainingQtyAsync: SampleDocLines
+Modules/INV/Services/SourceDocHelper.cs#GetRemainingQtyAsync: ScrapDocLines
+Modules/INV/Services/SourceDocHelper.cs#GetRemainingQtyAsync: StockAdjustmentLines
+Modules/INV/Services/SourceDocHelper.cs#GetRemainingQtyAsync: StockTransferLines
+Modules/INV/Services/TraceKeyLookup.cs#WorkOrderOfOutsourceOrderAsync: OutsourcePurchaseOrderLines
+Modules/MFG/Services/MaterialSlipService.cs#RelinkWorkOrderMaterialLinesAsync: WorkOrderMaterials
+Modules/ORD/Controllers/GoodsShipmentController.cs#ReverseShippedQtyAsync: SalesOrderLines
+Modules/ORD/Controllers/SalesReturnController.cs#ReverseGsReturnedQtyAsync: GoodsShipmentLines
+Modules/PUR/Controllers/OutsourceReworkController.cs#Send: OutsourcePurchaseOrderLines
+Modules/PUR/Services/GoodsReceiptCostBasis.cs#LookupPoUnitPriceAsync: PurchaseOrderLines
+Modules/PUR/Services/OutsourceReceiptService.cs#GetReceivableLinesAsync: OutsourcePurchaseOrderLines
+Modules/PUR/Services/OutsourceReceiptService.cs#IsOperationOutsourceAsync: OutsourcePurchaseOrderLines
+Modules/PUR/Services/OutsourceReceiptService.cs#NormalizeLinesAsync: OutsourcePurchaseOrderLines
+Modules/PUR/Services/PurchaseService.cs#RestoreGrReturnedQtyAsync: GoodsReceiptLines
+Modules/PUR/Services/PurchaseService.cs#RestorePoReceivedQtyAsync: PurchaseOrderLines
+Modules/PUR/Services/PurchaseService.cs#RestorePrOrderedQtyAsync: PurchaseRequestLines
+Modules/PUR/Services/PurchaseService.cs#UpdateGrReturnedQtyAsync: GoodsReceiptLines
+Modules/PUR/Services/PurchaseService.cs#UpdatePoReceivedQtyAsync: PurchaseOrderLines
+Modules/PUR/Services/PurchaseService.cs#UpdatePrOrderedQtyAsync: PurchaseRequestLines

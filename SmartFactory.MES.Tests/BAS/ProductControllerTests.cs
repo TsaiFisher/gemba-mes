@@ -221,6 +221,19 @@ public class ProductControllerTests : TestBase
         Assert.Equal(10m, saved.LotMultiple);
     }
 
+    /// <summary>免驗原本只有手冊與判斷程式，沒有畫面能設定；存檔時勾選與取消都要寫回（2026-12-28）。</summary>
+    [Theory] [InlineData(false, true)] [InlineData(true, false)]
+    public async Task Edit_POST_免驗寫回(bool before, bool after)
+    {
+        _context.Products.Add(new Product { ProductCode = "EDT3", ProductName = "P", CategoryCode = "CAT1", IqcExempt = before });
+        await _context.SaveChangesAsync();
+        SetAjax(_controller);
+
+        await _controller.Edit("EDT3", new Product { ProductCode = "EDT3", ProductName = "P", CategoryCode = "CAT1", IqcExempt = after }, null);
+
+        Assert.Equal(after, _context.Products.First(p => p.ProductCode == "EDT3").IqcExempt);
+    }
+
     // ── Test 10: Delete_RemovesRecord_ReturnsSuccessJson ──────────────────────
 
     [Fact]

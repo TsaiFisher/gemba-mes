@@ -200,25 +200,29 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
         {
             if (!await _permissionService.CanDelete(MenuKey)) return Forbid();
             var rec = await _context.ShiftGroups.FindAsync(code);
-            if (rec != null)
+            if (rec == null)
             {
-                // 工作中心預設班制、工作曆展開來源皆以 ShiftGroupCode 鬆散字串參照（無 DB 層 FK 可攔截），
-                // 主動查核，避免班制刪除後留下孤兒設定。
-                if (await IsShiftGroupInUseAsync(code))
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["ShiftGroupInUseCannotDelete"].Value });
-                    TempData["ErrorMessage"] = _localizer["ShiftGroupInUseCannotDelete"].Value;
-                    return RedirectToAction(nameof(Index), new { searched = true });
-                }
-
-                _context.ShiftGroups.Remove(rec);
-                try { await _context.SaveChangesAsync(); }
-                catch (DbUpdateException)
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
-                    return StatusCode(500);
-                }
+                if (IsAjax) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                return NotFound();
             }
+
+            // 工作中心預設班制、工作曆展開來源皆以 ShiftGroupCode 鬆散字串參照（無 DB 層 FK 可攔截），
+            // 主動查核，避免班制刪除後留下孤兒設定。
+            if (await IsShiftGroupInUseAsync(code))
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["ShiftGroupInUseCannotDelete"].Value });
+                TempData["ErrorMessage"] = _localizer["ShiftGroupInUseCannotDelete"].Value;
+                return RedirectToAction(nameof(Index), new { searched = true });
+            }
+
+            _context.ShiftGroups.Remove(rec);
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
+                return StatusCode(500);
+            }
+
             if (IsAjax) return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
             return RedirectToAction(nameof(Index), new { searched = true });
         }
@@ -268,11 +272,19 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             };
         }
 
+        /// <summary>
+        /// 班制是不是本廠的。每日設定沒有廠別欄位，廠別由班制推得；代碼是請求帶來的，不核對就能改別廠的上班時段
+        /// ——工作日曆與排程都由它展開（2026-12-28）。
+        /// </summary>
+        private Task<bool> IsOwnGroupAsync(string? groupCode)
+            => _context.ShiftGroups.AnyAsync(g => g.GroupCode == groupCode);
+
         // AJAX: GET /ShiftGroup/GetDays?groupCode=xxx
         [HttpGet]
         public async Task<IActionResult> GetDays(string groupCode)
         {
             if (!await _permissionService.CanRead(MenuKey)) return Forbid();
+            if (!await IsOwnGroupAsync(groupCode)) return Json(Array.Empty<object>());
             var list = await _context.ShiftGroupDays
                 .AsNoTracking()
                 .Where(d => d.GroupCode == groupCode)
@@ -305,6 +317,8 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             if (!await _permissionService.CanUpdate(MenuKey)) return Forbid();
             if (string.IsNullOrWhiteSpace(groupCode) || dayOfWeek < 1 || dayOfWeek > 7)
                 return Json(new { success = false, message = _localizer["OperationFailed"].Value });
+            if (!await IsOwnGroupAsync(groupCode))
+                return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
 
             // 由所選班別推算：正班工時 = 各班別淨工時加總；開班 = 最早 StartTime；收班 = 最晚 EndTime
             var codes = new[] { shift1Code, shift2Code, shift3Code, shift4Code }
@@ -372,6 +386,9 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             if (request == null || string.IsNullOrWhiteSpace(request.GroupCode) ||
                 request.Days == null || request.Days.Count == 0)
                 return Json(new { success = false, message = _localizer["OperationFailed"].Value });
+
+            if (!await IsOwnGroupAsync(request.GroupCode))
+                return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
 
             var days = request.Days.Where(d => d.DayOfWeek is >= 1 and <= 7).ToList();
             if (days.Count == 0)

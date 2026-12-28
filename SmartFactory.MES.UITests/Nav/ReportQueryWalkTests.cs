@@ -43,7 +43,7 @@ namespace SmartFactory.MES.UITests.Nav
             _out = output;
         }
 
-        [Fact]
+        [UiFact]
         public async Task 每支報表按下查詢都沒有錯誤()
         {
             var keys = LoadReportKeys();

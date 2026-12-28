@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using SmartFactory.MES.Models;
 using SmartFactory.MES.Modules.INV.Models;
 
@@ -33,6 +34,7 @@ namespace SmartFactory.MES.Modules.PUR.Models
 
         /// <summary>庫存異動類別代碼 = "OI"（委外入庫）</summary>
         [MaxLength(20)]
+        [BindNever]
         public string TypeCode { get; set; } = "OI";
 
         /// <summary>
@@ -50,6 +52,7 @@ namespace SmartFactory.MES.Modules.PUR.Models
         /// （Flows/OutsourceFlowTests:173），驗的是這裡本來就該有的值。</para>
         /// </summary>
         [MaxLength(20)]
+        [BindNever]
         public string TypeCategory { get; set; } = "Purchase";
 
         /// <summary>單據狀態</summary>
@@ -100,6 +103,8 @@ namespace SmartFactory.MES.Modules.PUR.Models
         public uint xmin { get; set; }
 
         // Navigation
+        /// <summary>表單以 <c>Lines[i].X</c> 送明細，明確開放（見 <see cref="SmartFactory.MES.Services.ServerManagedFieldBinding"/>）。</summary>
+        [BindingBehavior(BindingBehavior.Optional)]
         public ICollection<OutsourceReceiptLine> Lines { get; set; } = new List<OutsourceReceiptLine>();
     }
 }

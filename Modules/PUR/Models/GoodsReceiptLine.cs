@@ -106,6 +106,13 @@ namespace SmartFactory.MES.Modules.PUR.Models
         [MaxLength(50)]
         public string? LotNo { get; set; }
 
+        /// <summary>
+        /// 供應商自己的批號（選填）。供應商發召回通知時講的是他們的批號，
+        /// 靠這個欄位對回我方批號（lot-traceability-a1.md F5）。
+        /// </summary>
+        [MaxLength(50)]
+        public string? SupplierLotNo { get; set; }
+
         /// <summary>倉庫已處理量（= Σ LocationDetails.Qty）</summary>
         [Column(TypeName = "decimal(18,4)")]
         public decimal QtyPutAway { get; set; }

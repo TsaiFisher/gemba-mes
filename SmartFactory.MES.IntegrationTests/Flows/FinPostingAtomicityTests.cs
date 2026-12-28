@@ -149,7 +149,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 {
                     PlantId = Plant, DocNo = grId, LineNo = line.LineNo,
                     ProductCode = Mat, LocationCode = Loc, LotNo = "",
-                    Qty = line.StockQty, TypeCode = "PI", TypeCategory = "Purchase",
+                    Qty = line.StockQty, TypeCode = "PI", TypeCategory = "Purchase", PartnerCode = Supplier,
                     MovementDate = DealDate, UomCode = Uom, StockUomCode = Uom, UnitPrice = Price,
                     UpdateQtyPutAwayAsync      = q => { line.QtyPutAway = q; return Task.CompletedTask; },
                     CheckAllLinesCompleteAsync = () => Task.FromResult(true),

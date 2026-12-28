@@ -229,10 +229,10 @@
         const lineNo = document.querySelectorAll('#linesTbody tr').length + 1;
 
         const productOpts = productsJson.map(p =>
-            `<option value="${p.productCode}" data-purchase-uom="${p.purchaseUom||''}" data-stock-uom="${p.stockUom||''}">${p.productCode} - ${p.productName}</option>`
+            `<option value="${escHtml(p.productCode)}" data-purchase-uom="${escHtml(p.purchaseUom||'')}" data-stock-uom="${escHtml(p.stockUom||'')}">${escHtml(p.productCode)} - ${escHtml(p.productName)}</option>`
         ).join('');
         const uomOpts = uomsJson.map(u =>
-            `<option value="${u.uomCode}">${u.uomCode}</option>`
+            `<option value="${escHtml(u.uomCode)}">${escHtml(u.uomCode)}</option>`
         ).join('');
 
         const tr = document.createElement('tr');

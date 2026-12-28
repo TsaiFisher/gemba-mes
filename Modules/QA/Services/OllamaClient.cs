@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
@@ -6,6 +7,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SmartFactory.MES.Modules.QA.Contracts;
+using SmartFactory.MES.Services.Ai;
 
 namespace SmartFactory.MES.Modules.QA.Services;
 
@@ -101,7 +103,8 @@ public interface IOllamaDiagnostics
 /// <para><b>Singleton。</b>本身無狀態，組態於建構時讀一次（§17.2 規則 3：不支援熱切換）。
 /// 連線一律經 <see cref="IHttpClientFactory"/> 取得，不自行 new HttpClient。</para>
 /// </summary>
-public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbeddingClient, IOllamaDiagnostics
+public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbeddingClient, IOllamaDiagnostics,
+    IInferenceResidency
 {
     public const string HttpClientName = "qa-ollama";
 
@@ -148,7 +151,9 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
     private readonly IHttpClientFactory _factory;
     private readonly IInferenceGate _gate;
     private readonly IInferenceAvailability _availability;
+    private readonly IInferenceUsageRecorder _usage;
     private readonly ILogger<OllamaClient> _log;
+    private readonly string _host;
     private readonly string _chatModel;
     private readonly string _embeddingModel;
     private readonly int _timeoutSeconds;
@@ -158,14 +163,18 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
     /// <summary>
     /// <paramref name="gate"/> 可為 <c>null</c>——**只為既有測試而留**（它們量的是 HTTP 行為，
     /// 不是排隊行為），正式路徑一律由 DI 注入。給 <c>null</c> 等於不限流。
+    /// <paramref name="usage"/> 同理：<c>null</c> 等於不計量（B6）；正式路徑由 RPT 模組註冊的記錄器注入。
     /// </summary>
     public OllamaClient(IHttpClientFactory factory, IConfiguration configuration, ILogger<OllamaClient> log,
-                        IInferenceGate? gate = null, IInferenceAvailability? availability = null)
+                        IInferenceGate? gate = null, IInferenceAvailability? availability = null,
+                        IInferenceUsageRecorder? usage = null)
     {
         _factory = factory;
         _gate = gate ?? NullInferenceGate.Instance;
         _availability = availability ?? NullInferenceAvailability.Instance;
+        _usage = usage ?? NullInferenceUsageRecorder.Instance;
         _log = log;
+        _host = UsageHostOf(ResolveBaseUrl(configuration));
         _chatModel = configuration[ChatModelKey]?.Trim() ?? string.Empty;
         _embeddingModel = configuration[EmbeddingModelKey]?.Trim() ?? string.Empty;
         _timeoutSeconds = (int)ResolveTimeout(configuration).TotalSeconds;
@@ -175,6 +184,12 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
     }
 
     public string EmbeddingModelName => _embeddingModel;
+
+    /// <summary>
+    /// 實際接上的用量記錄器（B6）。只給整合測試確認正式 DI 真的注入了它——記錄器是選用參數，
+    /// 哪天改成用工廠方法註冊而漏傳，計量會整個靜靜消失，沒有任何錯誤。
+    /// </summary>
+    internal IInferenceUsageRecorder UsageRecorder => _usage;
 
     /// <summary>
     /// 組態的基底位址。空值或填壞時退回 <see cref="DefaultUrl"/> 並出聲——
@@ -225,31 +240,46 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
             Options = new GenerationOptions { NumPredict = _numPredict, Temperature = Temperature },
         };
 
-        var response = await PostAsync<ChatRequest, ChatResponse>(
-            "/api/chat", request, InferenceLane.Interactive, ct);
+        var usage = BeginUsage(InferenceStage.Chat, InferenceLane.Interactive, _chatModel);
+        try
+        {
+            var response = await PostAsync<ChatRequest, ChatResponse>(
+                "/api/chat", request, InferenceLane.Interactive, ct, usage);
+            usage.Server(response);
 
-        // ② 截斷＝失敗。HTTP 200、done:true、token 也真的生成了，只有內容是空的——
-        //    這是靜默失敗的教科書樣態，沒有這道檢查，症狀會是「有時候問了沒反應」（§10.8.1 第 3 點）。
-        if (string.Equals(response.DoneReason, "length", StringComparison.OrdinalIgnoreCase))
-            throw new OllamaException(
-                $"生成被長度上限截斷（已生成 {response.EvalCount} tokens，{NumPredictKey}={_numPredict}）。" +
-                $"思考型模型的推理過程會吃掉額度，導致答案為空。請調高 {NumPredictKey}。");
+            // ② 截斷＝失敗。HTTP 200、done:true、token 也真的生成了，只有內容是空的——
+            //    這是靜默失敗的教科書樣態，沒有這道檢查，症狀會是「有時候問了沒反應」（§10.8.1 第 3 點）。
+            if (string.Equals(response.DoneReason, "length", StringComparison.OrdinalIgnoreCase))
+                throw usage.Discard(UsageCategory.Truncated, new OllamaException(
+                    $"生成被長度上限截斷（已生成 {response.EvalCount} tokens，{NumPredictKey}={_numPredict}）。" +
+                    $"思考型模型的推理過程會吃掉額度，導致答案為空。請調高 {NumPredictKey}。"));
 
-        var text = response.Message?.Content ?? string.Empty;
+            var text = response.Message?.Content ?? string.Empty;
 
-        // ③ 空字串一律視為失敗，絕不送到畫面上。
-        if (string.IsNullOrWhiteSpace(text))
-            throw new OllamaException(
-                $"模型 {response.Model ?? _chatModel} 回覆了空內容（done_reason={response.DoneReason ?? "未提供"}）。" +
-                "已生成的 token 全部進了思考過程時會出現這個結果，請確認呼叫端有送出 think:false。");
+            // ③ 空字串一律視為失敗，絕不送到畫面上。
+            if (string.IsNullOrWhiteSpace(text))
+                throw usage.Discard(UsageCategory.Empty, new OllamaException(
+                    $"模型 {response.Model ?? _chatModel} 回覆了空內容（done_reason={response.DoneReason ?? "未提供"}）。" +
+                    "已生成的 token 全部進了思考過程時會出現這個結果，請確認呼叫端有送出 think:false。"));
 
-        return new LlmAnswer(
-            text.Trim(),
-            response.Model ?? _chatModel,
-            response.DoneReason ?? string.Empty,
-            response.PromptEvalCount,
-            response.EvalCount,
-            TimeSpan.FromTicks(response.TotalDuration / 100));   // 奈秒 → tick（100 ns）
+            usage.Complete();
+            return new LlmAnswer(
+                text.Trim(),
+                response.Model ?? _chatModel,
+                response.DoneReason ?? string.Empty,
+                response.PromptEvalCount,
+                response.EvalCount,
+                TimeSpan.FromTicks(response.TotalDuration / 100));   // 奈秒 → tick（100 ns）
+        }
+        catch (Exception ex)
+        {
+            usage.Classify(ex);
+            throw;
+        }
+        finally
+        {
+            await RecordUsageAsync(usage);
+        }
     }
 
     // ── 串流生成（§11.2 C4）────────────────────────────────────────────────
@@ -289,104 +319,156 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
             Options = new GenerationOptions { NumPredict = _numPredict, Temperature = Temperature },
         };
 
-        // 名額涵蓋整個列舉。iterator 的 using 在列舉器 dispose 時才釋放，
-        // 也就是 await foreach 正常跑完、break、或例外離開時——三種都會歸還。
-        ThrowIfUnavailable();
-        using var lease = await _gate.EnterAsync(InferenceLane.Interactive, ct);
-        ThrowIfUnavailable();   // 排隊期間別人可能已經發現服務掛了（理由見 PostAsync）
-
-        var client = CreateClient();
-        var text = new System.Text.StringBuilder();
-        ChatResponse? tail = null;
-
-        using var message = new HttpRequestMessage(HttpMethod.Post, "/api/chat")
-        {
-            Content = JsonContent.Create(request, options: Json),
-        };
-
-        HttpResponseMessage response;
+        // 計量（B6）：async iterator 裡 yield 不能放在帶 catch 的 try 內，所以外層只用 try/finally，
+        // 會擲例外的每一步（取名額、送出、讀一行）各自包一層 catch 先分類。finally 時還沒分類的，
+        // 只剩「呼叫端沒列舉完就 dispose」一種——那就是取消（break、或呼叫端自己出錯離開）。
+        var usage = BeginUsage(InferenceStage.ChatStream, InferenceLane.Interactive, _chatModel);
         try
         {
-            response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, ct);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            throw TransportFailure(
-                $"呼叫 {client.BaseAddress}api/chat 逾時（{_timeoutSeconds} 秒）。" +
-                $"純 CPU 推論本來就慢，若屬正常可調高 {TimeoutSecondsKey}。");
-        }
-        catch (HttpRequestException ex)
-        {
-            throw TransportFailure(
-                $"無法連線至推論服務 {client.BaseAddress}：{ex.Message}。" +
-                $"請確認 Ollama 已啟動且 {UrlKey} 正確（開發機需維持 SSH 反向通道，見規格 §17.11.2）。", ex);
-        }
-
-        _availability.ReportReachable();
-        using (response)
-        {
-            if (!response.IsSuccessStatusCode)
-                throw new OllamaException(await DescribeErrorAsync(response, "/api/chat", ct));
-
-            using var stream = await response.Content.ReadAsStreamAsync(ct);
-            using var reader = new StreamReader(stream);
-
-            while (await reader.ReadLineAsync(ct) is { } line)
+            // 名額涵蓋整個列舉。iterator 的 using 在列舉器 dispose 時才釋放，
+            // 也就是 await foreach 正常跑完、break、或例外離開時——三種都會歸還。
+            IDisposable lease;
+            try
             {
-                if (line.Length == 0) continue;
-
-                ChatResponse? frame;
-                try
-                {
-                    frame = JsonSerializer.Deserialize<ChatResponse>(line, Json);
-                }
-                catch (JsonException ex)
-                {
-                    // 串流中出現不是 JSON 的一行，代表對面不是 Ollama（反向代理的錯誤頁最常見）。
-                    // 靜靜跳過會讓答案默默少一段，所以當場停。
-                    throw new OllamaException(
-                        $"推論服務的串流回應無法解析：{Truncate(line)}。請確認 {UrlKey} 指向的是 Ollama 而非其他服務。", ex);
-                }
-
-                if (frame is null) continue;
-
-                var delta = frame.Message?.Content;
-                if (!string.IsNullOrEmpty(delta))
-                {
-                    text.Append(delta);
-                    yield return new LlmDelta(delta, null);
-                }
-
-                if (frame.Done) { tail = frame; break; }
+                ThrowIfUnavailable();
+                lease = await _gate.EnterAsync(InferenceLane.Interactive, ct);
+                usage.SlotAcquired();
+                ThrowIfUnavailable();   // 排隊期間別人可能已經發現服務掛了（理由見 PostAsync）
             }
+            catch (Exception ex)
+            {
+                usage.Classify(ex);
+                throw;
+            }
+
+            using var heldLease = lease;
+            var client = CreateClient();
+            var text = new System.Text.StringBuilder();
+            ChatResponse? tail = null;
+
+            using var message = new HttpRequestMessage(HttpMethod.Post, "/api/chat")
+            {
+                Content = JsonContent.Create(request, options: Json),
+            };
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, ct);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                usage.Mark(InferenceOutcome.Timeout);
+                throw TransportFailure(
+                    $"呼叫 {client.BaseAddress}api/chat 逾時（{_timeoutSeconds} 秒）。" +
+                    $"純 CPU 推論本來就慢，若屬正常可調高 {TimeoutSecondsKey}。");
+            }
+            catch (HttpRequestException ex)
+            {
+                usage.Mark(InferenceOutcome.Failed, UsageCategory.Connect);
+                throw TransportFailure(
+                    $"無法連線至推論服務 {client.BaseAddress}：{ex.Message}。" +
+                    $"請確認 Ollama 已啟動且 {UrlKey} 正確（開發機需維持 SSH 反向通道，見規格 §17.11.2）。", ex);
+            }
+            catch (Exception ex)
+            {
+                usage.Classify(ex);
+                throw;
+            }
+
+            _availability.ReportReachable();
+            using (response)
+            {
+                if (!response.IsSuccessStatusCode)
+                {
+                    usage.Mark(InferenceOutcome.Failed, UsageCategory.Http(response.StatusCode));
+                    throw new OllamaException(await DescribeErrorAsync(response, "/api/chat", ct));
+                }
+
+                using var stream = await response.Content.ReadAsStreamAsync(ct);
+                using var reader = new StreamReader(stream);
+
+                while (true)
+                {
+                    string? line;
+                    try
+                    {
+                        line = await reader.ReadLineAsync(ct);
+                    }
+                    catch (Exception ex)
+                    {
+                        usage.Classify(ex);
+                        throw;
+                    }
+                    if (line is null) break;
+                    if (line.Length == 0) continue;
+
+                    ChatResponse? frame;
+                    try
+                    {
+                        frame = JsonSerializer.Deserialize<ChatResponse>(line, Json);
+                    }
+                    catch (JsonException ex)
+                    {
+                        // 串流中出現不是 JSON 的一行，代表對面不是 Ollama（反向代理的錯誤頁最常見）。
+                        // 靜靜跳過會讓答案默默少一段，所以當場停。
+                        usage.Mark(InferenceOutcome.Failed, UsageCategory.Parse);
+                        throw new OllamaException(
+                            $"推論服務的串流回應無法解析：{Truncate(line)}。請確認 {UrlKey} 指向的是 Ollama 而非其他服務。", ex);
+                    }
+
+                    if (frame is null) continue;
+
+                    var delta = frame.Message?.Content;
+                    if (!string.IsNullOrEmpty(delta))
+                    {
+                        text.Append(delta);
+                        yield return new LlmDelta(delta, null);
+                    }
+
+                    if (frame.Done) { tail = frame; break; }
+                }
+            }
+
+            // 沒有收到 done:true 的那一行＝串流被中途切斷。已經吐出去的字是半截答案，
+            // 不能讓它看起來像完成——這正是 LlmDelta.Final 存在的理由。
+            if (tail is null)
+            {
+                usage.Mark(InferenceOutcome.Failed, UsageCategory.StreamCut);
+                throw new OllamaException(
+                    $"串流在收到結束標記前中斷（已生成 {text.Length} 字）。" +
+                    "常見原因是推論服務被重啟或中間的反向代理逾時。");
+            }
+
+            usage.Server(tail);
+
+            // 以下兩道與非串流版同義，訊息也刻意一致——同一種故障不該因為換了通道就換一種說法。
+            if (string.Equals(tail.DoneReason, "length", StringComparison.OrdinalIgnoreCase))
+                throw usage.Discard(UsageCategory.Truncated, new OllamaException(
+                    $"生成被長度上限截斷（已生成 {tail.EvalCount} tokens，{NumPredictKey}={_numPredict}）。" +
+                    $"思考型模型的推理過程會吃掉額度，導致答案為空。請調高 {NumPredictKey}。"));
+
+            var full = text.ToString();
+            if (string.IsNullOrWhiteSpace(full))
+                throw usage.Discard(UsageCategory.Empty, new OllamaException(
+                    $"模型 {tail.Model ?? _chatModel} 回覆了空內容（done_reason={tail.DoneReason ?? "未提供"}）。" +
+                    "已生成的 token 全部進了思考過程時會出現這個結果，請確認呼叫端有送出 think:false。"));
+
+            usage.Complete();
+            yield return new LlmDelta(string.Empty, new LlmAnswer(
+                full.Trim(),
+                tail.Model ?? _chatModel,
+                tail.DoneReason ?? string.Empty,
+                tail.PromptEvalCount,
+                tail.EvalCount,
+                TimeSpan.FromTicks(tail.TotalDuration / 100)));
         }
-
-        // 沒有收到 done:true 的那一行＝串流被中途切斷。已經吐出去的字是半截答案，
-        // 不能讓它看起來像完成——這正是 LlmDelta.Final 存在的理由。
-        if (tail is null)
-            throw new OllamaException(
-                $"串流在收到結束標記前中斷（已生成 {text.Length} 字）。" +
-                "常見原因是推論服務被重啟或中間的反向代理逾時。");
-
-        // 以下兩道與非串流版同義，訊息也刻意一致——同一種故障不該因為換了通道就換一種說法。
-        if (string.Equals(tail.DoneReason, "length", StringComparison.OrdinalIgnoreCase))
-            throw new OllamaException(
-                $"生成被長度上限截斷（已生成 {tail.EvalCount} tokens，{NumPredictKey}={_numPredict}）。" +
-                $"思考型模型的推理過程會吃掉額度，導致答案為空。請調高 {NumPredictKey}。");
-
-        var full = text.ToString();
-        if (string.IsNullOrWhiteSpace(full))
-            throw new OllamaException(
-                $"模型 {tail.Model ?? _chatModel} 回覆了空內容（done_reason={tail.DoneReason ?? "未提供"}）。" +
-                "已生成的 token 全部進了思考過程時會出現這個結果，請確認呼叫端有送出 think:false。");
-
-        yield return new LlmDelta(string.Empty, new LlmAnswer(
-            full.Trim(),
-            tail.Model ?? _chatModel,
-            tail.DoneReason ?? string.Empty,
-            tail.PromptEvalCount,
-            tail.EvalCount,
-            TimeSpan.FromTicks(tail.TotalDuration / 100)));
+        finally
+        {
+            // 走到這裡還沒分類＝呼叫端沒把列舉跑完就 dispose（break 或它自己出錯）。
+            usage.Mark(InferenceOutcome.Cancelled);
+            await RecordUsageAsync(usage);
+        }
     }
 
     private static string Truncate(string value) => value.Length <= 200 ? value : value[..200] + "…";
@@ -421,40 +503,55 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
             Options = new GenerationOptions { NumPredict = _numPredict, Temperature = Temperature },
         };
 
-        var response = await PostAsync<ChatRequest, ChatResponse>(
-            "/api/chat", request, InferenceLane.Interactive, ct);
+        var usage = BeginUsage(InferenceStage.ToolSelect, InferenceLane.Interactive, _chatModel);
+        try
+        {
+            var response = await PostAsync<ChatRequest, ChatResponse>(
+                "/api/chat", request, InferenceLane.Interactive, ct, usage);
+            usage.Server(response);
 
-        // 截斷＝失敗，理由同 ChatAsync ②。
-        if (string.Equals(response.DoneReason, "length", StringComparison.OrdinalIgnoreCase))
-            throw new OllamaException(
-                $"工具選取被長度上限截斷（已生成 {response.EvalCount} tokens，{NumPredictKey}={_numPredict}）。" +
-                $"請調高 {NumPredictKey}。");
+            // 截斷＝失敗，理由同 ChatAsync ②。
+            if (string.Equals(response.DoneReason, "length", StringComparison.OrdinalIgnoreCase))
+                throw usage.Discard(UsageCategory.Truncated, new OllamaException(
+                    $"工具選取被長度上限截斷（已生成 {response.EvalCount} tokens，{NumPredictKey}={_numPredict}）。" +
+                    $"請調高 {NumPredictKey}。"));
 
-        var calls = (response.Message?.ToolCalls ?? [])
-            .Where(c => c.Function is not null && !string.IsNullOrWhiteSpace(c.Function.Name))
-            .Select(c => new LlmToolCall(
-                c.Function!.Name!.Trim(),
-                // arguments 是 JSON object；原樣轉字串交給 ReportToolRunner 反序列化，
-                // 這裡不做任何解讀——參數的合法性由工具契約決定，不是由這裡猜。
-                c.Function.Arguments.ValueKind == JsonValueKind.Undefined
-                    ? "{}"
-                    : c.Function.Arguments.GetRawText()))
-            .ToList();
+            var calls = (response.Message?.ToolCalls ?? [])
+                .Where(c => c.Function is not null && !string.IsNullOrWhiteSpace(c.Function.Name))
+                .Select(c => new LlmToolCall(
+                    c.Function!.Name!.Trim(),
+                    // arguments 是 JSON object；原樣轉字串交給 ReportToolRunner 反序列化，
+                    // 這裡不做任何解讀——參數的合法性由工具契約決定，不是由這裡猜。
+                    c.Function.Arguments.ValueKind == JsonValueKind.Undefined
+                        ? "{}"
+                        : c.Function.Arguments.GetRawText()))
+                .ToList();
 
-        var content = response.Message?.Content?.Trim() ?? string.Empty;
+            var content = response.Message?.Content?.Trim() ?? string.Empty;
 
-        // ⚠️ 與 ChatAsync ③ 不同：這裡**不能**把空 content 當失敗。
-        // 只有「既沒選工具、也沒說任何話」才是真的失敗——那代表這一輪什麼都沒發生。
-        if (calls.Count == 0 && content.Length == 0)
-            throw new OllamaException(
-                $"模型 {response.Model ?? _chatModel} 既沒有選擇任何工具、也沒有回覆內容" +
-                $"（done_reason={response.DoneReason ?? "未提供"}）。請確認該模型支援 function calling。");
+            // ⚠️ 與 ChatAsync ③ 不同：這裡**不能**把空 content 當失敗。
+            // 只有「既沒選工具、也沒說任何話」才是真的失敗——那代表這一輪什麼都沒發生。
+            if (calls.Count == 0 && content.Length == 0)
+                throw usage.Discard(UsageCategory.Empty, new OllamaException(
+                    $"模型 {response.Model ?? _chatModel} 既沒有選擇任何工具、也沒有回覆內容" +
+                    $"（done_reason={response.DoneReason ?? "未提供"}）。請確認該模型支援 function calling。"));
 
-        return new LlmToolAnswer(
-            calls, content,
-            response.Model ?? _chatModel,
-            response.PromptEvalCount, response.EvalCount,
-            TimeSpan.FromTicks(response.TotalDuration / 100));
+            usage.Complete();
+            return new LlmToolAnswer(
+                calls, content,
+                response.Model ?? _chatModel,
+                response.PromptEvalCount, response.EvalCount,
+                TimeSpan.FromTicks(response.TotalDuration / 100));
+        }
+        catch (Exception ex)
+        {
+            usage.Classify(ex);
+            throw;
+        }
+        finally
+        {
+            await RecordUsageAsync(usage);
+        }
     }
 
     private static ToolWire ToWire(QaToolDefinition d) => new()
@@ -494,39 +591,59 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
         // 車道由既有的 `EmbeddingKind` 決定，不新增參數：Query 是使用者剛按下送出、
         // Passage 是建索引在批次重嵌（§10.3）。這個區分本來就存在（它決定前綴），
         // 而它剛好也就是「後面有沒有人在等」的那條界線。
-        var response = await PostAsync<EmbedRequest, EmbedResponse>(
-            "/api/embed", new EmbedRequest { Model = _embeddingModel, Input = prefixed },
-            kind == EmbeddingKind.Query ? InferenceLane.Interactive : InferenceLane.Background, ct,
-            budget: kind == EmbeddingKind.Query ? _queryEmbedTimeout : null);
-
-        var vectors = response.Embeddings;
-
-        // 數量對不上是最惡劣的失敗形狀：不會報錯，只會讓向量與 chunk **錯位**，
-        // 於是每則答覆都引用到別的頁面，而系統看起來完全正常。
-        if (vectors is null || vectors.Length != inputs.Count)
-            throw new OllamaException(
-                $"嵌入模型 {_embeddingModel} 回傳 {vectors?.Length ?? 0} 個向量，與送出的 {inputs.Count} 段文字不符。" +
-                "數量不符會讓向量與手冊內容錯位，故整批視為失敗。");
-
-        for (var i = 0; i < vectors.Length; i++)
+        var lane = kind == EmbeddingKind.Query ? InferenceLane.Interactive : InferenceLane.Background;
+        var usage = BeginUsage(
+            kind == EmbeddingKind.Query ? InferenceStage.QueryEmbed : InferenceStage.IndexEmbed,
+            lane, _embeddingModel, inputCount: inputs.Count);
+        try
         {
-            var v = vectors[i];
+            var response = await PostAsync<EmbedRequest, EmbedResponse>(
+                "/api/embed", new EmbedRequest { Model = _embeddingModel, Input = prefixed },
+                lane, ct, usage,
+                budget: kind == EmbeddingKind.Query ? _queryEmbedTimeout : null);
+            usage.Server(response);
 
-            if (v is null || v.Length == 0)
-                throw new OllamaException($"嵌入模型 {_embeddingModel} 對第 {i + 1} 段文字回傳空向量。");
+            var vectors = response.Embeddings;
 
-            if (v.Length != vectors[0].Length)
-                throw new OllamaException(
-                    $"嵌入模型 {_embeddingModel} 回傳的維度不一致（第 1 段 {vectors[0].Length} 維、" +
-                    $"第 {i + 1} 段 {v.Length} 維），整批視為失敗。");
+            // 數量對不上是最惡劣的失敗形狀：不會報錯，只會讓向量與 chunk **錯位**，
+            // 於是每則答覆都引用到別的頁面，而系統看起來完全正常。
+            if (vectors is null || vectors.Length != inputs.Count)
+                throw usage.Discard(UsageCategory.EmbedCount, new OllamaException(
+                    $"嵌入模型 {_embeddingModel} 回傳 {vectors?.Length ?? 0} 個向量，與送出的 {inputs.Count} 段文字不符。" +
+                    "數量不符會讓向量與手冊內容錯位，故整批視為失敗。"));
 
-            // 零向量的餘弦相似度是 0/0。放行的話，錯誤會在檢索期以 NaN 的形式出現，
-            // 排序結果不確定而且完全看不出成因。
-            if (v.All(x => x == 0f))
-                throw new OllamaException($"嵌入模型 {_embeddingModel} 對第 {i + 1} 段文字回傳零向量，無法計算相似度。");
+            for (var i = 0; i < vectors.Length; i++)
+            {
+                var v = vectors[i];
+
+                if (v is null || v.Length == 0)
+                    throw usage.Discard(UsageCategory.EmbedInvalid,
+                        new OllamaException($"嵌入模型 {_embeddingModel} 對第 {i + 1} 段文字回傳空向量。"));
+
+                if (v.Length != vectors[0].Length)
+                    throw usage.Discard(UsageCategory.EmbedInvalid, new OllamaException(
+                        $"嵌入模型 {_embeddingModel} 回傳的維度不一致（第 1 段 {vectors[0].Length} 維、" +
+                        $"第 {i + 1} 段 {v.Length} 維），整批視為失敗。"));
+
+                // 零向量的餘弦相似度是 0/0。放行的話，錯誤會在檢索期以 NaN 的形式出現，
+                // 排序結果不確定而且完全看不出成因。
+                if (v.All(x => x == 0f))
+                    throw usage.Discard(UsageCategory.EmbedInvalid,
+                        new OllamaException($"嵌入模型 {_embeddingModel} 對第 {i + 1} 段文字回傳零向量，無法計算相似度。"));
+            }
+
+            usage.Complete();
+            return vectors;
         }
-
-        return vectors;
+        catch (Exception ex)
+        {
+            usage.Classify(ex);
+            throw;
+        }
+        finally
+        {
+            await RecordUsageAsync(usage);
+        }
     }
 
     /// <summary>
@@ -629,6 +746,18 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
     }
 
     /// <summary>
+    /// 模型駐留位置（B6 D4）：<c>/api/ps</c>，GET、不經閘門、不通報斷路器——
+    /// 它只是報表頁首的附帶資訊，連不上時由健康檢查負責出聲，這裡不重複判斷服務狀態。
+    /// </summary>
+    public async Task<IReadOnlyList<ModelResidency>> GetResidencyAsync(CancellationToken ct = default)
+    {
+        var ps = await CreateClient().GetFromJsonAsync<PsResponse>("/api/ps", Json, ct);
+        return ps?.Models?
+            .Select(m => new ModelResidency(m.Name ?? m.Model ?? string.Empty, m.Size ?? 0, m.SizeVram ?? 0))
+            .ToArray() ?? Array.Empty<ModelResidency>();
+    }
+
+    /// <summary>
     /// 組態寫 <c>gemma4</c>、Ollama 回 <c>gemma4:latest</c> 是同一顆模型。
     /// 不處理這件事的話，健康檢查會對一個裝好的模型回報「不存在」。
     /// </summary>
@@ -668,7 +797,8 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
     /// （<see cref="DefaultQueryEmbedTimeoutSeconds"/>）。<c>null</c>＝只受 HttpClient 逾時限制。</para>
     /// </summary>
     private async Task<TResponse> PostAsync<TRequest, TResponse>(
-        string path, TRequest body, InferenceLane lane, CancellationToken ct, TimeSpan? budget = null)
+        string path, TRequest body, InferenceLane lane, CancellationToken ct, UsageProbe usage,
+        TimeSpan? budget = null)
     {
         ThrowIfUnavailable();
 
@@ -682,12 +812,16 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
         try
         {
             lease = await _gate.EnterAsync(lane, token);
+            usage.SlotAcquired();
         }
         catch (OperationCanceledException) when (budgetCts is not null && !ct.IsCancellationRequested)
         {
             // 時限花在排隊上：服務也許好好的，只是名額被別的推論占著——**不**通報斷路器。
-            throw new OllamaException(
-                $"推論服務忙碌中，{path.TrimStart('/')} 在 {(int)budget!.Value.TotalSeconds} 秒內排不到名額。");
+            // 是忙碌、不是故障（B6 D1：忙碌拒絕的第三種原因），所以擲忙碌例外；它繼承 OllamaException，
+            // 既有的接住點（查詢嵌入退回純詞彙檢索）不受影響。
+            throw new InferenceBusyException(
+                $"推論服務忙碌中，{path.TrimStart('/')} 在 {(int)budget!.Value.TotalSeconds} 秒內排不到名額。",
+                InferenceBusyReason.NoSlotInTime);
         }
 
         using (lease)
@@ -709,12 +843,14 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
                 var seconds = budgetCts is { IsCancellationRequested: true }
                     ? (int)budget!.Value.TotalSeconds
                     : _timeoutSeconds;
+                usage.Mark(InferenceOutcome.Timeout);
                 throw TransportFailure(
                     $"呼叫 {client.BaseAddress}{path.TrimStart('/')} 逾時（{seconds} 秒）。" +
                     $"純 CPU 推論本來就慢，若屬正常可調高 {TimeoutSecondsKey}。");
             }
             catch (HttpRequestException ex)
             {
+                usage.Mark(InferenceOutcome.Failed, UsageCategory.Connect);
                 throw TransportFailure(
                     $"無法連線至推論服務 {client.BaseAddress}：{ex.Message}。" +
                     $"請確認 Ollama 已啟動且 {UrlKey} 正確（開發機需維持 SSH 反向通道，見規格 §17.11.2）。", ex);
@@ -724,11 +860,17 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
             _availability.ReportReachable();
 
             if (!response.IsSuccessStatusCode)
+            {
+                usage.Mark(InferenceOutcome.Failed, UsageCategory.Http(response.StatusCode));
                 throw new OllamaException(await DescribeErrorAsync(response, path, token));
+            }
 
             var parsed = await response.Content.ReadFromJsonAsync<TResponse>(Json, token);
             if (parsed is null)
+            {
+                usage.Mark(InferenceOutcome.Failed, UsageCategory.Parse);
                 throw new OllamaException($"推論服務對 {path} 回覆了無法解析的內容（HTTP {(int)response.StatusCode}）。");
+            }
 
             return parsed;
         }
@@ -786,6 +928,172 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
         };
 
         return $"推論服務 {path} 回應 HTTP {(int)response.StatusCode}：{detail}。{hint}".TrimEnd();
+    }
+
+    // ── 推論計量（B6）────────────────────────────────────────────────────────
+
+    /// <summary>寫入用量紀錄的總時限。記錄器自己限 2 秒；這一層是防記錄器實作不守約定時的保險。</summary>
+    private static readonly TimeSpan UsageRecordCap = TimeSpan.FromSeconds(3);
+
+    private UsageProbe BeginUsage(string stage, InferenceLane lane, string configuredModel, int? inputCount = null) =>
+        new(new InferenceUsageEntry
+        {
+            StartedAtUtc = DateTime.UtcNow,
+            Stage = stage,
+            Lane = lane == InferenceLane.Background ? InferenceUsageLane.Background : InferenceUsageLane.Interactive,
+            Host = _host,
+            Model = configuredModel.Length == 0 ? null : configuredModel,
+            InputCount = inputCount,
+        });
+
+    /// <summary>
+    /// 呼叫結束（含失敗與取消）後寫一筆。**記錄失敗絕不影響推論結果**：
+    /// 記錄器擲例外或卡住，都只留一行警告——計量是附帶的，不能把提問拖垮（B6 D5）。
+    /// </summary>
+    private async Task RecordUsageAsync(UsageProbe usage)
+    {
+        usage.Finish();
+        try
+        {
+            await _usage.RecordAsync(usage.Entry).WaitAsync(UsageRecordCap);
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "推論用量紀錄寫入失敗（不影響推論結果）：{Stage} {Outcome}",
+                usage.Entry.Stage, usage.Entry.Outcome);
+        }
+    }
+
+    /// <summary>
+    /// 紀錄裡的推論主機：只留 scheme://host:port。**組態網址可能帶帳密**（http://user:pass@host），
+    /// <c>GetLeftPart(UriPartial.Authority)</c> 會把它原樣保留下來，所以自己組。
+    /// </summary>
+    internal static string UsageHostOf(Uri baseUrl) => $"{baseUrl.Scheme}://{baseUrl.Host}:{baseUrl.Port}";
+
+    /// <summary>錯誤類別代碼（存進 <c>ErrorCategory</c>）。只放代碼，訊息全文在應用程式日誌。</summary>
+    internal static class UsageCategory
+    {
+        public const string Connect = "Connect";
+        public const string Parse = "Parse";
+        public const string StreamCut = "StreamCut";
+        public const string Truncated = "Truncated";
+        public const string Empty = "Empty";
+        public const string EmbedCount = "EmbedCount";
+        public const string EmbedInvalid = "EmbedInvalid";
+        public const string Unexpected = "Unexpected";
+
+        /// <summary>Http404 這種形狀：404 幾乎一定是模型沒拉，報表要分得出來。</summary>
+        public static string Http(HttpStatusCode status) => $"Http{(int)status}";
+
+        public static string Busy(InferenceBusyReason reason) => reason switch
+        {
+            InferenceBusyReason.UserInFlight => InferenceBusyCategory.UserInFlight,
+            InferenceBusyReason.NoSlotInTime => InferenceBusyCategory.NoSlotInTime,
+            _ => InferenceBusyCategory.QueueFull,
+        };
+    }
+
+    /// <summary>
+    /// 一次呼叫的量測。**分類只寫一次**（第一個分類者勝）：在擲出例外的地方就地標記
+    /// （逾時、連線失敗、HTTP 錯誤、截斷…），外層的 catch 只補還沒被標記的那些。
+    /// 反過來由外層依例外型別猜，會分不出「逾時」與「連不上」——兩者都包成同一種 <see cref="OllamaException"/>。
+    /// </summary>
+    private sealed class UsageProbe
+    {
+        private readonly long _start = Stopwatch.GetTimestamp();
+        private long? _slotAt;
+
+        public UsageProbe(InferenceUsageEntry entry) => Entry = entry;
+
+        public InferenceUsageEntry Entry { get; }
+
+        private bool Classified => Entry.Outcome.Length > 0;
+
+        public void SlotAcquired()
+        {
+            var now = Stopwatch.GetTimestamp();
+            _slotAt = now;
+            Entry.WaitMs = Ms(_start, now);
+        }
+
+        public void Mark(string outcome, string? category = null)
+        {
+            if (Classified) return;
+            Entry.Outcome = outcome;
+            Entry.ErrorCategory = category;
+        }
+
+        public void Complete() => Mark(InferenceOutcome.Completed);
+
+        public OllamaException Discard(string category, OllamaException ex)
+        {
+            Mark(InferenceOutcome.Discarded, category);
+            return ex;
+        }
+
+        /// <summary>依例外型別補分類（就地標記過的不動）。</summary>
+        public void Classify(Exception ex)
+        {
+            if (Classified) return;
+            switch (ex)
+            {
+                case InferenceBusyException busy:
+                    Mark(InferenceOutcome.Busy, UsageCategory.Busy(busy.Reason));
+                    // 被拒時的等候＝排了多久才被拒（「時限內排不到」那種會等滿 15 秒）。
+                    Entry.WaitMs ??= Ms(_start, Stopwatch.GetTimestamp());
+                    break;
+                case InferenceUnavailableException:
+                    Mark(InferenceOutcome.Unavailable);
+                    break;
+                case OperationCanceledException:
+                    // 逾時在擲出處已改包成 OllamaException 並標記；還是 OCE 的只剩呼叫端取消（含關機）。
+                    Mark(InferenceOutcome.Cancelled);
+                    break;
+                case JsonException:
+                    Mark(InferenceOutcome.Failed, UsageCategory.Parse);
+                    break;
+                default:
+                    Mark(InferenceOutcome.Failed, UsageCategory.Unexpected);
+                    break;
+            }
+        }
+
+        public void Server(ChatResponse r)
+        {
+            Entry.Model = r.Model ?? Entry.Model;
+            Entry.ServerTotalMs = NsToMs(r.TotalDuration);
+            Entry.LoadMs = NsToMs(r.LoadDuration);
+            Entry.PromptEvalMs = NsToMs(r.PromptEvalDuration);
+            Entry.EvalMs = NsToMs(r.EvalDuration);
+            Entry.PromptTokens = r.PromptEvalCount;
+            Entry.EvalTokens = r.EvalCount;
+        }
+
+        public void Server(EmbedResponse r)
+        {
+            Entry.Model = r.Model ?? Entry.Model;
+            Entry.ServerTotalMs = NsToMs(r.TotalDuration);
+            Entry.LoadMs = NsToMs(r.LoadDuration);
+            Entry.PromptTokens = r.PromptEvalCount;
+        }
+
+        /// <summary>
+        /// 收尾：名額內牆鐘，以及「不完整」標記——拿到名額、送出去了，卻沒有服務端數字的取消與串流切斷
+        /// （D4：只記應用端時間，不推估）。
+        /// </summary>
+        public void Finish()
+        {
+            if (!Classified) Mark(InferenceOutcome.Failed, UsageCategory.Unexpected);
+            if (_slotAt is { } slot) Entry.SlotMs = Ms(slot, Stopwatch.GetTimestamp());
+            Entry.Incomplete = _slotAt is not null && Entry.ServerTotalMs is null &&
+                               (Entry.Outcome == InferenceOutcome.Cancelled || Entry.ErrorCategory == UsageCategory.StreamCut);
+        }
+
+        private static int Ms(long from, long to) =>
+            (int)Math.Min(int.MaxValue, Stopwatch.GetElapsedTime(from, to).TotalMilliseconds);
+
+        /// <summary>奈秒 → 毫秒（無條件捨去）。欄位沒出現或為 0 時視為沒有。</summary>
+        internal static int? NsToMs(long? ns) => ns is > 0 ? (int)Math.Min(int.MaxValue, ns.Value / 1_000_000) : null;
     }
 
     // ── Ollama 原生 API 的線上格式 ──────────────────────────────────────────
@@ -875,6 +1183,13 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
         [JsonPropertyName("prompt_eval_count")] public int PromptEvalCount { get; init; }
         [JsonPropertyName("eval_count")] public int EvalCount { get; init; }
         [JsonPropertyName("total_duration")] public long TotalDuration { get; init; }
+
+        // B6 D4：三段耗時（奈秒）。2026-12-23 以 Ollama 0.32.14 實測，冷啟動時 load_duration 5697 ms、
+        // 牆鐘只比 total_duration 多 13 ms——首次載入落在 load_duration 裡；模型已駐留時它仍有約 270 ms
+        // （每次請求的準備時間），所以「載入時間＞0」不等於「這次重新載入了模型」。
+        [JsonPropertyName("load_duration")] public long? LoadDuration { get; init; }
+        [JsonPropertyName("prompt_eval_duration")] public long? PromptEvalDuration { get; init; }
+        [JsonPropertyName("eval_duration")] public long? EvalDuration { get; init; }
     }
 
     private sealed class EmbedRequest
@@ -886,6 +1201,13 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
     private sealed class EmbedResponse
     {
         [JsonPropertyName("embeddings")] public float[][]? Embeddings { get; init; }
+
+        // B6 D4：/api/embed 只回這幾個數字——**沒有 prompt_eval_duration、eval_duration**（0.32.14 實測），
+        // 推論時間只能由 total − load 推得，由彙總那一側計算，這裡照原樣存。
+        [JsonPropertyName("model")] public string? Model { get; init; }
+        [JsonPropertyName("total_duration")] public long? TotalDuration { get; init; }
+        [JsonPropertyName("load_duration")] public long? LoadDuration { get; init; }
+        [JsonPropertyName("prompt_eval_count")] public int? PromptEvalCount { get; init; }
     }
 
     private sealed class VersionResponse
@@ -901,6 +1223,19 @@ public class OllamaClient : ILlmClient, ILlmStreamClient, ILlmToolClient, IEmbed
     private sealed class TagModel
     {
         [JsonPropertyName("name")] public string? Name { get; init; }
+    }
+
+    private sealed class PsResponse
+    {
+        [JsonPropertyName("models")] public PsModel[]? Models { get; init; }
+    }
+
+    private sealed class PsModel
+    {
+        [JsonPropertyName("name")] public string? Name { get; init; }
+        [JsonPropertyName("model")] public string? Model { get; init; }
+        [JsonPropertyName("size")] public long? Size { get; init; }
+        [JsonPropertyName("size_vram")] public long? SizeVram { get; init; }
     }
 
     private sealed class ErrorResponse

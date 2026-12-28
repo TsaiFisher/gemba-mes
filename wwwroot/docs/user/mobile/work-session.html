@@ -42,6 +42,7 @@
     <a href="pick.html" class="nav-link"><span lang="zh">出庫下架</span><span lang="en">Pick</span></a>
     <a href="stockcount.html" class="nav-link"><span lang="zh">庫存盤點</span><span lang="en">Stock Count</span></a>
     <a href="stock.html" class="nav-link"><span lang="zh">庫存查詢</span><span lang="en">Stock Query</span></a>
+    <a href="lot-trace.html" class="nav-link"><span lang="zh">批號追溯</span><span lang="en">Lot Traceability</span></a>
     <a href="iqc.html" class="nav-link"><span lang="zh">進料檢驗 IQC</span><span lang="en">Incoming Inspection (IQC)</span></a>
     <a href="issue.html" class="nav-link"><span lang="zh">工單發退料</span><span lang="en">WO Material Issue/Return</span></a>
     <a href="staging.html" class="nav-link"><span lang="zh">備料作業</span><span lang="en">Material Staging</span></a>
@@ -79,6 +80,8 @@
     <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">點<strong>「開工」</strong>，畫面出現計時器開始累計本次上工時間。若出現「工單送審中或已被退回」，表示工單尚未核准，須待主管核准後才能開工；若出現「工單不是已投產或生產中」，表示工單已撤回或被駁回，須重新投產。</span><span lang="en">Tap <strong>"Start"</strong> and a timer appears, counting this session's elapsed time. If you see "The work order is pending approval or was rejected", the work order has not been approved yet; it can be started only after approval. If you see "The work order is not released or in production", it was withdrawn or rejected and has to be released again.</span></div></div>
 
     <div class="note-box"><i class="bi bi-info-circle me-1"></i><span lang="zh">若出現「你在派工 … 還沒下工」，表示你在另一張派工還有未結束的上工，而這兩個工作中心至少有一個沒開放「一人多機」。請先到那張派工按「完工（結束本次上工）」再回來開工；若現場確實是一人同時顧多台，請管理者在工作中心勾選「允許一人多機」。</span><span lang="en">If you see "You are still clocked in on dispatch …", you have an unfinished session on another dispatch and at least one of the two work centers does not allow one operator on multiple machines. Finish that session first ("Finish"), then start here; if one person really does tend several machines at once, ask an administrator to check "Allow one operator on multiple machines" on the work center.</span></div>
+
+    <div class="note-box"><i class="bi bi-box-seam me-1"></i><span lang="zh">第一次開工時會檢查工單物料是否備齊（依廠別參數「開工物料備齊閘口」）。設為「阻擋」而缺料時會出現「物料未備齊，無法開工」，請補料或請主管在工單上「缺料放行」。設為「警告」而缺料，或主管已缺料放行時，仍會開工，但會跳出黃色提醒「本工單物料未備齊」或「已由主管缺料放行」，請確認現場用料是否足夠。已發到現場的料不算缺料。</span><span lang="en">The first start checks whether the work order's materials are ready (plant parameter "Material readiness gate at start"). Under "Block", a shortage shows "Materials are not ready; cannot start" — replenish stock or ask a supervisor to set a shortage override on the work order. Under "Warning", or when a supervisor has set a shortage override, work still starts but a yellow reminder says the materials are not ready or that the override was approved; check that enough material is at the line. Material already issued to the line does not count as short.</span></div>
 
     <div class="step-row"><span class="step-badge">3</span><div><span lang="zh">生產期間點<strong>「報工」</strong>前往報工頁回報數量，可回報多次。</span><span lang="en">During production, tap <strong>"Report"</strong> to go to the reporting screen and enter quantities, as often as needed.</span></div></div>
 

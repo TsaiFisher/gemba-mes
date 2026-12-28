@@ -6,8 +6,13 @@
 #   - license.json 與 Security DLL 執行期唯讀掛載（DLL 只讀執行目錄的 license.json，不看 License:Path）。
 #   - 映像附帶 MachineId（取申請碼）與 EncryptConnectionString（在容器內加密連線字串）兩支工具。
 
+# 基底映像釘 digest：同一份原始碼不論何時建，用到的都是同一個映像。釘住之後不會自己拿到安全修補，
+# 升 .NET 修補版時要一起換（SupplyChainPinningTests 會擋「套件升了、映像沒升」）。查新版的 digest：
+#   curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json' \
+#     https://mcr.microsoft.com/v2/dotnet/aspnet/manifests/10.0.16 | grep -i docker-content-digest    # sdk 同理
+
 # Stage 1: 建置
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS build
 WORKDIR /src
 
 # 先複製專案檔還原相依套件（利用快取層）
@@ -24,7 +29,7 @@ RUN dotnet publish SmartFactory.MES.csproj -c Release -o /app/publish --no-resto
  && dotnet publish tools/EncryptConnectionString/EncryptConnectionString.csproj -c Release -o /app/publish/tools/EncryptConnectionString --no-restore
 
 # Stage 2: 執行環境
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16@sha256:482bca7e7729e4a3231f67968b91a9ae167943e8d9f1c9b3e8f4ec0216c3afeb AS runtime
 WORKDIR /app
 
 # 非 root 使用者執行（資安最佳實踐）。錨定檔目錄與 /app/keys（部署專案以 DATAPROTECTION_KEYS_DIR 指向、掛 volume）

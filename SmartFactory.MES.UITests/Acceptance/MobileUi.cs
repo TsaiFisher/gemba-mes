@@ -13,6 +13,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         public static async Task<(IBrowserContext Context, IPage Page)> SignInAsync(UiTestFixture fixture,
             string? userName = null, string? password = null)
         {
+            await fixture.RecoverIfTimedOutAsync();
             var context = await fixture.Browser.NewContextAsync(new BrowserNewContextOptions
             {
                 ViewportSize = new ViewportSize { Width = 390, Height = 844 },

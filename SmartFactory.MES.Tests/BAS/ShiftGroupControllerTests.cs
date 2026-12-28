@@ -260,6 +260,7 @@ public class ShiftGroupControllerTests : TestBase
     [Fact]
     public async Task SaveDay_AddsNewRecord_DerivesHoursFromShifts()
     {
+        _context.ShiftGroups.Add(new ShiftGroup { GroupCode = "SG01", GroupName = "Day Shift", IsActive = true });
         _context.Shifts.Add(new Shift { ShiftCode = "S1", ShiftName = "AM",
             StartTime = new TimeOnly(8, 0), EndTime = new TimeOnly(12, 0), WorkMinutes = 240, IsActive = true });
         _context.Shifts.Add(new Shift { ShiftCode = "S2", ShiftName = "PM",
@@ -285,6 +286,7 @@ public class ShiftGroupControllerTests : TestBase
     [Fact]
     public async Task SaveDay_UpdatesExistingRecord()
     {
+        _context.ShiftGroups.Add(new ShiftGroup { GroupCode = "SG01", GroupName = "Day Shift", IsActive = true });
         _context.ShiftGroupDays.Add(new ShiftGroupDay { GroupCode = "SG01", DayOfWeek = 2, Shift1Code = "OLD" });
         await _context.SaveChangesAsync();
 

@@ -492,9 +492,5 @@
         .catch(() => alert(window.i18n.t('DeleteFailed')));
     }
 
-    function escHtml(str) {
-        if (!str) return '';
-        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
 </script>
 }

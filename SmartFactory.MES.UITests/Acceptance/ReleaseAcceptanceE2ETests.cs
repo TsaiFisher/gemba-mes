@@ -15,7 +15,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── X-7 ──────────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task X7_整批投產_重算為0的工單與子工單略過_另一張照常投產_結果列出略過的工單()
         {
             const string b = "E2E-X7-B", a = "E2E-X7A-WO", child = "E2E-X7C-WO", other = "E2E-X7B-WO";
@@ -92,7 +92,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── X-8 ──────────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task X8_投產抵掉的庫存保留給原需求_別的需求看到的可用量不含這批_完工產出也保留且合計不超過需求()
         {
             const string run = "E2E-X8RUN", wo = "E2E-X8-WO", wo2 = "E2E-X8-WO2", fg = "E2E-X8FG";

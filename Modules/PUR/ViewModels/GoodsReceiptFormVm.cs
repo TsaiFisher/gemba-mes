@@ -86,6 +86,10 @@ namespace SmartFactory.MES.Modules.PUR.ViewModels
         [MaxLength(50)]
         public string? LotNo { get; set; }
 
+        /// <summary>供應商自己的批號（選填；lot-traceability-a1.md F5）。</summary>
+        [MaxLength(50)]
+        public string? SupplierLotNo { get; set; }
+
         [MaxLength(500)]
         public string? Remarks { get; set; }
 

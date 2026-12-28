@@ -105,7 +105,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
         ///   ② 單據日期落在未來年份，各列表預設日期 DESC 每頁 15 筆，殘留會長期
         ///      佔住第一頁，把 UI 測試當下建的單擠到第二頁去。
         /// </summary>
-        public void Dispose()
+        public virtual void Dispose()
         {
             try
             {
@@ -182,6 +182,13 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 findings.AddRange((await audit.AuditOrphanPostingAsync(plant))
                     // 流程測試常直接呼叫過帳服務、給沒有單據的假單號：FLOW-* 一律是（含期初 FLOW-*-OPEN），
                     // 另有幾支期初用 RPT-OPEN-1、SRT-GS-1-OPEN（見 Dispose 上方說明）。真單據的孤兒仍照抓
+                    .Where(f => !f.DocId.StartsWith("FLOW-", StringComparison.Ordinal)
+                             && !f.DocId.Contains("-OPEN", StringComparison.Ordinal)));
+                // 批號追溯鍵（lot-traceability-a1.md §6.3）：走真入口過帳的異動都必須帶鍵。
+                // LotTraceabilityKeyFlowTests 逐筆斷言一條鏈；掛在這裡，其他流程測試走到的入口
+                // （簽核核准、手動確認、各種作廢與重開）也一起守。直接呼叫過帳服務的假單號不算——
+                // 那些不經寫入端，本來就沒有鍵，排除條件與上面的孤兒過帳相同。
+                findings.AddRange((await audit.AuditTraceKeyMissingAsync(plant))
                     .Where(f => !f.DocId.StartsWith("FLOW-", StringComparison.Ordinal)
                              && !f.DocId.Contains("-OPEN", StringComparison.Ordinal)));
 

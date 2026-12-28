@@ -36,7 +36,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         // Y-1 只有草稿發料單：作廢工單時發料單自動取消、派工取消、庫存不動
         // ════════════════════════════════════════════════════════════════════
 
-        [Fact]
+        [UiFact]
         public async Task Y1_只有草稿發料單_作廢工單_發料單與派工一併取消_庫存不動()
         {
             await PrepareAsync();
@@ -62,7 +62,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         // Y-2 倉庫已確認揀料：擋作廢並說明；發料單取消提醒放回原儲位；取消後可作廢
         // ════════════════════════════════════════════════════════════════════
 
-        [Fact]
+        [UiFact]
         public async Task Y2_已確認揀料的發料單_擋作廢並列出單號_倉庫取消後工單可作廢()
         {
             await PrepareAsync();
@@ -103,7 +103,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         // Y-3 委外採購單作廢解開工單；已有收貨單的委外單擋作廢
         // ════════════════════════════════════════════════════════════════════
 
-        [Fact]
+        [UiFact]
         public async Task Y3_已確認委外單擋工單作廢_作廢委外單後工單可作廢_有收貨單的委外單被擋()
         {
             const string opo = "E2E-Y3OPO1", opo2 = "E2E-Y3OPO2", osr = "E2E-Y3OSR1";
@@ -162,7 +162,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         // Y-4 送審中：排程不排、桌機與手機開工都被擋並說明原因
         // ════════════════════════════════════════════════════════════════════
 
-        [Fact]
+        [UiFact]
         public async Task Y4_投產送審中_排程不排_桌機與手機開工被擋並顯示原因()
         {
             await PrepareAsync();
@@ -218,7 +218,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         /// 沒有物化的工作日曆（種子即如此）、又有凍結中的派工（E2E-DP0021～23 暫停中）時，排程排不出時段。
         /// 原本回裸 500、畫面沒有 catch——按了「執行排程」毫無反應。現在要看到紅色訊息並指出日曆。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 排程_沒有工作日曆_執行排程顯示日曆錯誤訊息而非毫無反應()
         {
             await ResetFixtureAsync();
@@ -234,7 +234,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         // Y-5 駁回：工單回已規劃、派工回待排程，可再投產重新送審
         // ════════════════════════════════════════════════════════════════════
 
-        [Fact]
+        [UiFact]
         public async Task Y5_駁回_工單回已規劃派工回待排程_可再投產重新送審()
         {
             await PrepareAsync();
@@ -271,7 +271,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         // Y-6 撤回：工單回已規劃、派工回待排程；殘留可開工的派工被擋並說明
         // ════════════════════════════════════════════════════════════════════
 
-        [Fact]
+        [UiFact]
         public async Task Y6_撤回_工單回已規劃派工回待排程_開工被擋顯示不是已投產()
         {
             await PrepareAsync();
@@ -303,7 +303,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         // Y-7 強制送審：門檻很高時一般工單直接核准、重工工單仍送審；參數一覽看得到三個新參數
         // ════════════════════════════════════════════════════════════════════
 
-        [Fact]
+        [UiFact]
         public async Task Y7_門檻很高_一般工單直接核准_重工工單強制送審_參數一覽列出三個新參數()
         {
             await PrepareAsync();
@@ -336,7 +336,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         // Y-8 沒有簽核流程卻超過門檻：直接核准並提醒（單張、整批兩個入口）
         // ════════════════════════════════════════════════════════════════════
 
-        [Fact]
+        [UiFact]
         public async Task Y8_沒有簽核流程卻超過門檻_單張投產_跳出提醒並直接核准()
         {
             await PrepareAsync();
@@ -359,7 +359,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         }
 
         /// <summary>整批投產有兩個入口（生產批明細、批次投產畫面），兩個都要附上提醒。</summary>
-        [Theory]
+        [UiTheory]
         [InlineData("/ProductionBatch?searched=true&searchText=E2E-BATCH01", "/ProductionBatch/Details/E2E-BATCH01")]
         [InlineData("/BatchRelease?searched=true&searchText=E2E-BATCH01", "/BatchRelease/Details/E2E-BATCH01")]
         public async Task Y8_沒有簽核流程卻超過門檻_整批投產_成功訊息附提醒(string list, string details)
@@ -393,7 +393,7 @@ namespace SmartFactory.MES.UITests.Acceptance
         // Y-9 英文介面：作廢被擋、委外單作廢確認框、手機開工被擋——沒有中文、沒有原始鍵名
         // ════════════════════════════════════════════════════════════════════
 
-        [Fact]
+        [UiFact]
         public async Task Y9_英文介面_作廢被擋_委外單作廢確認_手機開工被擋_都是英文()
         {
             const string slip = "E2E-Y9MS1", opo = "E2E-Y9OPO1";
@@ -540,7 +540,11 @@ namespace SmartFactory.MES.UITests.Acceptance
             await OpenWorkOrderAsync(page);
             var resp = page.WaitForResponseAsync(r => r.Url.Contains($"/WorkOrder/Void/{Wo}") && r.Request.Method == "POST");
             await page.ClickAsync("#sidePanelBody [data-action='voidWorkOrder']");
-            var body = await (await resp).TextAsync();
+            var response = await resp;
+            string body;
+            // 作廢成功時頁面會重新載入，回應本文隨之不可讀（Network.getResponseBody）；呼叫端本來就以工單狀態判定成敗。
+            try { body = await response.TextAsync(); }
+            catch (PlaywrightException) { body = $"(HTTP {response.Status}，頁面已重新載入，本文不可讀)"; }
             DialogMessages.Add("[Void 回應] " + body);
             await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
             return body;

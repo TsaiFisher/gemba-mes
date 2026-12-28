@@ -28,7 +28,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         public OutsourceSimplifiedFlowTests(UiTestFixture fixture) : base(fixture) { }
 
-        [Fact]
+        [UiFact]
         public async Task B1_收貨自動扣送外料開啟_桌機確認委外收貨_依收回比例自動開委外發料單從預設倉扣料()
         {
             await ResetFixtureAsync();
@@ -53,7 +53,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.True(JsErrors.Count == 0, $"出現 JS 錯誤：\n{string.Join("\n", JsErrors)}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task B1_參數關閉時_確認委外收貨不自動扣料()
         {
             // 對照組：同一張單、同一個量，參數關著就不能動到送外料——否則「預設關」是假的。
@@ -69,7 +69,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.Equal(100m, await OnHandAsync("E2E-RM03", "E2E-LRAW"));
         }
 
-        [Fact]
+        [UiFact]
         public async Task B3_投產自動建委外採購單開啟_桌機釋出整品委外工單_唯一報價廠商得到已確認委外採購單()
         {
             await ResetFixtureAsync();
@@ -119,7 +119,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.True(JsErrors.Count == 0, $"出現 JS 錯誤：\n{string.Join("\n", JsErrors)}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task C_工序委外收回_確認即過帳_不入庫不進上架清單_扣該工序投料_加工費計入工單委外成本()
         {
             await ResetFixtureAsync();

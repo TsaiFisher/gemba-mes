@@ -1,0 +1,381 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@using SmartFactory.MES.Modules.INV.Services.LotTrace
+@using SmartFactory.MES.Modules.INV.ViewModels
+@inject IViewLocalizer Localizer
+@model LotTraceVm?
+
+@{
+    ViewData["Title"] = Localizer["PageTitle"];
+    bool hasSearched = ViewBag.Searched == true;
+    bool canPrint = ViewBag.CanPrint as bool? ?? false;
+    var plantOptions = ViewBag.PlantOptions as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var productOptions = ViewBag.ProductOptions as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var supplierOptions = ViewBag.SupplierOptions as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var curSupplier = ViewBag.SupplierCode as string ?? "";
+    var curSupplierLot = ViewBag.SupplierLotNo as string ?? "";
+    var curPlant = ViewBag.PlantId as string ?? "";
+    var curProduct = ViewBag.ProductCode as string ?? "";
+    var curLot = ViewBag.LotNo as string ?? "";
+    var curBox = ViewBag.ContainerId as string ?? "";
+    var curDir = ViewBag.Direction is TraceDirection d ? d : TraceDirection.Backward;
+    var errorKey = ViewBag.ErrorKey as string;
+    string Qty(decimal q) => q.ToString("#,0.####");
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-diagram-3"></i> @Localizer["PageTitle"]</h1>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form asp-action="Index" method="get" class="row g-2 align-items-end">
+                <input type="hidden" name="searched" value="true" />
+
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">@Localizer["Plant"]</label>
+                    <select name="plantId" class="form-select form-select-sm">
+                        @foreach (var p in plantOptions)
+                        {
+                            <option value="@p.Id" selected="@(curPlant == (string)p.Id)">@p.Id — @p.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">@Localizer["ProductCode"]</label>
+                    <select name="productCode" class="form-select form-select-sm select2-enable w-100"
+                            data-placeholder="@Localizer["ProductCode"]" data-allow-clear="true">
+                        <option value=""></option>
+                        @foreach (var p in productOptions)
+                        {
+                            <option value="@p.ProductCode" selected="@(curProduct == (string)p.ProductCode)">@p.ProductCode — @p.ProductName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">@Localizer["LotNo"]</label>
+                    <input type="text" name="lotNo" class="form-control form-control-sm" value="@curLot" maxlength="50" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">@Localizer["ContainerId"]</label>
+                    <input type="text" name="containerId" class="form-control form-control-sm" value="@curBox" maxlength="30"
+                           placeholder="@Localizer["ContainerIdHint"]" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">@Localizer["Direction"]</label>
+                    <select name="direction" class="form-select form-select-sm">
+                        <option value="Backward" selected="@(curDir == TraceDirection.Backward)">@Localizer["Dir_Backward"]</option>
+                        <option value="Forward" selected="@(curDir == TraceDirection.Forward)">@Localizer["Dir_Forward"]</option>
+                    </select>
+                </div>
+
+                <!-- 第二種起點（F5）：供應商通知某個供應商批號有問題，正向找出它變成了我們哪些批、去了哪裡 -->
+                <div class="col-md-3" id="supplierLotQuery">
+                    <label class="form-label small fw-semibold">@Localizer["SupplierCode"]</label>
+                    <select name="supplierCode" class="form-select form-select-sm select2-enable w-100"
+                            data-placeholder="@Localizer["SupplierCode"]" data-allow-clear="true">
+                        <option value=""></option>
+                        @foreach (var c in supplierOptions)
+                        {
+                            <option value="@c.CompanyCode" selected="@(curSupplier == (string)c.CompanyCode)">@c.CompanyCode — @c.CompanyName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">@Localizer["SupplierLotNo"]</label>
+                    <input type="text" name="supplierLotNo" class="form-control form-control-sm" value="@curSupplierLot" maxlength="50" />
+                </div>
+                <div class="col-md-7 small text-muted"><i class="bi bi-info-circle me-1"></i>@Localizer["SupplierLotHint"]</div>
+
+                <div class="col-12 d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-search me-1"></i>@Localizer["Search"]
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">@Localizer["Reset"]</a>
+
+                    @if (canPrint && Model is { } pm)
+                    {
+                        <div class="ms-auto d-flex gap-2">
+                            <a asp-action="Print" target="_blank"
+                               asp-route-plantId="@pm.Start.PlantId" asp-route-productCode="@pm.Start.ProductCode"
+                               asp-route-lotNo="@pm.Start.LotNo" asp-route-direction="@pm.Direction"
+                               asp-route-supplierCode="@pm.SupplierCode" asp-route-supplierLotNo="@pm.SupplierLotNo"
+                               class="btn btn-outline-dark btn-sm">
+                                <i class="bi bi-printer"></i> @Localizer["Print"]
+                            </a>
+                            <a asp-action="Export"
+                               asp-route-plantId="@pm.Start.PlantId" asp-route-productCode="@pm.Start.ProductCode"
+                               asp-route-lotNo="@pm.Start.LotNo" asp-route-direction="@pm.Direction" asp-route-format="xlsx"
+                               asp-route-supplierCode="@pm.SupplierCode" asp-route-supplierLotNo="@pm.SupplierLotNo"
+                               class="btn btn-outline-success btn-sm">
+                                <i class="bi bi-file-earmark-excel"></i> @Localizer["ExportExcel"]
+                            </a>
+                        </div>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (!hasSearched)
+    {
+        <div class="alert alert-light border text-muted text-center py-4">
+            <i class="bi bi-search fs-4 d-block mb-2"></i>@Localizer["SearchPrompt"]
+        </div>
+    }
+    else if (Model is not { } m)
+    {
+        <div class="alert alert-warning" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@Localizer[errorKey ?? "Err_Criteria"]
+        </div>
+    }
+    else
+    {
+        <!-- 表頭: 召回演練紀錄要能看出「誰、何時、用什麼條件、從哪一天起算」 -->
+        <div class="card shadow-sm mb-3" id="traceHeader">
+            <div class="card-body small">
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <span class="fw-semibold">@Localizer["Criteria"]: </span>
+                        @if (m.IsSupplierLotQuery)
+                        {
+                            <text>@m.Start.PlantId / @Localizer["SupplierCode"] @m.SupplierCode @m.PartnerName(m.SupplierCode) / @Localizer["SupplierLotNo"] @m.SupplierLotNo</text>
+                            <span class="text-muted"> (@Localizer["SupplierLotMatched", m.StartLotCount])</span>
+                        }
+                        else
+                        {
+                            <text>@m.Start.PlantId / @m.Start.ProductCode @m.ProductName(m.Start.ProductCode) / @m.Start.LotNo</text>
+                            @if (m.ContainerId != null) { <span class="text-muted"> (@Localizer["ContainerId"] @m.ContainerId)</span> }
+                        }
+                        <span class="badge bg-light text-dark border ms-1">@Localizer[$"Dir_{m.Direction}"]</span>
+                    </div>
+                    <div class="col-md-6">
+                        <span class="fw-semibold">@Localizer["TraceStart"]: </span>
+                        @(m.TraceStartLocal?.ToString("yyyy-MM-dd HH:mm") ?? Localizer["TraceStartUnset"].Value)
+                    </div>
+                    <div class="col-md-6">
+                        <span class="fw-semibold">@Localizer["QueriedBy"]: </span>@m.QueriedBy
+                    </div>
+                    <div class="col-md-6">
+                        <span class="fw-semibold">@Localizer["QueriedAt"]: </span>@m.QueriedAtLocal.ToString("yyyy-MM-dd HH:mm")
+                    </div>
+                </div>
+                <div class="text-muted mt-2"><i class="bi bi-info-circle me-1"></i>@Localizer["StartNote"]</div>
+                <div class="text-muted"><i class="bi bi-info-circle me-1"></i>@Localizer["WorkOrderNote"]</div>
+                @if (m.Graph.Truncated)
+                {
+                    <div class="text-danger mt-1"><i class="bi bi-scissors me-1"></i>@Localizer["TruncatedNote", m.Graph.MaxDepth]</div>
+                }
+            </div>
+        </div>
+
+        <!-- 追溯樹 -->
+        <div class="card shadow-sm mb-3" id="traceTree">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-diagram-3 me-1"></i>@Localizer[m.Direction == TraceDirection.Backward ? "TreeTitle_Backward" : "TreeTitle_Forward"]
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@Localizer["Node"]</th>
+                            <th>@Localizer["Relation"]</th>
+                            <th class="text-end">@Localizer["Qty"]</th>
+                            <th>@Localizer["Docs"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in m.Tree)
+                        {
+                            var n = r.Node;
+                            <tr class="@(r.Level == 0 ? "table-primary" : "")">
+                                <td>
+                                    <span class="text-muted font-monospace">@r.Guide</span>
+                                    @switch (n.Kind)
+                                    {
+                                        case TraceNodeKind.Lot:
+                                            <span class="fw-semibold">@n.ProductCode</span> <span>@m.ProductName(n.ProductCode)</span>
+                                            <span class="badge bg-light text-dark border">@Localizer["LotLabel"] @(string.IsNullOrEmpty(n.LotNo) ? "—" : n.LotNo)</span>
+                                            <span class="text-muted small">@n.PlantId</span>
+                                            var supLots = m.SupplierLotsOf(n);
+                                            if (supLots.Length > 0)
+                                            {
+                                                <span class="badge bg-light text-secondary border supplier-lots">@Localizer["SupplierLotsLabel"] @supLots</span>
+                                            }
+                                            break;
+                                        case TraceNodeKind.WorkOrder:
+                                            <i class="bi bi-gear text-secondary"></i> <span>@Localizer["NodeKind_WorkOrder"] @n.WorkOrderId</span>
+                                            <span class="text-muted small">@n.PlantId</span>
+                                            @if (n.Processors.Count > 0)
+                                            {
+                                                <span class="small text-muted"> (@Localizer["Processors"]: @string.Join(", ", n.Processors.Select(c => $"{c} {m.PartnerName(c)}".Trim())))</span>
+                                            }
+                                            break;
+                                        case TraceNodeKind.Supplier:
+                                        case TraceNodeKind.Customer:
+                                            <i class="bi @(n.Kind == TraceNodeKind.Customer ? "bi-person-badge" : "bi-truck") text-secondary"></i>
+                                            <span>@Localizer[$"NodeKind_{n.Kind}"] @n.PartnerCode @m.PartnerName(n.PartnerCode)</span>
+                                            break;
+                                        case TraceNodeKind.OtherPlant:
+                                            <i class="bi bi-lock text-secondary"></i> <span>@Localizer["NodeKind_OtherPlant"]: @n.ProductCode</span>
+                                            break;
+                                        default:
+                                            <span>@Localizer[$"NodeKind_{n.Kind}"]</span> <span class="text-muted small">@n.PlantId</span>
+                                            break;
+                                    }
+                                    @if (n.Has(TraceNodeFlags.NotLotControlled)) { <span class="badge bg-warning text-dark">@Localizer["Flag_NotLotControlled"]</span> }
+                                    @if (n.Has(TraceNodeFlags.BeforeTraceStart)) { <span class="badge bg-secondary">@Localizer["Flag_BeforeTraceStart"] @Qty(n.BeforeTraceStartNetQty)</span> }
+                                    @if (n.Has(TraceNodeFlags.Truncated)) { <span class="badge bg-danger">@Localizer["Flag_Truncated"]</span> }
+                                    @if (n.Has(TraceNodeFlags.NoOutputYet)) { <span class="badge bg-info text-dark">@Localizer["Flag_NoOutputYet"]</span> }
+                                    @if (r.AlreadyShown) { <span class="badge bg-light text-muted border">@Localizer["AlreadyShown"]</span> }
+                                    @if (!r.AlreadyShown)
+                                    {
+                                        foreach (var u in n.UnlinkedFlows)
+                                        {
+                                            <div class="small text-muted ms-4">@Localizer["UnlinkedFlow"]: @u.TypeCode @Qty(u.NetQty) (@string.Join(", ", u.DocNos))</div>
+                                        }
+                                    }
+                                </td>
+                                <td class="small">@(r.Via is { } v ? Localizer[$"EdgeKind_{v.Kind}"].Value : "")</td>
+                                <td class="text-end">@(r.Via is { } vq ? Qty(vq.Qty) : "")</td>
+                                <td class="small text-muted">@(r.Via is { } vd ? string.Join(", ", vd.DocNos) : "")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (m.Direction == TraceDirection.Forward)
+        {
+            var rc = m.Recall;
+            <h2 class="h5 mt-4 mb-3" id="recallScope"><i class="bi bi-megaphone me-1"></i>@Localizer["RecallTitle"]</h2>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">@Localizer["Sec_Shipped"] <span class="badge bg-secondary">@rc.Shipped.Count</span></div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr>
+                            <th>@Localizer["Customer"]</th><th>@Localizer["DocNo"]</th><th>@Localizer["SalesOrder"]</th><th>@Localizer["Date"]</th>
+                            <th>@Localizer["ProductCode"]</th><th>@Localizer["LotNo"]</th><th class="text-end">@Localizer["Qty"]</th>
+                        </tr></thead>
+                        <tbody>
+                            @if (rc.Shipped.Count == 0) { <tr><td colspan="7" class="text-center text-muted">@Localizer["None"]</td></tr> }
+                            @foreach (var s in rc.Shipped)
+                            {
+                                <tr>
+                                    <td>@s.CustomerCode @m.PartnerName(s.CustomerCode)</td>
+                                    <td>@s.DocNo @if (s.IsReturn) { <span class="badge bg-warning text-dark">@Localizer["SalesReturn"]</span> }</td>
+                                    <td>@s.SalesOrderId</td>
+                                    <td>@s.DocDate?.ToString("yyyy-MM-dd")</td>
+                                    <td>@s.ProductCode @m.ProductName(s.ProductCode)</td>
+                                    <td>@s.LotNo</td>
+                                    <td class="text-end">@Qty(s.Qty)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">@Localizer["Sec_InStock"] <span class="badge bg-secondary">@rc.InStock.Count</span></div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr>
+                            <th>@Localizer["Plant"]</th><th>@Localizer["Warehouse"]</th><th>@Localizer["Location"]</th>
+                            <th>@Localizer["ProductCode"]</th><th>@Localizer["LotNo"]</th><th>@Localizer["SupplierLotNo"]</th><th>@Localizer["ContainerId"]</th><th class="text-end">@Localizer["QtyOnHand"]</th>
+                        </tr></thead>
+                        <tbody>
+                            @if (rc.InStock.Count == 0) { <tr><td colspan="8" class="text-center text-muted">@Localizer["None"]</td></tr> }
+                            @foreach (var s in rc.InStock)
+                            {
+                                <tr>
+                                    <td>@s.PlantId</td><td>@s.WhCode</td><td>@s.LocationCode</td>
+                                    <td>@s.ProductCode @m.ProductName(s.ProductCode)</td><td>@s.LotNo</td>
+                                    <td class="small">@m.SupplierLotsOf(s.PlantId, s.ProductCode, s.LotNo)</td>
+                                    <td class="small">@string.Join(", ", s.ContainerIds)</td>
+                                    <td class="text-end">@Qty(s.QtyOnHand)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">@Localizer["Sec_InProcess"] <span class="badge bg-secondary">@rc.InProcess.Count</span></div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr>
+                            <th>@Localizer["Plant"]</th><th>@Localizer["WorkOrder"]</th><th>@Localizer["ProductCode"]</th><th>@Localizer["Status"]</th>
+                            <th class="text-end">@Localizer["NetInput"]</th><th class="text-end">@Localizer["OutputSoFar"]</th><th>@Localizer["Processors"]</th>
+                        </tr></thead>
+                        <tbody>
+                            @if (rc.InProcess.Count == 0) { <tr><td colspan="7" class="text-center text-muted">@Localizer["None"]</td></tr> }
+                            @foreach (var s in rc.InProcess)
+                            {
+                                <tr>
+                                    <td>@s.PlantId</td><td>@s.WorkOrderId</td><td>@s.ProductCode @m.ProductName(s.ProductCode)</td>
+                                    <td>@(s.Status is { } st ? Localizer[$"WoStatus_{st}"].Value : Localizer["WoUnknown"].Value)</td>
+                                    <td class="text-end">@Qty(s.NetInput)</td><td class="text-end">@Qty(s.OutputSoFar)</td>
+                                    <td class="small">@string.Join(", ", s.Processors.Select(c => $"{c} {m.PartnerName(c)}".Trim()))</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">@Localizer["Sec_Departed"] <span class="badge bg-secondary">@rc.Departed.Count</span></div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr>
+                            <th>@Localizer["Kind"]</th><th>@Localizer["Plant"]</th><th>@Localizer["ProductCode"]</th><th>@Localizer["LotNo"]</th>
+                            <th>@Localizer["PartnerOrWorkOrder"]</th><th class="text-end">@Localizer["Qty"]</th><th>@Localizer["Docs"]</th>
+                        </tr></thead>
+                        <tbody>
+                            @if (rc.Departed.Count == 0) { <tr><td colspan="7" class="text-center text-muted">@Localizer["None"]</td></tr> }
+                            @foreach (var s in rc.Departed)
+                            {
+                                <tr>
+                                    <td>@Localizer[$"Departed_{s.Kind}"]</td><td>@s.PlantId</td>
+                                    <td>@s.ProductCode @m.ProductName(s.ProductCode)</td><td>@s.LotNo</td>
+                                    <td>@(s.PartnerCode != null ? $"{s.PartnerCode} {m.PartnerName(s.PartnerCode)}".Trim() : s.WorkOrderId)</td>
+                                    <td class="text-end">@Qty(s.Qty)</td>
+                                    <td class="small text-muted">@string.Join(", ", s.DocNos)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3 border-warning">
+                <div class="card-header bg-white fw-semibold">@Localizer["Sec_Other"] <span class="badge bg-secondary">@rc.Other.Count</span></div>
+                <div class="card-body py-2 small text-muted">@Localizer["OtherNote"]</div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr>
+                            <th>@Localizer["Kind"]</th><th>@Localizer["Plant"]</th><th>@Localizer["ProductCode"]</th><th>@Localizer["LotNo"]</th>
+                            <th class="text-end">@Localizer["Qty"]</th><th>@Localizer["Docs"]</th>
+                        </tr></thead>
+                        <tbody>
+                            @if (rc.Other.Count == 0) { <tr><td colspan="6" class="text-center text-muted">@Localizer["None"]</td></tr> }
+                            @foreach (var s in rc.Other)
+                            {
+                                <tr>
+                                    <td>@Localizer[$"Other_{s.Kind}"] @(s.TypeCode != null ? $"({s.TypeCode})" : "")</td>
+                                    <td>@s.PlantId</td><td>@s.ProductCode @m.ProductName(s.ProductCode)</td><td>@s.LotNo</td>
+                                    <td class="text-end">@(s.Kind == RecallOtherKind.Truncated ? "" : Qty(s.Qty))</td>
+                                    <td class="small text-muted">@string.Join(", ", s.DocNos)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+</div>

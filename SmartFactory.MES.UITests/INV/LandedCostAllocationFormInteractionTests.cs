@@ -39,7 +39,7 @@ namespace SmartFactory.MES.UITests.INV
         }
 
         // ── ① 面板開啟：_Form 與明細表載入，無 JS error ────────────────────────
-        [Fact]
+        [UiFact]
         public async Task OpenPanel_FormReady_NoJsError()
         {
             var (page, form, jsErrors) = await OpenCreatePanelAsync();
@@ -51,7 +51,7 @@ namespace SmartFactory.MES.UITests.INV
 
         // ── ② openGrPicker 委派：點「選入進貨明細」→ modal 顯示（data-action="openGrPicker"
         //     委派觸發 + 搬至 document.body 避免 offcanvas 內灰屏），無 JS error。──────────
-        [Fact]
+        [UiFact]
         public async Task OpenGrPicker_ShowsModal_NoJsError()
         {
             var (page, _, jsErrors) = await OpenCreatePanelAsync();
@@ -72,7 +72,7 @@ namespace SmartFactory.MES.UITests.INV
         //     dispatcher preventDefault），不得發生原生表單跳頁。──────────────────────
         //     DocDate/TotalLandedCost 為 required → 解除 jQuery unobtrusive 驗證攔截，
         //     使 submit 必達 data-action dispatcher。
-        [Fact]
+        [UiFact]
         public async Task Save_StaysAjax_NoNativeNavigation()
         {
             var (page, _, jsErrors) = await OpenCreatePanelAsync();

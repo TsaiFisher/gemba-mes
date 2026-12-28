@@ -1,6 +1,6 @@
 {
   "sourcePath": "Data/ApplicationDbContextExtensions.cs",
-  "sourceHash": "e3c056e577ea564cc83beed3cea74416315d62e776864bd8387471d3657e1c3d",
+  "sourceHash": "6ab9bfa37985aca4a44b45b20b2fd2f225f2821927f2b6e1107f6bb14306d049",
   "entries": [
     {
       "slug": "code-core-applicationdbcontextextensions-8e3aa5d2",
@@ -49,6 +49,14 @@
       "text": "資料顯示規則限制｜系統會顯示一份定義的最近幾筆記錄，這兩個區塊需要同時查詢才能利用到最佳化索引。",
       "approved": true,
       "sourceSectionHash": "ad2c6b46ef669e608d68fecb41ba9a474368040edfac97f8b98a2eade605d2a9"
+    },
+    {
+      "slug": "code-core-applicationdbcontextextensions-cebe868d",
+      "lang": "zh",
+      "headingPath": "系統共用 › 推論用量：明細的查詢與保留期都以開始時間切",
+      "text": "明細資料的查詢與保留期判斷規則｜系統會以記錄的開始時間來決定明細資料的查詢範圍和保留期限；此外，當指定使用者進行查詢時，系統會使用第二個索引來執行查詢。在彙總資料時，如果日期相同，後續的覆寫紀錄會取代先前的紀錄，此過程並非依賴唯一約束來確保去重。",
+      "approved": false,
+      "sourceSectionHash": "91fa09a993f073fd86b09fc6df4b01543586030148b2e315533b506f42424ee2"
     },
     {
       "slug": "code-core-applicationdbcontextextensions-be429e23",
@@ -121,6 +129,30 @@
       "text": "資料重複性與查詢限制說明｜廠商的評估紀錄會以「廠別」、「年份」和「季度」組合進行檢查。由於系統設計上無法透過單一索引完全防止年度評核的重複，因此在該處沒有設定唯一性約束來阻止重複的記錄產生。",
       "approved": true,
       "sourceSectionHash": "5276eb32200011f83d06f40deef17dc5e1ea2e08953d15a1ffb9920cffc6a08e"
+    },
+    {
+      "slug": "code-core-applicationdbcontextextensions-56ef3a6f",
+      "lang": "zh",
+      "headingPath": "系統共用 › 供應商批號：以「供應商＋供應商批號」找回我方批號",
+      "text": "追溯物料的來源與批次資訊｜系統會根據「供應商」和「供應商批號」這兩個條件組合來查找我方記錄的批號資料。",
+      "approved": true,
+      "sourceSectionHash": "3f3db782d3822acd7b4adc4cf88159d51c9896a4830d090f43a05c7546058b84"
+    },
+    {
+      "slug": "code-core-applicationdbcontextextensions-3fab4636",
+      "lang": "zh",
+      "headingPath": "系統共用 › 手機追溯摘要：掃批號標籤時不知道品號，以  找品號",
+      "text": "手機掃批號標籤不需要品號｜手機批號追溯摘要掃描批號標籤時，系統以目前廠別與批號找出對應的品號；不管控批號的品項不適用。",
+      "approved": true,
+      "sourceSectionHash": "3e829374edac1cb10ef01fb9268e6c28646f9124354c0ee5806e611eed077881"
+    },
+    {
+      "slug": "code-core-applicationdbcontextextensions-d9af7661",
+      "lang": "zh",
+      "headingPath": "系統共用 › 批號追溯：以工單找它所有的投入與產出",
+      "text": "批號追溯的查詢範圍限制｜此功能只能透過工單來查找所有相關的投入與產出紀錄，且不會回填舊資料，同時也僅會計算屬於工單變動的部分。",
+      "approved": false,
+      "sourceSectionHash": "f248b1d30669c69618f2116514938a581dd260ee7d9c74e79a369569c3040ef4"
     },
     {
       "slug": "code-core-applicationdbcontextextensions-198998f2",

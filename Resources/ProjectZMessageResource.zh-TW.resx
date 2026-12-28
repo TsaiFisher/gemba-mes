@@ -27,6 +27,9 @@
   <data name="Inv_ProductNotFoundFmt" xml:space="preserve"><value>找不到品號 {0}</value></data>
   <data name="Inv_ProductCategoryMissingFmt" xml:space="preserve"><value>找不到品號 {0} 的產品類別設定</value></data>
   <data name="Inv_LotRequiredFmt" xml:space="preserve"><value>品號 {0} 啟動批號管控，必須輸入批號。</value></data>
+  <data name="Inv_CustomerSuppliedTransferBlockedFmt" xml:space="preserve"><value>品號 {0} 不能從儲位 {1} 調撥到 {2}：客供倉與其他倉庫之間不可調撥，否則存貨總帳會對不起來。客供料要領去生產，請開備料單或發退料單。</value></data>
+  <data name="Bas_LocationHasStock" xml:space="preserve"><value>這個儲位還有庫存，不能刪除。</value></data>
+  <data name="Bas_WarehouseTypeHasStock" xml:space="preserve"><value>倉內還有庫存，不能在客供倉與其他類型之間改換。請另建倉庫，或等庫存出清後再改。</value></data>
   <data name="Inv_CustomerSuppliedWrongWarehouseFmt" xml:space="preserve"><value>客供異動（{0}）的儲位 {1} 不屬客供倉（WarehouseType.CustomerSupplied）。客供料屬客戶財產，落在一般倉會被算進移動平均的分母而壓低自有料單價。單號 {2}。</value></data>
   <data name="Inv_InsufficientAtLocationFmt" xml:space="preserve"><value>儲位 {0} 品號 {1} 可用量不足（需要 {2}，可用 {3}）。</value></data>
   <data name="Inv_NegativeInboundPriceFmt" xml:space="preserve"><value>入庫單價不得為負數（品號 {0}，UnitPrice = {1}）</value></data>
@@ -227,6 +230,7 @@
   <data name="Osr_NoQuarantineLocation" xml:space="preserve"><value>本廠沒有待驗倉（或待驗倉沒有儲位），不合格的委外收回品無處存放。請先在倉庫主檔建立待驗倉與儲位。</value></data>
   <data name="Mfg_PeriodClosedNoFinalizeFmt" xml:space="preserve"><value>{0} 廠的期間 {1} 已關帳，無法結算工單成本。</value></data>
   <data name="Mfg_ScheduleForwardFailFmt" xml:space="preserve"><value>無法在 {0} 天內完成排程（尚需 {1:F1} 分鐘）。請確認工作日曆已設定。</value></data>
+  <data name="Mfg_ScheduleOutsourceDaysFailFmt" xml:space="preserve"><value>委外工序需要 {0} 個工作日，但排程視窗內的工作日曆還差 {1} 天。</value></data>
   <data name="Mfg_ScheduleBackwardFailFmt" xml:space="preserve"><value>無法在 {0} 天內倒推完成（尚需 {1:F1} 分鐘）。請確認工作日曆已設定。</value></data>
   <data name="Mfg_BomTooDeepFmt" xml:space="preserve"><value>品號 {0}：BOM 巢狀超過 {1} 層（疑似循環用料）</value></data>
   <data name="Mfg_BomCycleFmt" xml:space="preserve"><value>循環用料：品號 {0} 出現在自身的用料展開鏈中</value></data>
@@ -257,6 +261,7 @@
   <data name="Qcr_SourceReceiptNotFound" xml:space="preserve"><value>找不到來源進貨單，無法建立退貨單。</value></data>
   <data name="Qcr_InspectionNotFound" xml:space="preserve"><value>檢驗單不存在</value></data>
   <data name="Qcr_InspectionNotPending" xml:space="preserve"><value>檢驗單不在待檢狀態</value></data>
+  <data name="Qcr_ReceiptLineNotFound" xml:space="preserve"><value>找不到這張收貨單的明細。</value></data>
   <data name="Qcr_ReceiptIdRequired" xml:space="preserve"><value>缺少進貨單號</value></data>
   <data name="Qcr_SampleQtyPositive" xml:space="preserve"><value>抽樣數量必須大於 0</value></data>
   <data name="Qcr_IqcAlreadyDone" xml:space="preserve"><value>此進料明細已完成 IQC</value></data>
@@ -298,6 +303,8 @@
   <data name="Mob_DispatchNotFound" xml:space="preserve"><value>派工不存在</value></data>
   <data name="Mob_SampleQtyInvalid" xml:space="preserve"><value>抽樣數量必須大於 0，不良數量不可為負數，也不可多於抽樣數量</value></data>
   <data name="Mob_ForbiddenAction" xml:space="preserve"><value>您的角色未被授權執行此作業，請聯繫系統管理員</value></data>
+  <data name="Mob_LotTraceCodeRequired" xml:space="preserve"><value>請掃描箱號或輸入批號</value></data>
+  <data name="Mob_LotTraceNotFound" xml:space="preserve"><value>查不到這個箱號，目前廠別也沒有這個批號的異動（或箱子所在的廠你沒有權限）</value></data>
   <data name="Mob_ForbiddenModule" xml:space="preserve"><value>您的角色未被授權存取此模組，請聯繫系統管理員</value></data>
   <data name="Mob_RecountSubmittedFmt" xml:space="preserve"><value>複盤已提交 {0}/{1} 筆</value></data>
   <data name="Mob_MachineUnavailableFmt" xml:space="preserve"><value>機台目前為「{0}」，不可開工。請先確認機台狀態或改用其他機台。</value></data>
@@ -361,6 +368,8 @@
   <data name="Mob_SetupDone" xml:space="preserve"><value>備料完成</value></data>
   <data name="Mob_StagingCreated" xml:space="preserve"><value>備料單已建立</value></data>
   <data name="Mob_ClockOutOk" xml:space="preserve"><value>下工成功</value></data>
+  <data name="Mob_ClockInMaterialOverridden" xml:space="preserve"><value>上工成功。注意：本工單物料不足，已由主管缺料放行。</value></data>
+  <data name="Mob_ClockInMaterialShortageWarn" xml:space="preserve"><value>上工成功。注意：本工單物料未備齊，請確認現場用料是否足夠。</value></data>
   <data name="Mob_ClockInOk" xml:space="preserve"><value>上工成功</value></data>
   <data name="Mob_CategoryRequired" xml:space="preserve"><value>category 必填</value></data>
   <data name="Mob_VlRange" xml:space="preserve"><value>VL 須介於 1-7</value></data>
@@ -434,6 +443,33 @@
   <data name="RefVal_NotFound" xml:space="preserve"><value>{0}「{1}」不存在</value></data>
   <data name="RefVal_OtherPlant" xml:space="preserve"><value>{0}「{1}」不屬於本廠</value></data>
   <data name="RefVal_Inactive" xml:space="preserve"><value>{0}「{1}」已停用或廢棄</value></data>
+  <data name="RefVal_DocumentNotInPlant" xml:space="preserve"><value>{0}「{1}」在本廠查不到</value></data>
+  <data name="RefMaster_PurchaseRequest" xml:space="preserve"><value>請購單</value></data>
+  <data name="RefMaster_PurchaseOrder" xml:space="preserve"><value>採購單</value></data>
+  <data name="RefMaster_GoodsReceipt" xml:space="preserve"><value>進貨單</value></data>
+  <data name="RefMaster_OutsourcePurchaseOrder" xml:space="preserve"><value>委外採購單</value></data>
+  <data name="RefMaster_SalesOrder" xml:space="preserve"><value>銷售訂單</value></data>
+  <data name="RefMaster_GoodsShipment" xml:space="preserve"><value>出貨單</value></data>
+  <data name="RefMaster_SalesOrInternalOrder" xml:space="preserve"><value>銷售訂單／內部訂單</value></data>
+  <data name="RefMaster_MrpRun" xml:space="preserve"><value>MRP 執行單</value></data>
+  <data name="RefMaster_ProductionBatch" xml:space="preserve"><value>生產批</value></data>
+  <data name="RefMaster_WorkOrder" xml:space="preserve"><value>工單</value></data>
+  <data name="RefMaster_Dispatch" xml:space="preserve"><value>派工單</value></data>
+  <data name="RefMaster_ProductionReport" xml:space="preserve"><value>報工明細</value></data>
+  <data name="RefMaster_InspectionOrder" xml:space="preserve"><value>檢驗單</value></data>
+  <data name="RefMaster_NonConformanceReport" xml:space="preserve"><value>不合格品單（NCR）</value></data>
+  <data name="RefMaster_AnyReceipt" xml:space="preserve"><value>進貨單／委外收貨單</value></data>
+  <data name="RefMaster_APInvoice" xml:space="preserve"><value>應付帳款發票</value></data>
+  <data name="RefMaster_ARInvoice" xml:space="preserve"><value>應收帳款發票</value></data>
+  <data name="RefMaster_ApprovalTemplate" xml:space="preserve"><value>簽核範本</value></data>
+  <data name="RefMaster_LoanDoc" xml:space="preserve"><value>借入借出單</value></data>
+  <data name="RefMaster_SampleDoc" xml:space="preserve"><value>樣品／客供單</value></data>
+  <data name="RefMaster_ReworkMaterialDoc" xml:space="preserve"><value>重工發退料單</value></data>
+  <data name="RefMaster_OutsourceMaterialDoc" xml:space="preserve"><value>委外發退料單</value></data>
+  <data name="RefMaster_ScrapDoc" xml:space="preserve"><value>報廢單</value></data>
+  <data name="RefMaster_StockAdjustment" xml:space="preserve"><value>庫存調整單</value></data>
+  <data name="RefMaster_StockTransfer" xml:space="preserve"><value>同廠調撥單</value></data>
+  <data name="RefMaster_SourceDocument" xml:space="preserve"><value>來源單據</value></data>
   <data name="RefMaster_Product" xml:space="preserve"><value>品號</value></data>
   <data name="RefMaster_Company" xml:space="preserve"><value>往來廠商</value></data>
   <data name="RefMaster_Uom" xml:space="preserve"><value>單位</value></data>
@@ -490,4 +526,43 @@
   <data name="Mfg_SessionEndBeforeStart" xml:space="preserve"><value>實際下工時間必須晚於上工時間。</value></data>
   <data name="Mfg_SessionEndInFuture" xml:space="preserve"><value>實際下工時間不能晚於現在。</value></data>
   <data name="Mfg_SessionEndRequired" xml:space="preserve"><value>請填入實際下工時間。</value></data>
+  <data name="Qa_ModelAllowlistOk" xml:space="preserve"><value>目前設定的 AI 模型都在允許清單內。</value></data>
+  <data name="Qa_ModelUnlistedFmt" xml:space="preserve"><value>模型 {0} 不在允許清單（deploy/model-allowlist.md），未經題庫驗證；AI 功能照常運作。</value></data>
+  <data name="Qa_ModelForbiddenFmt" xml:space="preserve"><value>模型 {0} 屬於禁止使用的模型（中國大陸來源），請改用允許清單內的模型；AI 功能照常運作。</value></data>
+  <data name="AiFeature_QaAsk" xml:space="preserve"><value>手冊問答</value></data>
+  <data name="AiFeature_QaAskStream" xml:space="preserve"><value>手冊問答（逐字顯示）</value></data>
+  <data name="AiFeature_QaAskData" xml:space="preserve"><value>資料查詢（自然語言）</value></data>
+  <data name="AiFeature_QaConfirmData" xml:space="preserve"><value>資料查詢：確認執行</value></data>
+  <data name="AiFeature_QaRebuild" xml:space="preserve"><value>手動重建索引</value></data>
+  <data name="AiFeature_DocIndex" xml:space="preserve"><value>索引建置（啟動時）</value></data>
+  <data name="AiFeature_Unattributed" xml:space="preserve"><value>未歸屬</value></data>
+  <data name="AiStage_ToolSelect" xml:space="preserve"><value>選工具</value></data>
+  <data name="AiStage_Chat" xml:space="preserve"><value>生成</value></data>
+  <data name="AiStage_ChatStream" xml:space="preserve"><value>生成（串流）</value></data>
+  <data name="AiStage_QueryEmbed" xml:space="preserve"><value>查詢嵌入</value></data>
+  <data name="AiStage_IndexEmbed" xml:space="preserve"><value>索引嵌入</value></data>
+  <data name="AiUsageExport_Title" xml:space="preserve"><value>AI 用量</value></data>
+  <data name="AiUsageExport_Feature" xml:space="preserve"><value>功能</value></data>
+  <data name="AiUsageExport_Stage" xml:space="preserve"><value>階段</value></data>
+  <data name="AiUsageExport_Questions" xml:space="preserve"><value>提問數</value></data>
+  <data name="AiUsageExport_Calls" xml:space="preserve"><value>推論呼叫數</value></data>
+  <data name="AiUsageExport_InferenceSeconds" xml:space="preserve"><value>推論時間（秒）</value></data>
+  <data name="AiUsageExport_LoadSeconds" xml:space="preserve"><value>模型載入時間（秒）</value></data>
+  <data name="AiUsageExport_PromptTokens" xml:space="preserve"><value>提示 token</value></data>
+  <data name="AiUsageExport_EvalTokens" xml:space="preserve"><value>生成 token</value></data>
+  <data name="AiUsageExport_Completed" xml:space="preserve"><value>完成</value></data>
+  <data name="AiUsageExport_Discarded" xml:space="preserve"><value>作廢</value></data>
+  <data name="AiUsageExport_Busy" xml:space="preserve"><value>忙碌拒絕</value></data>
+  <data name="AiUsageExport_Failed" xml:space="preserve"><value>失敗</value></data>
+  <data name="AiUsageExport_Cancelled" xml:space="preserve"><value>取消</value></data>
+  <data name="AiUsageExport_Incomplete" xml:space="preserve"><value>不完整</value></data>
+  <data name="AiUsage_UserRequired" xml:space="preserve"><value>請指定一位使用者（沒有「全部使用者」這個選項）。</value></data>
+  <data name="AiUsageAudit_UserQuery" xml:space="preserve"><value>AI 用量：系統管理員查詢指定使用者 {0} 的推論紀錄</value></data>
+  <data name="AiOutcome_Completed" xml:space="preserve"><value>完成</value></data>
+  <data name="AiOutcome_Discarded" xml:space="preserve"><value>作廢</value></data>
+  <data name="AiOutcome_Busy" xml:space="preserve"><value>忙碌</value></data>
+  <data name="AiOutcome_Unavailable" xml:space="preserve"><value>服務暫停</value></data>
+  <data name="AiOutcome_Timeout" xml:space="preserve"><value>逾時</value></data>
+  <data name="AiOutcome_Failed" xml:space="preserve"><value>失敗</value></data>
+  <data name="AiOutcome_Cancelled" xml:space="preserve"><value>取消</value></data>
 </root>

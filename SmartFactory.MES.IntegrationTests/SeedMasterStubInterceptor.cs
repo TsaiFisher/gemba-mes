@@ -78,8 +78,33 @@ namespace SmartFactory.MES.IntegrationTests
             return (entry?.Entity as IPlantEntity)?.PlantId is { Length: > 0 } p ? p : db.CurrentPlantId;
         }
 
+        /// <summary>來源單據：依種類建一張只有單號與廠別的單（種類名稱＝實體名稱，一種對多張表的取其中一種）。</summary>
+        private static void AddDocument(ApplicationDbContext db, ReferenceMaster master, string value, string? plant)
+        {
+            var name = master switch
+            {
+                ReferenceMaster.SalesOrInternalOrder => nameof(Modules.ORD.Models.SalesOrder),
+                ReferenceMaster.AnyReceipt => nameof(Modules.PUR.Models.GoodsReceipt),
+                _ => master.ToString(),
+            };
+            var type = db.Model.GetEntityTypes().Single(t => t.ClrType.Name == name);
+            var doc = Activator.CreateInstance(type.ClrType)!;
+            var entry = db.Entry(doc);
+            entry.Property(type.FindPrimaryKey()!.Properties.Single().Name).CurrentValue = value;
+            ((IPlantEntity)doc).PlantId = plant;
+            // 資料庫要求工單掛在批次下、派工掛在工單製程下：一併補上同名的上層
+            if (doc is WorkOrder wo)
+            {
+                wo.ProductionBatchId = value;
+                if (db.ProductionBatches.IgnoreQueryFilters().All(b => b.BatchId != value))
+                    AddDocument(db, ReferenceMaster.ProductionBatch, value, plant);
+            }
+            db.Add(doc);
+        }
+
         private static void Add(ApplicationDbContext db, ReferenceMaster master, string value, string? plant)
         {
+            if (ReferenceValidator.IsDocument(master)) { AddDocument(db, master, value, plant); return; }
             switch (master)
             {
                 case ReferenceMaster.Uom:

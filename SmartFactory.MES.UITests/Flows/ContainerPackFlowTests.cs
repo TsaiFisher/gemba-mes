@@ -61,7 +61,7 @@ namespace SmartFactory.MES.UITests.Flows
             SELECT coalesce(sum("QtyOnHand"), 0) FROM "Inventories" WHERE "LotNo" = '{lot}' AND "PlantId" = 'P1'
             """);
 
-        [Fact]
+        [UiFact]
         public async Task 上架裝入箱號_系統產生批號_箱子畫面換箱帶出內容()
         {
             await SeedAsync();

@@ -228,7 +228,7 @@
 | **40** | **選型量尺：難題題庫，且只信沒飽和的指標**（§10.7「難題題庫」） | **53 題三類難題（近義干擾 27／需推理 14／跨頁 12）＋離題 12 題，與舊題庫並存不取代**——舊的是回歸守門（有門檻值），新的是選型量尺（**刻意不設門檻**，首測值當目標值正是 §10.9 說過不要做的事）。`embeddinggemma` 基準：干擾 26/27、**推理 Recall@1 9/14**、跨頁 94%、**分離度 −0.2037**。**只有推理與重疊量沒飽和，換模型時以這兩項定高下**，另兩項僅作「不得退步」的約束。⚠️ **同日更正**：「分離度」原訂為絕對餘弦差，四顆跑完後證實**該定義不可跨模型比**（各模型的餘弦落點差很多），已改為尺度無關的「有幾題離題分數高過正解下界」，見 §10.7「候選比較」。絕對值比 S2-d 的 −0.0691 更難看是**刻意的**：難題把正解下界從 0.4094 壓到 0.3224、離題樣本從 4 題擴到 12 題把上界從 0.4785 推到 0.5261——**樣本變難導致數字變差不是退步，是先前的數字太樂觀** | 2026-08-06 |
 | **37** | **收錄清單：審核單位是段落，不是檔案**（§10.11.8） | **檔案層級白名單不成立**，因為 `mfg-domain.md`（3,346 行）**同時是最有價值和最危險的一份**：它是製造規則的唯一權威，卻在 §26 用三句話寫明「不做備料直接開工即可繞過 FPI／即使 `RequiresFpi = true` 只要不點備料就能開工」——一句可照做的跳過首件檢驗指引，落在定案 #31 的紅線上。整份收＝連紅線一起收，整份不收＝製造規則全部答不出來。→ 排除在**擷取改寫時**執行，被核可的對象是**擷取物**，原文清單只決定「從哪裡擷取」 | 2026-08-06 |
 | **38** | **收錄判定結果**（§10.11.8） | **擷取來源 11 份**（`mfg-domain`／`inventory`／`ord-module`／`business_data_flow_reconciliation`／根目錄 `APPROVAL-WORKFLOW`／`currency`／`pur-domain`／`inventory-advanced`／`management-reports`／`qcr-domain`／`bas-master-data`），**段落級部分擷取 2 份**（`mobile-pwa`／`reconciliation-decisions`），**不收 5 份**（`roadmap-fin-cst-sub` 因「未來式非現況」、`consistency-framework`／`test-hardening-plan` 開發約束、`mobile-pwa-appendix-unused-spa` 已廢、`STATUS`），**紅線 5 份＋1 目錄**（**本檔**、`report-permission-inventory`、`security-assessment-and-plan`、`security-m3-2fa-design`、根目錄 `CONSULTANT-ONBOARDING`（含開發 DB 密碼字面值與授權核發程序）、`.claude/reviews/` 全目錄）。**篩選訊號不是判準**：`ord-module` 的 14 次 `Token` 全是防偽權杖，而 `mfg-domain` 只有 3 行命中就足以出局整份——**高分要查，低分不代表安全** | 2026-08-06 |
-| **39** | **擷取只取已實作的現況**（§10.11.8） | 過期之外還有**對稱的第二種失效：未來式**。`mfg-domain.md` 有 **104 行**命中「規劃中／後續／Phase X／下一階段」，規格描述「將來要做的規則」對規則類問答與過期同樣有害——一個講過去、一個講未來，**都不是現況**。`roadmap-fin-cst-sub.md` 整份排除即為此故 | 2026-08-06 |
+| **39** | **擷取只取已實作的現況**（§10.11.8） | 過期之外還有**對稱的第二種失效：未來式**。`mfg-domain.md` 有 **104 行**命中「規劃中／後續／Phase X／下一階段」，規格描述「將來要做的規則」對規則類問答與過期同樣有害——一個講過去、一個講未來，**都不是現況**。`roadmap-fin-cst-sub.md` 整份排除即為此故。〔2026-12-22 補：`future-outlook-2027.md`（2027–2030 規劃）同一理由列入不收；檔頭標「暫不實作」的設計規格（A2–A6、B1–B7、C1–C7 共 19 份）由擷取腳本依檔頭標記一律拒收，不逐份列入——實作完成、檔頭改寫成現況之後再判定〕 | 2026-08-06 |
 | 4 | en-US 使用者的手冊 Q&A | 手冊已補英文版，解除；語系判定取**提問文字**，UI 語系僅作 fallback（§10.4） | 2026-08-03 |
 | **21** | **中文詞彙檢索方式**（§10.5） | 實測 PG 內建分詞器對 CJK 整句只產生一個 lexeme、`plainto_tsquery` 完全不命中 → **中文以重疊雙字預切詞後進 `to_tsvector('simple',…)`**，索引期與查詢期共用同一個 C# 函式；不裝 `zhparser`／`pg_bigm` | 2026-08-05 |
 | **22** | **向量儲存**（§10.6） | **Phase 1 不引入 pgvector**：語料僅 134 頁 × 2 語系（約 3.3 MB 向量），精確餘弦 < 1 ms。存 `real[]` ＋ `IDocVectorStore` 抽象，日後可換。→ pgvector 移出安裝前置 | 2026-08-05 |
@@ -621,7 +621,7 @@ Ollama 同時提供 `/v1/chat/completions` 等 OpenAI 相容端點（實測 `/v1
 |---|---|---|---|---|
 | **P1 基本（預設）** | 全關 | 無 | 照現行流程，**什麼都不必做** | 行為與今天完全相同；選單不出現 RPS/QAA 任何項目 |
 | **P2 報表工具** | `ReportTools=true` | 一支背景服務（每分鐘輪詢）＋ 報表儲存目錄。**無需 GPU／pgvector／Ollama** | ① 設 `Reports:StoragePath`（ContentRoot 外）② 開開關 ③ 重啟（表已隨主 migration 建好，**不必額外跑 migration**） | 選單出現「我的常用查詢／報表收件匣」；建一筆每日排程，隔日 `ReportRun` 有紀錄 |
-| **P3 完整** | ＋`QaAssistant=true` | pgvector 擴充（1–2 MB）、Ollama 原生安裝、模型 5–8 GB（§四） | ① 完成 P2 ② `apt install postgresql-16-pgvector` ③ 安裝 Ollama 並綁 `127.0.0.1` ④ `scripts/setup-qa-assistant.sh` 拉模型 ⑤ `dotnet ef database update --context QaDbContext` ⑥ 跑一次手冊切塊建索引（**須依 §10.2 第 0 條先拆語系**） | 健康檢查顯示 Ollama「已連線」；問一題手冊問題，回答附得出手冊頁連結 |
+| **P3 完整** | ＋`QaAssistant=true` | ~~pgvector 擴充（1–2 MB）~~、Ollama 原生安裝、模型 5–8 GB（§四）（2026-12-22 C7 查證更正：定案 #22 已把 pgvector 移出安裝前置，向量存 `real[]`） | ① 完成 P2 ② ~~`apt install postgresql-16-pgvector`~~（不需要，見定案 #22） ③ 安裝 Ollama 並綁 `127.0.0.1` ④ `scripts/setup-qa-assistant.sh` 拉模型 ⑤ `dotnet ef database update --context QaDbContext` ⑥ 跑一次手冊切塊建索引（**須依 §10.2 第 0 條先拆語系**） | 健康檢查顯示 Ollama「已連線」；問一題手冊問題，回答附得出手冊頁連結 |
 
 P2 → P3 是**單向加法**，不需要重裝或資料搬移；P3 退回 P2 只要關掉開關並重啟（資料保留）。
 
@@ -1416,9 +1416,11 @@ C# 專案接 Claude 的正解是官方 `Anthropic` NuGet（純受控組件、不
 >
 > # 自架 OpenAI 相容（vLLM／LM Studio／llama.cpp／LiteLLM）
 > QA_LIVE_OLLAMA=1 QA_EVAL_PROVIDER=openai-compatible \
->   QA_EVAL_BASE_URL=http://10.0.0.20:8000 QA_EVAL_MODEL=qwen2.5:14b \
+>   QA_EVAL_BASE_URL=http://10.0.0.20:8000 QA_EVAL_MODEL=gemma3:12b \
 >   dotnet test --filter 量測_生成品質的四項指標
 > ```
+>
+> （2026-12-22 C7 查證更正：上面最後一個範例原本寫 `qwen2.5:14b`，違反定案 #24 的模型來源限制，改為 `gemma3:12b`。評測用的模型同樣受 #24 限制。）
 >
 > 四個設計決定：
 > ① **判定程式碼一行未動**——`ManualGenerationBenchmarkTests` 只改「解析哪個 client」

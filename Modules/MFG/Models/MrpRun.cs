@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using SmartFactory.MES.Models;
 
 namespace SmartFactory.MES.Modules.MFG.Models
@@ -27,9 +28,11 @@ namespace SmartFactory.MES.Modules.MFG.Models
         public MrpRunStatus Status { get; set; } = MrpRunStatus.Draft;
 
         /// <summary>展開執行時間（Run 後寫入）</summary>
+        [BindNever]
         public DateTime? ExecutedAt { get; set; }
 
         [MaxLength(50)]
+        [BindNever]
         public string? ExecutedBy { get; set; }
 
         [MaxLength(200)]
@@ -39,6 +42,7 @@ namespace SmartFactory.MES.Modules.MFG.Models
         /// 訂單修改 / PO 異動後標記 true，提示使用者重跑（mfg-domain.md §21.6）。
         /// MrpEngine.RunAsync / ReRunAsync 執行後清除為 false。
         /// </summary>
+        [BindNever]
         public bool IsDirty { get; set; } = false;
 
         public string? PlantId { get; set; }

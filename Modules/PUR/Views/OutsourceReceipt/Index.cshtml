@@ -256,11 +256,11 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <input type="hidden" name="Lines[${lineIdx}].LineNo" value="${lineIdx + 1}" />
-            <input type="hidden" name="Lines[${lineIdx}].OpoLineNo" value="${l.lineNo ?? ''}" />
-            <td><input name="Lines[${lineIdx}].ProductCode" class="form-control form-control-sm" value="${l.productCode ?? ''}" /></td>
-            <td><input name="Lines[${lineIdx}].ReceiptQty" type="number" class="form-control form-control-sm line-qty" value="${l.qty ?? 0}" step="any" min="0" data-action-input="calcLine" /></td>
-            <td><input name="Lines[${lineIdx}].UomCode" class="form-control form-control-sm" value="${l.uomCode ?? ''}" /></td>
-            <td><input name="Lines[${lineIdx}].UnitCost" type="number" class="form-control form-control-sm line-price" value="${l.unitCost ?? 0}" step="any" min="0" data-action-input="calcLine" /></td>
+            <input type="hidden" name="Lines[${lineIdx}].OpoLineNo" value="${escHtml(l.lineNo ?? '')}" />
+            <td><input name="Lines[${lineIdx}].ProductCode" class="form-control form-control-sm" value="${escHtml(l.productCode ?? '')}" /></td>
+            <td><input name="Lines[${lineIdx}].ReceiptQty" type="number" class="form-control form-control-sm line-qty" value="${escHtml(l.qty ?? 0)}" step="any" min="0" data-action-input="calcLine" /></td>
+            <td><input name="Lines[${lineIdx}].UomCode" class="form-control form-control-sm" value="${escHtml(l.uomCode ?? '')}" /></td>
+            <td><input name="Lines[${lineIdx}].UnitCost" type="number" class="form-control form-control-sm line-price" value="${escHtml(l.unitCost ?? 0)}" step="any" min="0" data-action-input="calcLine" /></td>
             <td class="text-end line-amt">0.00</td>
             <td><button type="button" class="btn btn-sm btn-outline-danger" data-action="removeLineRow" title="@L["RemoveLine"]" aria-label="@L["RemoveLine"]"><i class="bi bi-trash"></i></button></td>`;
         document.getElementById('lineBody').appendChild(tr);

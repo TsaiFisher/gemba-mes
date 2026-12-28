@@ -220,5 +220,5 @@ public class WorkOrderControllerTests : TestBase
 ## 取得協助
 
 - 核心功能問題：聯繫 SmartFactory 技術支援
-- 模組開發問題：參考 `DEVELOPMENT.md` 與 `CONSULTANT-ARCHITECTURE.md`
+- 模組開發問題：參考 `DEVELOPMENT.md` 與 `CONSULTANT-ONBOARDING.md`（`CONSULTANT-ARCHITECTURE.md` 是 Core 內部文件，不隨顧問套件發送）
 - License 問題：聯繫 SmartFactory 取得或續約授權

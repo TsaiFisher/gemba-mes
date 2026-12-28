@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/ACT/Services/DataAuditService.cs",
-  "sourceHash": "6b717e3437e97370a45e871b01ddeafd3d09bfc0d43eb0308b6fccb0aa8369b6",
+  "sourceHash": "1bc61a67660eee3d48774c4aa206b6030357f72817c9775d778fdaf1d90a9e25",
   "entries": [
     {
       "slug": "code-act-dataauditservice-59aba7cc",
@@ -107,20 +107,28 @@
       "sourceSectionHash": "5746577771f1699bb196f43e85ac7f2b6590d7f59aa02eaef6cdaa4f5fec2863"
     },
     {
-      "slug": "code-act-dataauditservice-6c66dbb9",
+      "slug": "code-act-dataauditservice-fc38f864",
       "lang": "zh",
-      "headingPath": "帳務 › 逐  比對——不是廠級彙總",
-      "text": "出庫比對依據儲位與批次資訊｜系統在進行出庫時的成本層檢查，是根據單一的「儲位加上批號」組合來判斷的。這代表即使總體數量看起來正確，但如果實際的出貨動作涉及了儲位或批次的變動，系統會依據這個更精細的資訊進行核對。",
-      "approved": true,
-      "sourceSectionHash": "defda16bf65b43004707fdc06cb4f9597ea6c3f63b8cdf180ac746cea0c52a81"
+      "headingPath": "帳務 › 先在資料庫篩掉「本來就不必有那個鍵」的列：出貨本來就沒有工單",
+      "text": "篩選資料範圍限制了查詢對象｜系統在資料庫層級會先過濾掉那些本來就沒有特定關聯的記錄，例如出貨單和發料單，這樣可以避免每次執行時產生過多的候選資料，確保後續判斷的準確性。",
+      "approved": false,
+      "sourceSectionHash": "6bb390aac9bd80b07af2286232c759e2c53a49a1c38157cf014862fb22349ee5"
     },
     {
-      "slug": "code-act-dataauditservice-ed845a01",
+      "slug": "code-act-dataauditservice-0a97fa5d",
       "lang": "zh",
-      "headingPath": "帳務 › 客供異動落在不屬客供倉的儲位 → 客戶的料取得了成本",
-      "text": "客供料成本計算的依據與範圍｜當客戶提供的物料在不屬於客戶專用倉庫的位置，系統會將該批次物料的取得成本納入計算。這是因為計算平均成本時，系統會使用該品號全廠的庫存總量作為分母，並將新的平均單價寫回該品號所有庫存記錄，因此必須排除掉客戶提供的物料才能確保成本計算的準確性。",
+      "headingPath": "帳務 › 一張單一種缺鍵一筆：寫入端漏了的話整張單每一行都缺",
+      "text": "批號追溯鍵漏填的列法｜同一張單據每一種缺漏（工單或往來對象）只列一筆，差異數是缺鍵的庫存異動筆數。",
       "approved": true,
-      "sourceSectionHash": "12433e0211d4da357cf84349e7346d2765974113cbde1ef48820283694cd4178"
+      "sourceSectionHash": "cc47a4999942933b7555ed0053578a1db2dda69fe197a682b3e7c4e6fb1da4a8"
+    },
+    {
+      "slug": "code-act-dataauditservice-08f43fbe",
+      "lang": "zh",
+      "headingPath": "帳務 › 異動單號 → 來源單據事實",
+      "text": "來源單據的追蹤關鍵字判斷規則｜如果系統有工單線索但沒有將其寫入追蹤鍵，則會列出這些情況。",
+      "approved": false,
+      "sourceSectionHash": "22836ed97b44bd1f70590ebd34369c19c0a8fcf8f05af18ff29381ea49723d3e"
     },
     {
       "slug": "code-act-dataauditservice-8f511dd2",

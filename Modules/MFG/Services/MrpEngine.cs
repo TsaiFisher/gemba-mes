@@ -1047,14 +1047,9 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 anySegment = (await LoadAsync(probeDate.AddDays(-i))).Count > 0;
             if (!anySegment) return null;
 
-            IReadOnlyList<(int Start, int End)> GetSegmentsSync(DateOnly d)
-            {
-                if (cache.TryGetValue(d, out var v)) return v;
-                var segs = _calendar.GetSegmentsAsync(null, null, ctx.PlantId, d)
-                               .GetAwaiter().GetResult();
-                cache[d] = segs;
-                return segs;
-            }
+            // 缺的日子由 CalendarSegmentPreloader 先載入再重跑 Walker（R44）
+            Task<IReadOnlyList<(int Start, int End)>> Load(DateOnly d) =>
+                _calendar.GetSegmentsAsync(null, null, ctx.PlantId, d);
 
             var opStart = new DateTime[n];
             var opEnd = new DateTime[n];
@@ -1067,7 +1062,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 {
                     opEnd[i] = cursor;
                     opStart[i] = opMinutes[i] > 0
-                        ? WorkingTimeWalker.SubtractWorkingMinutes(cursor, opMinutes[i], GetSegmentsSync)
+                        ? await CalendarSegmentPreloader.RunAsync(cache, Load, step: -1,
+                            segs => WorkingTimeWalker.SubtractWorkingMinutes(cursor, opMinutes[i], segs))
                         : cursor;
                     cursor = opStart[i];
                 }
@@ -1090,7 +1086,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
                     {
                         opStart[i] = cursor;
                         opEnd[i] = opMinutes[i] > 0
-                            ? WorkingTimeWalker.AddWorkingMinutes(cursor, opMinutes[i], GetSegmentsSync, downtimes: null, maxDays: 365)
+                            ? await CalendarSegmentPreloader.RunAsync(cache, Load, step: 1,
+                                segs => WorkingTimeWalker.AddWorkingMinutes(cursor, opMinutes[i], segs, downtimes: null, maxDays: 365))
                             : cursor;
                         cursor = opEnd[i];
                     }

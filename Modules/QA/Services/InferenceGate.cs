@@ -34,7 +34,26 @@ public enum InferenceLane
 /// </summary>
 public class InferenceBusyException : OllamaException
 {
-    public InferenceBusyException(string message) : base(message) { }
+    public InferenceBusyException(string message, InferenceBusyReason reason) : base(message) => Reason = reason;
+
+    /// <summary>
+    /// 被擋的原因（B6 D1）。訊息文字給人看、會改字；用量統計要數的是這個代碼——
+    /// 2026-12-22 以前只有訊息文字，要數「多少人因為排隊已滿被拒」只能解析日誌。
+    /// </summary>
+    public InferenceBusyReason Reason { get; }
+}
+
+/// <summary>忙碌拒絕的原因（B6 D1）。</summary>
+public enum InferenceBusyReason
+{
+    /// <summary>排隊已滿（名額＋佇列深度都占滿）。容量不足的訊號。</summary>
+    QueueFull,
+
+    /// <summary>本人已有一則在推論。反映的是使用者行為（例如開了兩個分頁），不是容量不足。</summary>
+    UserInFlight,
+
+    /// <summary>本次時限內排不到名額（查詢嵌入的時限花在排隊上）。</summary>
+    NoSlotInTime,
 }
 
 /// <summary>
@@ -132,7 +151,7 @@ public sealed class InferenceGate : IInferenceGate
         //    後面那些即使會被擋，也已經先把別人擠出去了。
         if (owner is not null && !_busyUsers.TryAdd(owner, 0))
             throw new InferenceBusyException(
-                "你已經有一則提問正在推論中，請等它完成或按取消後再問下一題。");
+                "你已經有一則提問正在推論中，請等它完成或按取消後再問下一題。", InferenceBusyReason.UserInFlight);
 
         var pending = Interlocked.Increment(ref _interactivePending);
         try
@@ -141,7 +160,7 @@ public sealed class InferenceGate : IInferenceGate
             if (pending > _maxConcurrent + _maxQueueDepth)
                 throw new InferenceBusyException(
                     $"推論服務忙碌中（已有 {pending - 1} 則在排隊）。請稍後再試，" +
-                    "或直接使用報表畫面查詢——那條路不經過推論。");
+                    "或直接使用報表畫面查詢——那條路不經過推論。", InferenceBusyReason.QueueFull);
 
             await _slots.WaitAsync(ct).ConfigureAwait(false);
         }

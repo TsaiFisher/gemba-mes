@@ -25,6 +25,7 @@ namespace SmartFactory.MES.Modules.MFG
 
             // Phase C：排程引擎（mfg-domain.md §7）
             services.AddScoped<ISchedulingEngine, SchedulingEngine>();
+            services.AddScoped<IDeliveryWhatIfService, DeliveryWhatIfService>();
             services.AddScoped<IWorkCalendarService, WorkCalendarService>();
             services.AddScoped<IOeeService, OeeService>();
 

@@ -207,7 +207,8 @@ public class WorkOrderMaterialStatusController : ModuleControllerBase
                     // 本工單可用量＝廠級自由量 ＋ 本工單自身預留（MRP 已為本工單鎖住的在手量）
                     available = availableMap.GetValueOrDefault(m.ProductCode, 0m)
                               + ownReservedMap.GetValueOrDefault((m.WorkOrderId, m.ProductCode), 0m);
-                    state = available >= m.RequiredQty
+                    // 比未發量，不比全額需求（2026-12-10）：已發到現場的料不必再從倉庫備齊
+                    state = available >= WorkOrderMaterialReadinessService.OpenQty(m)
                         ? MaterialLineReadiness.Ready
                         : MaterialLineReadiness.Shortage;
                 }

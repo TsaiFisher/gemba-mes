@@ -18,7 +18,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── X-1 ──────────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task X1_送外料收貨時自動扣_依累計收回比例_手動發過的不重扣_類別沒預設倉儲時擋下並說明()
         {
             const string id = "E2E-X1", fg = "E2E-X1FG", mat = "E2E-X1MAT";
@@ -80,7 +80,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── X-2 ──────────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task X2_手機委外收料當場驗收_不良0直接入一般倉並累計派工_有不良整批入待驗倉不算完工()
         {
             const string id = "E2E-X2", fg = "E2E-X2FG";
@@ -125,7 +125,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── X-3 ──────────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task X3_委外工單投產自動建委外採購單_唯一報價建已確認單取報價單價_手機看得到_兩家報價不建()
         {
             const string one = "E2E-X3A", two = "E2E-X3B";
@@ -211,7 +211,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── X-4 ──────────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task X4_派工轉委外_轉單確認_手機收回不入庫_扣該工序投料_派工完工量累計_加工費進工單()
         {
             const string id = "E2E-X4", fg = "E2E-X4FG", mat = "E2E-X4MAT";
@@ -302,6 +302,10 @@ namespace SmartFactory.MES.UITests.Acceptance
         }
 
         private static string X4CleanupSql(string id) => $"""
+            {JournalsBySourceSql($"""
+                SELECT "APInvoiceId" FROM "APInvoices" WHERE "SourceDocId" IN (SELECT r."OutsourceReceiptId" FROM "OutsourceReceipts" r JOIN "OutsourcePurchaseOrderLines" l ON l."OutsourcePurchaseOrderId"=r."OutsourcePurchaseOrderId" WHERE l."SourceWorkOrderId"='{id}-WO')
+                UNION SELECT r."OutsourceReceiptId" FROM "OutsourceReceipts" r JOIN "OutsourcePurchaseOrderLines" l ON l."OutsourcePurchaseOrderId"=r."OutsourcePurchaseOrderId" WHERE l."SourceWorkOrderId"='{id}-WO'
+                """)}
             {CleanupSlipsSql(id)}
             DELETE FROM "APInvoiceLines" WHERE "APInvoiceId" IN (SELECT "APInvoiceId" FROM "APInvoices" WHERE "SourceDocId" IN (SELECT r."OutsourceReceiptId" FROM "OutsourceReceipts" r JOIN "OutsourcePurchaseOrderLines" l ON l."OutsourcePurchaseOrderId"=r."OutsourcePurchaseOrderId" WHERE l."SourceWorkOrderId"='{id}-WO'));
             DELETE FROM "APInvoices" WHERE "SourceDocId" IN (SELECT r."OutsourceReceiptId" FROM "OutsourceReceipts" r JOIN "OutsourcePurchaseOrderLines" l ON l."OutsourcePurchaseOrderId"=r."OutsourcePurchaseOrderId" WHERE l."SourceWorkOrderId"='{id}-WO');
@@ -345,7 +349,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── X-5 ──────────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task X5_途程工序委外勾選灰掉_提示改用半成品或派工轉委外()
         {
             var page = await _fixture.NewPageAsync();
@@ -379,6 +383,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             """);
 
         private static string CleanupSlipsSql(string id) => $"""
+            {JournalsBySourceSql($"""SELECT "SlipId" FROM "MaterialSlips" WHERE "SourceDocId"='{id}-WO' UNION SELECT '{id}-WO'""")}
             DELETE FROM "MaterialSlipLines" WHERE "SlipId" IN (SELECT "SlipId" FROM "MaterialSlips" WHERE "SourceDocId"='{id}-WO');
             DELETE FROM "MaterialSlips" WHERE "SourceDocId"='{id}-WO';
             """;

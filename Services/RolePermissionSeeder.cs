@@ -81,10 +81,27 @@ namespace SmartFactory.MES.Services
             "OutsourceMaterial", "OutsourceReceipt",
         };
 
+        // 作業人員（OP）不給的畫面：所屬模組的矩陣雖然給 OP 唯讀，但畫面內容超出現場作業需要。
+        //   LotTrace（批號追溯，lot-traceability-a1.md F4）：結果列出客戶、出貨單、供應商與收貨單，
+        //   這是它「唯讀卻要有自己權限項目」的理由；INV 列給 OP 的 Read 是為了現場查庫存，不是為了看往來對象。
+        //   其餘角色照 INV 列（HQ Full、其他 Read）。管理者仍可在權限維護畫面逐角色調整。
+        private static readonly HashSet<string> OperatorHidden = new()
+        {
+            "LotTrace",
+        };
+
         // Approval 設定類（建立簽核流程/文件設定）僅 Admin，其餘角色即使 APPROVAL=Read 也不給
         private static readonly HashSet<string> ApprovalAdminOnly = new()
         {
             "ApprovalTemplateSetting", "DocumentApprovalConfig",
+        };
+
+        // 預設只給 Admin 的管理畫面（與簽核設定同樣在模組解析之前判定，不受 ADMINMOD 矩陣的 Read 影響）。
+        //   AiUsage（ai-usage-b6.md D6、D7）：推論容量與用量。只有彙總、不依人排名，但仍是維運資訊，
+        //   預設只給系統管理員；管理者可在權限維護畫面另外授給資訊人員等角色（他們看到的也只是彙總）。
+        public static readonly HashSet<string> AdminOnlyByDefault = new()
+        {
+            "AiUsage",
         };
 
         // ── 報表工具三支畫面（Phase 0-B）：授權依**畫面性質**而非所屬選單群組 ────────────
@@ -469,8 +486,11 @@ namespace SmartFactory.MES.Services
 
             // Approval 設定類僅 Admin
             if (ApprovalAdminOnly.Contains(menuKey)) return Access.None;
+            if (AdminOnlyByDefault.Contains(menuKey)) return Access.None;
 
             var module = ResolveModule(group, menuKey);
+
+            if (roleKey == "OP" && OperatorHidden.Contains(menuKey)) return Access.None;
 
             // Operator 在 MFG 的作業畫面可執行，其餘 MFG 唯讀
             if (roleKey == "OP" && module == "MFG")

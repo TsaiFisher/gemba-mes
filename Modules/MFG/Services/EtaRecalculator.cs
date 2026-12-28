@@ -48,46 +48,36 @@ namespace SmartFactory.MES.Modules.MFG.Services
             var stdMinutes = SchedulingEngine.CalcRequiredMinutes(op, dispatch.Quantity);
             var remainingMin = EtaHelper.CalcRemainingMinutes(stdMinutes, dispatch.QtyDone, dispatch.Quantity);
 
-            // 新估算結束時刻：優先走 WorkingTimeWalker（尊重工作日曆與計劃停機）。
-            // 若日曆無時段設定（GetSegments 回傳空值），降級為 now + remainingMin 直接計算。
+            // 報工後重算的預計完成時間只消耗工作日曆內的工時，並扣除計劃停機（適用規則與排程相同）。
+            // 由 WorkingTimeWalker 計算；若日曆無時段設定（GetSegments 回傳空值），降級為 now + remainingMin 直接計算。
             var machineCode   = dispatch.MachineCode;
             var workCenterId  = op.WorkCenterId;
             var nowLocal      = DateTime.SpecifyKind(now, DateTimeKind.Unspecified);
 
-            // 快取閉包用的字典（避免 async 委派逐日 await 造成排程效能問題，以同步快取取代）
+            // 缺的日子由 CalendarSegmentPreloader 先載入再重跑 Walker（R44）
             var segmentCache = new Dictionary<DateOnly, IReadOnlyList<(int Start, int End)>>();
-
-            IReadOnlyList<(int Start, int End)> GetSegmentsSync(DateOnly date)
-            {
-                if (segmentCache.TryGetValue(date, out var cached)) return cached;
-                // 同步等待（Walker 為純記憶體計算，DB IO 已提前快取）
-                var segs = _calendarService.GetSegmentsAsync(machineCode, workCenterId, plantId, date)
-                               .GetAwaiter().GetResult();
-                segmentCache[date] = segs;
-                return segs;
-            }
+            Task<IReadOnlyList<(int Start, int End)>> LoadSegments(DateOnly date) =>
+                _calendarService.GetSegmentsAsync(machineCode, workCenterId, plantId, date);
 
             DateTime newEnd;
             if (remainingMin > 0)
             {
-                // 預先暖機快取：預載起始日起 3 天時段，減少 Walker 內逐日 DB IO
+                // 判斷是否有有效日曆；若起始日完全無設定則降級
                 var preloadDate = DateOnly.FromDateTime(nowLocal);
-                for (int i = 0; i < 3; i++)
-                {
-                    var d = preloadDate.AddDays(i);
-                    if (!segmentCache.ContainsKey(d))
-                    {
-                        segmentCache[d] = await _calendarService.GetSegmentsAsync(
-                            machineCode, workCenterId, plantId, d);
-                    }
-                }
-
-                // 判斷是否有有效日曆；若完全無設定則降級
-                var firstDaySegs = GetSegmentsSync(preloadDate);
+                var firstDaySegs = segmentCache[preloadDate] = await LoadSegments(preloadDate);
                 if (firstDaySegs.Count > 0)
                 {
-                    newEnd = WorkingTimeWalker.AddWorkingMinutes(
-                        nowLocal, remainingMin, GetSegmentsSync, downtimes: null, maxDays: 90);
+                    const int maxDays = 90;
+                    var horizon = nowLocal.AddDays(maxDays + 1);
+                    var downtimeRows = await _db.Set<PlannedDowntime>().IgnorePlantFilter().AsNoTracking()
+                        .Where(d => d.PlantId == plantId && d.IsActive
+                                 && d.EndTime > nowLocal && d.StartTime < horizon)
+                        .ToListAsync(ct);
+                    var downtimes = CalendarContext.DowntimeRangesFor(downtimeRows, machineCode, workCenterId);
+
+                    newEnd = await CalendarSegmentPreloader.RunAsync(segmentCache, LoadSegments, step: 1,
+                        segs => WorkingTimeWalker.AddWorkingMinutes(
+                            nowLocal, remainingMin, segs, downtimes, maxDays));
                     newEnd = DateTime.SpecifyKind(newEnd, DateTimeKind.Utc);
                 }
                 else

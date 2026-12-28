@@ -326,16 +326,16 @@
         const tbody = contacts.length === 0
             ? '<tr><td colspan="6" class="text-center text-muted py-3">' + @(Json.Serialize(SL["NoContacts"].Value)) + '</td></tr>'
             : contacts.map(c => `<tr>
-                <td>${c.seqNo}</td>
-                <td>${c.role||''}</td>
-                <td>${c.contactName||''}</td>
-                <td>${c.phone||''}</td>
-                <td>${c.mobile||''}</td>
+                <td>${escHtml(c.seqNo)}</td>
+                <td>${escHtml(c.role||'')}</td>
+                <td>${escHtml(c.contactName||'')}</td>
+                <td>${escHtml(c.phone||'')}</td>
+                <td>${escHtml(c.mobile||'')}</td>
                 <td class="text-end">
                   <button class="btn btn-xs btn-outline-secondary btn-sm"
-                          data-action="showContactForm" data-id="${c.id}" data-code="${code}" data-row="${JSON.stringify(c).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"><i class="bi bi-pencil"></i> @Localizer["Edit"]</button>
+                          data-action="showContactForm" data-id="${escHtml(c.id)}" data-code="${escHtml(code)}" data-row="${escHtml(JSON.stringify(c))}"><i class="bi bi-pencil"></i> @Localizer["Edit"]</button>
                   <button class="btn btn-xs btn-outline-danger btn-sm"
-                          data-action="deleteContact" data-id="${c.id}"><i class="bi bi-trash"></i> @Localizer["Delete"]</button>
+                          data-action="deleteContact" data-id="${escHtml(c.id)}"><i class="bi bi-trash"></i> @Localizer["Delete"]</button>
                 </td></tr>`).join('');
         document.getElementById('contactTable').innerHTML =
             `<table class="table table-sm table-hover mb-0">

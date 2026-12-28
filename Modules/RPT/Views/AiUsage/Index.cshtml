@@ -1,0 +1,463 @@
+@using SmartFactory.MES.Services
+@using SmartFactory.MES.Services.Ai
+@using SmartFactory.MES.Modules.RPT.Models
+@using SmartFactory.MES.Modules.RPT.Controllers
+@using SmartFactory.MES.Modules.RPT.Services.AiUsage
+@using Microsoft.AspNetCore.Mvc.Localization
+@inject IViewLocalizer Localizer
+@inject IDateTimeService DateTimeSvc
+@model AiUsageReportVm
+
+@{
+    ViewData["Title"] = Localizer["PageTitle"].Value;
+    var canPrint = ViewBag.CanPrint == true;
+    // 指定使用者查詢（D7）：只看作用中角色是不是系統管理員，不看選單權限——其他角色只看得到上面的彙總
+    var canQueryUser = ViewBag.CanQueryUser == true;
+    var userOptions = ViewBag.UserOptions as IReadOnlyList<AiUsageUserOption> ?? Array.Empty<AiUsageUserOption>();
+    Func<DateTime, string> local = utc => DateTimeSvc.ToLocalTime(utc).ToString("yyyy-MM-dd HH:mm");
+    Func<decimal?, string> pct = v => v is { } x ? x.ToString("N1") + "%" : "—";
+    Func<long?, string> dur = ms =>
+    {
+        if (ms is not { } m) return "—";
+        var s = m / 1000d;
+        if (s < 120) return string.Format(Localizer["DurSec"].Value, s.ToString("N1"));
+        if (s < 7200) return string.Format(Localizer["DurMin"].Value, (s / 60).ToString("N1"));
+        return string.Format(Localizer["DurHour"].Value, (s / 3600).ToString("N1"));
+    };
+    Func<double?, string> tps = v => v is { } x ? x.ToString("N1") : "—";
+
+    // 推論時間的稱呼依模型目前跑在哪裡（D4）：全部在 GPU 才叫 GPU 時間、全部在 CPU 才叫 CPU 時間，其餘一律「推論時間」
+    var residency = Model.Residency ?? Array.Empty<ModelResidency>();
+    var timeLabel = residency.Count > 0 && residency.All(r => r.Placement == ModelPlacement.Gpu) ? Localizer["GpuTime"].Value
+                  : residency.Count > 0 && residency.All(r => r.Placement == ModelPlacement.Cpu) ? Localizer["CpuTime"].Value
+                  : Localizer["InferenceTime"].Value;
+
+    // 熱圖色階：CSP 會丟掉 inline style（R38），只能用 Bootstrap 的不透明度類別分級
+    Func<double?, string> heat = v => v switch
+    {
+        null => "bg-light",
+        <= 0 => "",
+        < 0.10 => "bg-primary bg-opacity-10",
+        < 0.25 => "bg-primary bg-opacity-25",
+        < 0.50 => "bg-primary bg-opacity-50",
+        < 0.75 => "bg-primary bg-opacity-75 text-white",
+        _ => "bg-primary text-white",
+    };
+    var busyMax = 0;
+    foreach (var c in Model.BusyByHour) busyMax = Math.Max(busyMax, c);
+    Func<int, string> busyHeat = n => n <= 0 || busyMax == 0 ? "" : heat((double)n / busyMax).Replace("bg-primary", "bg-danger");
+    var dayKeys = new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1><i class="bi bi-cpu me-2 text-primary"></i>@Localizer["PageTitle"]</h1>
+        <form asp-action="Index" method="get" class="d-flex flex-wrap align-items-center gap-2" id="filterForm">
+            <label class="form-label small mb-0" for="periodSel">@Localizer["Period"]</label>
+            <select name="period" id="periodSel" class="form-select form-select-sm w-auto">
+                @foreach (var p in AiUsagePeriods.All)
+                {
+                    <option value="@p" selected="@(Model.Period == p)">@Localizer.GetString("Period_" + p)</option>
+                }
+            </select>
+            <label class="form-label small mb-0" for="hostSel">@Localizer["Host"]</label>
+            <select name="host" id="hostSel" class="form-select form-select-sm w-auto">
+                <option value="">@Localizer["AllHosts"]</option>
+                @foreach (var h in Model.Hosts)
+                {
+                    <option value="@h" selected="@(Model.Host == h)">@h</option>
+                }
+            </select>
+            @if (canPrint)
+            {
+                <a class="btn btn-sm btn-outline-success" id="exportBtn"
+                   asp-action="Export" asp-route-period="@Model.Period" asp-route-host="@Model.Host">
+                    <i class="bi bi-file-earmark-excel me-1"></i>@Localizer["ExportExcel"]
+                </a>
+            }
+        </form>
+    </div>
+
+    @if (!Model.AiEnabled)
+    {
+        <div class="alert alert-secondary" id="notEnabled"><i class="bi bi-info-circle me-1"></i>@Localizer["NotEnabled"]</div>
+    }
+
+    <!-- 頁首：模型駐留位置與容量提示 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2" id="residency">
+            <span class="fw-semibold me-1">@Localizer["Residency"]</span>
+            @if (Model.Residency is null)
+            {
+                <span class="text-muted small">@Localizer["ResidencyNoService"]</span>
+            }
+            else if (Model.ResidencyUnavailable)
+            {
+                <span class="badge text-bg-warning">@Localizer["ResidencyUnavailable"]</span>
+            }
+            else if (residency.Count == 0)
+            {
+                <span class="text-muted small">@Localizer["ResidencyNoneLoaded"]</span>
+            }
+            else
+            {
+                foreach (var r in residency)
+                {
+                    var cls = r.Placement switch { ModelPlacement.Gpu => "text-bg-success", ModelPlacement.Mixed => "text-bg-warning", _ => "text-bg-secondary" };
+                    <span class="badge @cls" data-placement="@r.Placement">@r.Model · @Localizer.GetString("Placement_" + r.Placement)</span>
+                }
+            }
+        </div>
+    </div>
+
+    @if (Model.Capacity is { Any: true } cap)
+    {
+        <div class="alert alert-warning" id="capacityHints">
+            <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle me-1"></i>@string.Format(Localizer["CapacityTitle"].Value, cap.Day.ToString("yyyy-MM-dd"))</div>
+            <ul class="mb-0">
+                @if (cap.ShortageByBusy)
+                {
+                    <li data-hint="busy">@string.Format(Localizer["HintBusy"].Value, pct(cap.BusyPct), Model.Thresholds.BusyPct.ToString("0.#"))</li>
+                }
+                @if (cap.ShortageByWait)
+                {
+                    <li data-hint="wait">@string.Format(Localizer["HintWait"].Value, dur(cap.WaitP90Ms), Model.Thresholds.WaitP90Seconds)</li>
+                }
+                @if (cap.SlotShortage)
+                {
+                    <li class="list-unstyled small">@Localizer["HintShortageAction"]</li>
+                }
+                @if (cap.Reloading)
+                {
+                    <li data-hint="reload">@string.Format(Localizer["HintReload"].Value, pct(cap.LoadPct), Model.Thresholds.LoadPct.ToString("0.#"))</li>
+                    <li class="list-unstyled small">@Localizer["HintReloadAction"]</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="form-text mb-2">@Localizer["MethodHint"]</div>
+    <div class="form-text mb-3">@string.Format(Localizer["WindowHint"].Value, local(Model.WindowStartUtc), local(Model.WindowEndUtc))</div>
+    @if (Model.DetailPartial)
+    {
+        <div class="alert alert-info py-2" id="detailPartial">
+            @string.Format(Localizer["DetailPartial"].Value, local(Model.DetailFromUtc), Model.DetailRetentionDays)
+        </div>
+    }
+
+    <!-- 總覽 -->
+    <div class="row g-3 mb-4" id="overview">
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 bg-primary text-white shadow-sm h-100"><div class="card-body text-center">
+                <div class="fs-6 mb-1">@Localizer["KpiQuestions"]</div>
+                <div class="fs-4 fw-bold" data-kpi="questions">@Model.Questions.ToString("N0")</div>
+                <div class="small">@string.Format(Localizer["KpiCallsSub"].Value, Model.Calls.ToString("N0"))</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 bg-info text-white shadow-sm h-100"><div class="card-body text-center">
+                <div class="fs-6 mb-1">@timeLabel</div>
+                <div class="fs-4 fw-bold" data-kpi="inference">@dur(Model.InferenceMs)</div>
+                <div class="small">@string.Format(Localizer["KpiLoadSub"].Value, dur(Model.LoadMs))</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 @(Model.Busy > 0 ? "bg-warning text-dark" : "bg-success text-white") shadow-sm h-100"><div class="card-body text-center">
+                <div class="fs-6 mb-1">@Localizer["KpiBusy"]</div>
+                <div class="fs-4 fw-bold" data-kpi="busy">@Model.Busy.ToString("N0")</div>
+                <div class="small">@pct(Model.Pct(Model.Busy))</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 @(Model.Failed > 0 ? "bg-danger text-white" : "bg-secondary text-white") shadow-sm h-100"><div class="card-body text-center">
+                <div class="fs-6 mb-1">@Localizer["KpiFailed"]</div>
+                <div class="fs-4 fw-bold" data-kpi="failed">@pct(Model.Pct(Model.Failed))</div>
+                <div class="small">@string.Format(Localizer["KpiDiscardedSub"].Value, pct(Model.Pct(Model.Discarded)), Model.Cancelled.ToString("N0"))</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 bg-light shadow-sm h-100"><div class="card-body text-center">
+                <div class="fs-6 mb-1">@Localizer["KpiWait"]</div>
+                <div class="fs-5 fw-bold" data-kpi="wait">@dur(Model.WaitP50Ms) / @dur(Model.WaitP90Ms)</div>
+                <div class="small text-muted">@Localizer["KpiP50P90"]</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-0 bg-light shadow-sm h-100"><div class="card-body text-center">
+                <div class="fs-6 mb-1">@Localizer["KpiUserWait"]</div>
+                <div class="fs-5 fw-bold" data-kpi="userwait">@dur(Model.UserWaitP50Ms) / @dur(Model.UserWaitP90Ms)</div>
+                <div class="small text-muted">@Localizer["KpiP50P90"]</div>
+            </div></div>
+        </div>
+    </div>
+
+    <!-- 依功能與階段 -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-semibold">@Localizer["ByFeature"]</div>
+        @if (!Model.Features.Any())
+        {
+            <div class="card-body text-muted text-center py-4">@Localizer["NoData"]</div>
+        }
+        else
+        {
+            <div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0" id="featureTable">
+                <thead class="table-light"><tr>
+                    <th>@Localizer["Feature"]</th><th>@Localizer["Stage"]</th>
+                    <th class="text-end">@Localizer["Questions"]</th><th class="text-end">@Localizer["Calls"]</th>
+                    <th class="text-end">@timeLabel</th><th class="text-end">@Localizer["LoadTime"]</th>
+                    <th class="text-end">@Localizer["PromptTokens"]</th><th class="text-end">@Localizer["EvalTokens"]</th>
+                    <th class="text-end">@Localizer["Completed"]</th><th class="text-end">@Localizer["Discarded"]</th>
+                    <th class="text-end">@Localizer["Busy"]</th><th class="text-end">@Localizer["Failed"]</th>
+                    <th class="text-end">@Localizer["Cancelled"]</th>
+                </tr></thead>
+                <tbody>
+                @foreach (var f in Model.Features)
+                {
+                    var registered = AiFeatureCatalog.Find(f.Feature) is not null;
+                    <tr>
+                        <td>
+                            @AiFeatureCatalog.DisplayName(f.Feature)
+                            @if (!registered)
+                            {
+                                <span class="badge text-bg-warning ms-1" title="@Localizer["UnregisteredHint"]" data-unregistered="true">@Localizer["Unregistered"]</span>
+                            }
+                        </td>
+                        <td>@AiUsageController.StageName(f.Stage)</td>
+                        <td class="text-end">@f.Questions.ToString("N0")</td>
+                        <td class="text-end">@f.Calls.ToString("N0")</td>
+                        <td class="text-end">@dur(f.InferenceMs)</td>
+                        <td class="text-end">@dur(f.LoadMs)</td>
+                        <td class="text-end">@f.PromptTokens.ToString("N0")</td>
+                        <td class="text-end">@f.EvalTokens.ToString("N0")</td>
+                        <td class="text-end">@f.Completed.ToString("N0")</td>
+                        <td class="text-end">@f.Discarded.ToString("N0")</td>
+                        <td class="text-end">@f.Busy.ToString("N0")</td>
+                        <td class="text-end">@f.Failed.ToString("N0")</td>
+                        <td class="text-end">@f.Cancelled.ToString("N0")@(f.IncompleteCalls > 0 ? $" ({f.IncompleteCalls:N0})" : "")</td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            <div class="card-footer small text-muted">@Localizer["FeatureFootnote"]</div>
+        }
+    </div>
+
+    <!-- 時段 -->
+    <div class="row g-3 mb-4">
+        <div class="col-xl-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold">@Localizer["Occupancy"]</div>
+                <div class="table-responsive"><table class="table table-sm table-bordered text-center small mb-0" id="occupancyGrid">
+                    <thead class="table-light"><tr><th></th>@for (var h = 0; h < 24; h++) { <th>@h</th> }</tr></thead>
+                    <tbody>
+                    @for (var d = 0; d < 7; d++)
+                    {
+                        <tr>
+                            <th class="table-light">@Localizer.GetString("Day_" + dayKeys[d])</th>
+                            @for (var h = 0; h < 24; h++)
+                            {
+                                var v = Model.Occupancy[d, h];
+                                <td class="@heat(v)" title="@(v is { } x ? (x * 100).ToString("N1") + "%" : "")">@(v is > 0 ? Math.Round(v.Value * 100).ToString("0") : "")</td>
+                            }
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+                <div class="card-footer small text-muted">@Localizer["OccupancyHint"]</div>
+            </div>
+        </div>
+        <div class="col-xl-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold">@Localizer["BusyByHour"]</div>
+                <div class="table-responsive"><table class="table table-sm table-bordered text-center small mb-0" id="busyGrid">
+                    <thead class="table-light"><tr><th></th>@for (var h = 0; h < 24; h++) { <th>@h</th> }</tr></thead>
+                    <tbody>
+                    @for (var d = 0; d < 7; d++)
+                    {
+                        <tr>
+                            <th class="table-light">@Localizer.GetString("Day_" + dayKeys[d])</th>
+                            @for (var h = 0; h < 24; h++)
+                            {
+                                var n = Model.BusyByHour[d, h];
+                                <td class="@busyHeat(n)">@(n > 0 ? n.ToString("N0") : "")</td>
+                            }
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+                <div class="card-footer small text-muted">@Localizer["BusyByHourHint"]</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模型 -->
+    <div class="row g-3 mb-4">
+        <div class="col-xl-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold">@Localizer["ModelSpeed"]</div>
+                @if (!Model.Speeds.Any())
+                {
+                    <div class="card-body text-muted text-center py-4">@Localizer["NoData"]</div>
+                }
+                else
+                {
+                    <div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0" id="speedTable">
+                        <thead class="table-light"><tr>
+                            <th>@Localizer["Model"]</th><th>@Localizer["WeekOf"]</th>
+                            <th class="text-end">@Localizer["PromptTps"]</th><th class="text-end">@Localizer["EvalTps"]</th>
+                            <th class="text-end">@Localizer["Samples"]</th>
+                        </tr></thead>
+                        <tbody>
+                        @foreach (var s in Model.Speeds)
+                        {
+                            <tr>
+                                <td>@s.Model</td><td>@s.WeekStart.ToString("yyyy-MM-dd")</td>
+                                <td class="text-end">@tps(s.PromptTps)</td><td class="text-end">@tps(s.EvalTps)</td>
+                                <td class="text-end">@s.Samples.ToString("N0")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+                }
+                <div class="card-footer small text-muted">@Localizer["ModelSpeedHint"]</div>
+            </div>
+        </div>
+        <div class="col-xl-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold">@Localizer["ModelLoads"]</div>
+                @if (!Model.Loads.Any())
+                {
+                    <div class="card-body text-muted text-center py-4">@Localizer["NoData"]</div>
+                }
+                else
+                {
+                    <div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0" id="loadTable">
+                        <thead class="table-light"><tr>
+                            <th>@Localizer["Model"]</th><th class="text-end">@Localizer["Calls"]</th>
+                            <th class="text-end">@Localizer["Loads"]</th><th class="text-end">@Localizer["LoadTime"]</th>
+                        </tr></thead>
+                        <tbody>
+                        @foreach (var l in Model.Loads)
+                        {
+                            <tr>
+                                <td>@l.Model</td><td class="text-end">@l.Calls.ToString("N0")</td>
+                                <td class="text-end">@l.Loads.ToString("N0")</td><td class="text-end">@dur(l.LoadMs)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+                }
+                <div class="card-footer small text-muted">@Localizer["ModelLoadsHint"]</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 集中度：只有比例，不顯示是誰（§9 #2） -->
+    <div class="card shadow-sm mb-4" id="concentration">
+        <div class="card-header fw-semibold">@Localizer["Concentration"]</div>
+        <div class="card-body">
+            @if (Model.Concentration.Users == 0)
+            {
+                <div class="text-muted text-center">@Localizer["NoData"]</div>
+            }
+            else
+            {
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <div class="small text-muted">@Localizer["ConcentrationUsers"]</div>
+                        <div class="fs-5 fw-bold" data-kpi="topusers">@string.Format(Localizer["ConcentrationTop"].Value, Model.Concentration.TopUsers, Model.Concentration.Users)</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="small text-muted">@Localizer["ConcentrationBusy"]</div>
+                        <div class="fs-5 fw-bold" data-kpi="busyshare">@pct(Model.Concentration.BusyShare)</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="small text-muted">@Localizer["ConcentrationInference"]</div>
+                        <div class="fs-5 fw-bold" data-kpi="inferenceshare">@pct(Model.Concentration.InferenceShare)</div>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="card-footer small text-muted">@Localizer["ConcentrationHint"]</div>
+    </div>
+    @if (canQueryUser)
+    {
+        <div class="card shadow-sm mb-4 border-warning" id="userQuery">
+            <div class="card-header fw-semibold"><i class="bi bi-person-lock me-1"></i>@Localizer["UserQuery"]</div>
+            <div class="card-body">
+                <form id="userQueryForm" asp-action="UserRecords" method="post" class="row g-2 align-items-end mb-3">
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-5">
+                        <label class="form-label small mb-0" for="userQuerySel">@Localizer["UserQueryUser"]</label>
+                        @* 一定要指定一位：沒有「全部使用者」選項，空白送出由伺服器回 400。
+                           不加 required：select2 把原生 select 藏起來，瀏覽器的必填檢查會無聲擋下送出，改由下方腳本提示 *@
+                        <select name="userId" id="userQuerySel" class="form-select form-select-sm select2-enable w-100"
+                                data-placeholder="@Localizer["UserQueryPick"]">
+                            <option value=""></option>
+                            @foreach (var u in userOptions)
+                            {
+                                <option value="@u.Id">@u.UserName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small mb-0" for="userQueryPeriod">@Localizer["Period"]</label>
+                        <select name="period" id="userQueryPeriod" class="form-select form-select-sm">
+                            @foreach (var p in AiUsagePeriods.All)
+                            {
+                                <option value="@p" selected="@(Model.Period == p)">@Localizer.GetString("Period_" + p)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-sm btn-warning w-100" id="userQueryBtn">
+                            <i class="bi bi-search me-1"></i>@Localizer["UserQueryRun"]
+                        </button>
+                    </div>
+                </form>
+                <div id="userQueryResult"></div>
+            </div>
+            <div class="card-footer small text-muted">@Localizer["UserQueryHint"]</div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script nonce="@(Context.Items[SmartFactory.MES.Middleware.CspNonceMiddleware.ItemKey] as string)">
+(function () {
+    // 篩選下拉即選即查
+    ['periodSel', 'hostSel'].forEach(function (id) {
+        const sel = document.getElementById(id);
+        if (sel) sel.addEventListener('change', function () { sel.form.submit(); });
+    });
+
+    // 指定使用者查詢（只有系統管理員的畫面有這張卡）：每次送出都會寫一筆稽核事件
+    const uq = document.getElementById('userQueryForm');
+    if (uq) {
+        const box = document.getElementById('userQueryResult');
+        const msgs = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
+        {
+            required = Localizer["UserQueryPick"].Value,
+            failed = Localizer["UserQueryFailed"].Value,
+        }));
+        const show = function (text) {
+            box.textContent = '';
+            const div = document.createElement('div');
+            div.className = 'alert alert-warning py-1 small mb-0';
+            div.textContent = text;
+            box.appendChild(div);
+        };
+        uq.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!uq.elements['userId'].value) { show(msgs.required); return; }
+            fetch(uq.action, { method: 'POST', body: new FormData(uq), headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) {
+                    if (r.ok) return r.text().then(function (html) { box.innerHTML = DOMPurify.sanitize(html); });
+                    return r.text().then(function (t) { show(r.status === 400 && t ? t : msgs.failed); });
+                })
+                .catch(function () { show(msgs.failed); });
+        });
+    }
+})();
+</script>
+}

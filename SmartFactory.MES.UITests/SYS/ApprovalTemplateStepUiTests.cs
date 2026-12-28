@@ -101,7 +101,7 @@ namespace SmartFactory.MES.UITests.SYS
         /// 這也是這個畫面最容易被誤解的地方：主管型的對象是靠簽核當下的組織階層算出來的，
         /// 表單上本來就沒有東西可以指定。</para>
         /// </summary>
-        [Theory]
+        [UiTheory]
         [InlineData(Supervisor, false, false)]
         [InlineData(RoleApprover, true, false)]
         [InlineData(UserApprover, false, true)]
@@ -135,7 +135,7 @@ namespace SmartFactory.MES.UITests.SYS
         ///
         /// <para>只開視窗、比對帶進來的值，<b>不按儲存</b>。</para>
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 修改步驟的視窗_帶回的是那一列自己的簽核者類型()
         {
             var (page, _) = await OpenTemplateWithStepsAsync();
@@ -198,7 +198,7 @@ namespace SmartFactory.MES.UITests.SYS
         /// 典型的差一錯誤落點，而按下去的後果是 <c>MoveStep</c> 真的改資料。
         /// 這裡<b>只看有沒有 disabled，不按</b>。</para>
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 步驟序號連號_而且兩端的移動鈕是關掉的()
         {
             var (page, _) = await OpenTemplateWithStepsAsync();

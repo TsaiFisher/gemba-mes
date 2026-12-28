@@ -229,7 +229,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                     .SingleAsync(i => i.SourceDocType == "GoodsShipment" && i.SourceDocId == gs && i.Status != ARInvoiceStatus.Void);
                 Assert.NotEqual(voidedId, live.ARInvoiceId);
                 Assert.Equal(20m * Price * (1m + TaxRate), live.TotalAmount);
-                Assert.Empty((await Svc<IDataAuditService>(scope).AuditShipmentInvoiceGapAsync(Plant)).Where(f => f.DocId == gs));
+                Assert.DoesNotContain(await Svc<IDataAuditService>(scope).AuditShipmentInvoiceGapAsync(Plant), f => f.DocId == gs);
             }
         }
 

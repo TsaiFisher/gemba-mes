@@ -48,6 +48,10 @@ namespace SmartFactory.MES.IntegrationTests
             // 2026-10-21 現場遙測：會帶帳號、裝置代號與 User-Agent，必須寫明並列出保存期限
             Assert.Contains("手機版運作狀況回報", main);
             Assert.Contains("手機版運作狀況回報：30 天", main);
+            // B6 推論用量：明細 90 天、不含使用者的統計 3 年（排程的預設值，取同一支解析函式）
+            Assert.Contains("AI 功能用量紀錄", main);
+            Assert.Contains("不記錄提問與回答的內容", main);
+            Assert.Contains("AI 功能用量紀錄：90 天（不含使用者的每日統計：3 年）", main);
             // 資安警示 webhook 只有部署單位設了網址才會對外送，沒設就不出現
             Assert.DoesNotContain("資安警示通知", main);
         }
@@ -61,6 +65,7 @@ namespace SmartFactory.MES.IntegrationTests
             Assert.Contains("Data query assistant", main);
             Assert.Contains("Audit logs and approval history: 730 days", main);
             Assert.Contains("Mobile app health reports: 30 days", main);
+            Assert.Contains("AI feature usage records: 90 days (daily statistics without user identity: 3 years)", main);
             Assert.DoesNotContain("手機版推播通知", main);
         }
     }

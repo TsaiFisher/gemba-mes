@@ -248,10 +248,13 @@ public class InferenceAvailabilityTests
         var (client, availability, gate) = Build(handler, null, (OllamaClient.QueryEmbedTimeoutSecondsKey, "1"));
         using var held = await gate.EnterAsync(InferenceLane.Background);
 
-        var ex = await Assert.ThrowsAsync<OllamaException>(
+        // 2026-12-23（B6 D1）起擲忙碌例外、帶原因代碼：時限花在排隊上是「忙碌」不是「故障」。
+        // 它繼承 OllamaException，查詢嵌入退回純詞彙檢索的那個接住點不受影響。
+        var ex = await Assert.ThrowsAsync<InferenceBusyException>(
             () => client.EmbedAsync(new[] { "q" }, EmbeddingKind.Query));
 
-        Assert.IsNotType<InferenceUnavailableException>(ex);
+        Assert.Equal(InferenceBusyReason.NoSlotInTime, ex.Reason);
+        Assert.IsAssignableFrom<OllamaException>(ex);
         Assert.False(availability.TryGetOutage(out _));
         Assert.Equal(0, handler.Calls);
     }

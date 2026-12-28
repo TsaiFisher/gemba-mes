@@ -104,5 +104,47 @@ namespace SmartFactory.MES.Models
         public const string SrmWeightDelivery = "srm_weight_delivery";
         public const string SrmWeightPrice    = "srm_weight_price";
         public const string SrmWeightService  = "srm_weight_service";
+
+        // lot-traceability-a1.md D5：批號追溯起始時間（UTC，ISO 8601，如 2026-12-18T06:30:00Z）。
+        // 由 migration INV_LotTraceabilityKeys 寫入當下時間，**之後不得修改**：在此之前建立的
+        // StockMovement 沒有 WorkOrderId／PartnerCode（不回填），追溯結果須標示這個時間點。
+        // 用 UTC 時間點而非日期：多廠各自時區，業務日期在換日前後會誤判；與 StockMovement.CreatedAt（UTC）比對才精確。
+        // 系統參數畫面只維護明列的鍵，這個鍵不會出現在可編輯欄位裡。
+        public const string TraceStartUtc = "trace_start_utc";
+
+        // ai-usage-b6.md D6：AI 容量提示的門檻（**全系統單一值，刻意不做廠別覆寫**——推論主機是全公司共用的）。
+        // 未設定、不合法或負數＝預設；0＝不提示該項。判定與正規化一律經 InferenceCapacityAdvisor。
+        //   busy_pct：互動請求的忙碌拒絕比例（%，不含「本人已有一則」），預設 5
+        //   wait_p90_seconds：使用者等待時間（等候＋名額內）的 P90（秒），預設 60
+        //   load_pct：模型載入時間佔服務端總時間的比例（%），預設 20
+        public const string AiCapacityBusyPct        = "ai_capacity_busy_pct";
+        public const string AiCapacityWaitP90Seconds = "ai_capacity_wait_p90_seconds";
+        public const string AiCapacityLoadPct        = "ai_capacity_load_pct";
+
+        // prompt-injection-defense-c4.md D3／§5：送進模型的不可信文字每格長度上限（字數）。**全系統單一值**。
+        // 未設定或不在 50–5000 之間＝預設 500（PromptDataEncoder.DefaultCellMaxChars，訂法見該常數說明）。
+        // 範圍外不接受是刻意的：上限是防線的一部分，不能用參數把它關掉。判定與正規化一律經 PromptDataEncoder.ParseCellMaxChars。
+        public const string AiPromptCellMaxChars     = "ai_prompt_cell_max_chars";
+    }
+
+    /// <summary>
+    /// 批號追溯起始時間的寫入 SQL。migration 與整合測試共用同一份字串，
+    /// 測試才能證明「重跑不會覆蓋既有值」說的是 migration 實際執行的那句。
+    /// </summary>
+    public static class LotTraceabilitySeedSql
+    {
+        /// <summary>
+        /// 寫入當下 UTC 時間；鍵已存在時不動（ON CONFLICT DO NOTHING）——起始時間一旦定了就不能往後移，
+        /// 否則已經有追溯鍵的異動會被誤判成「起始時間以前」。
+        /// </summary>
+        public const string InsertTraceStartUtc =
+            "INSERT INTO \"SystemParams\" (\"Key\", \"Value\", \"UpdatedAt\") " +
+            "VALUES ('" + ProjectZSystemParamKeys.TraceStartUtc + "', " +
+            "to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), now()) " +
+            "ON CONFLICT (\"Key\") DO NOTHING;";
+
+        /// <summary>migration Down 用：移除起始時間（欄位同時被移除，留著只會誤導）。</summary>
+        public const string DeleteTraceStartUtc =
+            "DELETE FROM \"SystemParams\" WHERE \"Key\" = '" + ProjectZSystemParamKeys.TraceStartUtc + "';";
     }
 }

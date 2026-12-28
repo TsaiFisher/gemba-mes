@@ -1,3 +1,4 @@
+using SmartFactory.MES.Modules._Shared.ReferenceValidation;
 using SmartFactory.MES.Modules.INV.Models;
 using SmartFactory.MES.Modules.INV.Services;
 
@@ -189,10 +190,24 @@ public class SourceDocHelperTests : TestBase
     }
 
     [Fact]
-    public async Task Sample_UnknownSourceDoc_ShouldReturnNull()
+    public async Task Sample_UnknownSourceDoc_ShouldBeRejected()
     {
-        var remaining = await SourceDocHelper.GetRemainingQtyAsync(_context, "Sample", "NOPE", 1);
-        Assert.Null(remaining);
+        // 查不到來源單不可回 null：呼叫端會當成「沒有上限」放行
+        await Assert.ThrowsAsync<ReferenceValidationException>(
+            () => SourceDocHelper.GetRemainingQtyAsync(_context, "Sample", "NOPE", 1));
+    }
+
+    [Fact]
+    public async Task 來源單屬別廠_不回報剩餘量()
+    {
+        _context.CurrentPlantId = null;
+        _context.SampleDocs.Add(new SampleDoc { SampleDocId = "CI-P2", TypeCode = "CI", PlantId = "P2", Lines = { new SampleDocLine { LineNo = 1, ProductCode = "P", Qty = 777m } } });
+        await _context.SaveChangesAsync();
+        _context.CurrentPlantId = "P1";
+
+        var ex = await Assert.ThrowsAsync<ReferenceValidationException>(
+            () => SourceDocHelper.GetRemainingQtyAsync(_context, "Sample", "CI-P2", 1));
+        Assert.DoesNotContain("777", ex.Message);
     }
 
     [Fact]

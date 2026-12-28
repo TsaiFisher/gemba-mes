@@ -6,6 +6,9 @@
     var qaEnabled = Configuration.GetValue<bool>("Features:QaAssistant:Enabled");
     var qaDays = Configuration.GetValue<int?>("Features:QaAssistant:TurnRetentionDays") ?? 90;
     var telemetryDays = Configuration.GetValue<int?>("Telemetry:RetentionDays") is > 0 and var td ? td : 30;
+    // B6 推論用量：天數與年數取排程實際採用的值（含 7–365 天的界限），不另寫一份解析規則
+    var aiUsageDays = SmartFactory.MES.Modules.RPT.Services.Jobs.InferenceUsageRollupJobService.ResolveDetailRetentionDays(Configuration);
+    var aiUsageYears = SmartFactory.MES.Modules.RPT.Services.Jobs.InferenceUsageRollupJobService.ResolveDailyRetentionYears(Configuration);
     var alertWebhook = !string.IsNullOrWhiteSpace(Configuration["Security:AlertWebhookUrl"]);
     var org = Model.Organization ?? "貴公司";
 }
@@ -44,6 +47,18 @@
         以及作為改善查詢功能的依據；這些紀錄保留 @qaDays 天後自動刪除。提問由部署單位設定的語言模型服務處理，
         預設為與本系統同一台伺服器上的模型，不會傳送至外部的 AI 服務。
     </p>
+
+    <h2 class="h5 mt-4">AI 功能用量紀錄</h2>
+    <p>
+        為了規劃 AI 推論主機的容量與排除「一直顯示忙碌」這類問題，每次 AI 功能送出推論時，系統會記錄您的使用者識別、
+        使用的功能、時間、排隊與處理所花的時間、處理的字詞數（token）與結果（例如完成、忙碌、逾時）；
+        <strong>不記錄提問與回答的內容</strong>。這些紀錄保留 @aiUsageDays 天後自動刪除；刪除前會先彙整成不含使用者的每日統計，
+        統計保留 @aiUsageYears 年。
+    </p>
+    <p>
+        用量畫面與匯出只有彙總，不依人排名。只有系統管理員可以查詢指定一位使用者的紀錄（用於處理個案，例如「我一直被說忙碌」），
+        每次查詢都會寫入稽核紀錄，記下查詢者、對象與期間；您本人與主管都沒有個人用量畫面。
+    </p>
 }
 
 <h2 class="h5 mt-4">自動清除排程</h2>
@@ -57,5 +72,6 @@
     @if (qaEnabled)
     {
         <li>資料查詢助理紀錄：@qaDays 天</li>
+        <li>AI 功能用量紀錄：@aiUsageDays 天（不含使用者的每日統計：@aiUsageYears 年）</li>
     }
 </ul>

@@ -45,7 +45,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── 借入（IB）上架：庫存增加、記上架明細、單據離開「已確認」 ─────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 借入單_手機上架_庫存增加並記明細_單據完成()
         {
             const string doc = "E2E-LNIB1";
@@ -72,7 +72,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── 借出（BR）下架：庫存扣減、記下架明細、單據離開「已確認」 ─────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 借出單_手機下架_庫存扣減並記明細_單據完成()
         {
             const string doc = "E2E-LNBR1";
@@ -103,7 +103,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── 複盤：只列別人初盤的項目；送出後記下複盤量與複盤者 ────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 複盤_只列別人初盤的項目_送出後記複盤量與複盤者()
         {
             const string sheet = "E2E-CNT2";

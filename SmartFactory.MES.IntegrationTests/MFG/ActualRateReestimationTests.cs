@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using SmartFactory.MES.Data;
+using SmartFactory.MES.Services;
 using SmartFactory.MES.Modules.ACT.Models;
 using SmartFactory.MES.Modules.BAS.Models;
 using SmartFactory.MES.Modules.INV.Models;
@@ -85,6 +87,50 @@ namespace SmartFactory.MES.IntegrationTests.MFG
             Assert.Equal(je.Lines.Sum(l => l.Debit), je.Lines.Sum(l => l.Credit));
             var variance = je.Lines.First(l => l.AccountCode == "5130");
             Assert.Equal(1020m, variance.Debit);   // 700 + 320
+        }
+
+        /// <summary>
+        /// 調整分錄寫不進去時，工單成本也不得先改（2026-12-28）。原本是兩次提交：成本已改而總帳沒有分錄，
+        /// 重跑時差額變成 0，那筆分錄永遠補不回來。
+        /// </summary>
+        [Fact]
+        public async Task RunAsync_AdjustmentJournalFails_CostsStayUntouched_AndRerunPosts()
+        {
+            var fault = new FailOnReestimationJournal();
+            using (var app = _factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddScoped<IModuleSaveChangesInterceptor>(_ => fault))))
+            using (var scope = app.Services.CreateScope())
+                await Assert.ThrowsAsync<InvalidOperationException>(
+                    () => scope.ServiceProvider.GetRequiredService<IActualRateReestimationService>().RunAsync(Period, Plant));
+            Assert.True(fault.Fired, "調整分錄沒有走到存檔——流程變了，本測試沒驗到東西");
+
+            using (var v = _factory.Services.CreateScope())
+            {
+                var db = v.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                var cost = await db.WorkOrderActualCosts.IgnoreQueryFilters().AsNoTracking().FirstAsync(c => c.WorkOrderId == Wo1);
+                Assert.Equal((100m, 80m, CostStatus.Preliminary), (cost.ActualLabor, cost.ActualOverhead, cost.Status));
+            }
+
+            using var again = _factory.Services.CreateScope();
+            var r = await again.ServiceProvider.GetRequiredService<IActualRateReestimationService>().RunAsync(Period, Plant);
+            Assert.Equal(700m, r.LaborAdjustment);
+            Assert.False(string.IsNullOrEmpty(r.JournalId));
+        }
+
+        private sealed class FailOnReestimationJournal : SaveChangesInterceptor, IModuleSaveChangesInterceptor
+        {
+            public bool Fired;
+
+            public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+                DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            {
+                if (eventData.Context?.ChangeTracker.Entries<JournalEntry>()
+                        .Any(e => e.State == EntityState.Added && e.Entity.SourceDocType == "ActualRateReest") == true)
+                {
+                    Fired = true;
+                    throw new InvalidOperationException("injected: adjustment journal fails");
+                }
+                return ValueTask.FromResult(result);
+            }
         }
 
         /// <summary>

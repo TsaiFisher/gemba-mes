@@ -297,12 +297,12 @@
         body.innerHTML = lcaPickerData.map((r, idx) => `
             <tr>
                 <td><input type="checkbox" class="form-check-input gr-pick" value="${idx}"></td>
-                <td class="font-monospace small">${r.goodsReceiptId}#${r.goodsReceiptLineNo}</td>
-                <td class="small">${r.productCode} ${r.productName ? '— ' + r.productName : ''}</td>
-                <td class="small">${r.locationCode || ''}</td>
-                <td class="text-end small">${r.receiptQty}</td>
+                <td class="font-monospace small">${escHtml(r.goodsReceiptId)}#${escHtml(r.goodsReceiptLineNo)}</td>
+                <td class="small">${escHtml(r.productCode)} ${escHtml(r.productName ? '— ' + r.productName : '')}</td>
+                <td class="small">${escHtml(r.locationCode || '')}</td>
+                <td class="text-end small">${escHtml(r.receiptQty)}</td>
                 <td class="text-end small">${Number(r.purchaseAmount).toFixed(lcaCdp)}</td>
-                <td class="text-end small">${r.originalUnitCost}</td>
+                <td class="text-end small">${escHtml(r.originalUnitCost)}</td>
             </tr>`).join('');
     }
 
@@ -322,17 +322,17 @@
             var tr = document.createElement('tr');
             tr.innerHTML = `
                 <td class="text-center text-muted small">${tbody.children.length + 1}</td>
-                <td class="font-monospace small">${r.goodsReceiptId}#${r.goodsReceiptLineNo}
+                <td class="font-monospace small">${escHtml(r.goodsReceiptId)}#${escHtml(r.goodsReceiptLineNo)}
                     <input type="hidden" name="Lines[${i}].LineNo" value="0" />
-                    <input type="hidden" name="Lines[${i}].GoodsReceiptId" value="${r.goodsReceiptId}" />
-                    <input type="hidden" name="Lines[${i}].GoodsReceiptLineNo" value="${r.goodsReceiptLineNo}" />
-                    <input type="hidden" name="Lines[${i}].LotNo" value="${r.lotNo || ''}" /></td>
-                <td class="small">${r.productCode}<input type="hidden" name="Lines[${i}].ProductCode" value="${r.productCode}" /></td>
-                <td class="small">${r.locationCode || ''}<input type="hidden" name="Lines[${i}].LocationCode" value="${r.locationCode || ''}" /></td>
-                <td class="text-end small">${r.receiptQty}<input type="hidden" name="Lines[${i}].ReceiptQty" value="${r.receiptQty}" /></td>
-                <td class="text-end small">${Number(r.purchaseAmount).toFixed(lcaCdp)}<input type="hidden" name="Lines[${i}].PurchaseAmount" value="${r.purchaseAmount}" /></td>
-                <td class="text-end small">${r.weight}<input type="hidden" name="Lines[${i}].Weight" value="${r.weight}" /></td>
-                <td class="text-end small">${r.originalUnitCost}<input type="hidden" name="Lines[${i}].OriginalUnitCost" value="${r.originalUnitCost}" /></td>
+                    <input type="hidden" name="Lines[${i}].GoodsReceiptId" value="${escHtml(r.goodsReceiptId)}" />
+                    <input type="hidden" name="Lines[${i}].GoodsReceiptLineNo" value="${escHtml(r.goodsReceiptLineNo)}" />
+                    <input type="hidden" name="Lines[${i}].LotNo" value="${escHtml(r.lotNo || '')}" /></td>
+                <td class="small">${escHtml(r.productCode)}<input type="hidden" name="Lines[${i}].ProductCode" value="${escHtml(r.productCode)}" /></td>
+                <td class="small">${escHtml(r.locationCode || '')}<input type="hidden" name="Lines[${i}].LocationCode" value="${escHtml(r.locationCode || '')}" /></td>
+                <td class="text-end small">${escHtml(r.receiptQty)}<input type="hidden" name="Lines[${i}].ReceiptQty" value="${escHtml(r.receiptQty)}" /></td>
+                <td class="text-end small">${Number(r.purchaseAmount).toFixed(lcaCdp)}<input type="hidden" name="Lines[${i}].PurchaseAmount" value="${escHtml(r.purchaseAmount)}" /></td>
+                <td class="text-end small">${escHtml(r.weight)}<input type="hidden" name="Lines[${i}].Weight" value="${escHtml(r.weight)}" /></td>
+                <td class="text-end small">${escHtml(r.originalUnitCost)}<input type="hidden" name="Lines[${i}].OriginalUnitCost" value="${escHtml(r.originalUnitCost)}" /></td>
                 <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0" data-action="removeLine" title="@Localizer["RemoveLine"]" aria-label="@Localizer["RemoveLine"]"><i class="bi bi-x-lg"></i></button></td>`;
             tbody.appendChild(tr);
         });

@@ -1,0 +1,152 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@using SmartFactory.MES.Modules.MFG.Services
+@inject IViewLocalizer Localizer
+@model DeliveryWhatIfCompareVm
+
+@{
+    // 套用後比對（delivery-whatif-b3.md D6）：方案預估對目前正式排程，加上套用清單每項目前做了沒有。唯讀、不存紀錄。
+    var c = Model.Comparison;
+    string T(DateTime? t) => t is { } v ? DeliveryWhatIfPresenter.Time(v) : "—";
+    string LastRun() => c.LastRunAt is { } t ? DateTimeSvc.ToLocalTime(t).ToString("yyyy-MM-dd HH:mm") : "—";
+    var fresh = c.Schedule == WhatIfScheduleState.Fresh;
+    var batches = new List<(WhatIfBatchCompare B, bool IsTarget)>();
+    if (c.Target != null) batches.Add((c.Target, true));
+    batches.AddRange(c.Affected.Select(a => (a, false)));
+}
+
+<div class="whatif-compare border rounded p-2 small" data-schedule-state="@c.Schedule">
+    @switch (c.Schedule)
+    {
+        case WhatIfScheduleState.NotRerun:
+            <div class="alert alert-warning py-2 mb-2"><i class="bi bi-exclamation-triangle"></i> @Localizer["ScheduleNotRerun"]</div>
+            break;
+        case WhatIfScheduleState.Stale:
+            <div class="alert alert-warning py-2 mb-2"><i class="bi bi-exclamation-triangle"></i> @Localizer["ScheduleStale", LastRun()]</div>
+            break;
+        default:
+            if (c.Consistent)
+            {
+                <div class="alert alert-success py-2 mb-2"><i class="bi bi-check-circle"></i> @Localizer["Consistent", LastRun(), c.Target!.BatchId, T(c.Target.Actual.End)]</div>
+            }
+            else
+            {
+                <div class="alert alert-danger py-2 mb-2"><i class="bi bi-x-circle"></i> @Localizer["Differs", LastRun()]</div>
+            }
+            break;
+    }
+
+    <table class="table table-sm table-bordered mb-2 bg-white">
+        <thead class="table-light">
+            <tr>
+                <th>@Localizer["ColBatch"]</th>
+                <th>@Localizer["ColPredicted"]</th>
+                <th>@Localizer["ColActual"]</th>
+                <th>@Localizer["ColDifference"]</th>
+                <th>@Localizer["ColDue"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var (b, isTarget) in batches)
+            {
+                <tr>
+                    <td>@b.BatchId
+                        @if (isTarget) { <span class="badge text-bg-danger">@Localizer["TargetBadge"]</span> }
+                    </td>
+                    <td>@(b.Predicted is { } p ? T(p) : Localizer["Unschedulable"].Value)</td>
+                    <td>
+                        @switch (b.Actual.State)
+                        {
+                            case WhatIfActualState.Scheduled:
+                                @T(b.Actual.End)
+                                break;
+                            case WhatIfActualState.Unschedulable:
+                                @Localizer["Unschedulable"]
+                                break;
+                            default:
+                                @Localizer["Finished"]
+                                break;
+                        }
+                    </td>
+                    <td>
+                        @if (!fresh)
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                        else if (b.Matches)
+                        {
+                            <span class="text-success"><i class="bi bi-check"></i> @Localizer["Same"]</span>
+                        }
+                        else if (b.Difference is { } d)
+                        {
+                            <span class="@(d > TimeSpan.Zero ? "text-danger" : "text-success")">@Localizer[d > TimeSpan.Zero ? "LaterBy" : "EarlierBy", DeliveryWhatIfPresenter.Hours(d.Duration())]</span>
+                        }
+                        else
+                        {
+                            <span class="text-danger">@Localizer["NotComparable"]</span>
+                        }
+                    </td>
+                    <td class="@(fresh && b.ActualMeetsDue == false ? "text-danger" : "")">@T(b.DueBy)
+                        @if (fresh && b.ActualMeetsDue == false) { <span class="badge text-bg-danger">@Localizer["Late"]</span> }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (c.Items.Count > 0)
+    {
+        <div class="fw-semibold mb-1">@Localizer["ItemsTitle"]</div>
+        <ul class="list-unstyled mb-1">
+            @foreach (var i in c.Items)
+            {
+                var (badge, stateKey) = i.State switch
+                {
+                    WhatIfItemState.Done => ("text-bg-success", "StateDone"),
+                    WhatIfItemState.NotDone => ("text-bg-warning", "StateNotDone"),
+                    WhatIfItemState.Past => ("text-bg-secondary", "StatePast"),
+                    WhatIfItemState.Manual => ("text-bg-light border", "StateManual"),
+                    _ => ("text-bg-light border", "StateUnknown"),
+                };
+                <li class="mb-1">
+                    <span class="badge @badge">@Localizer[stateKey]</span>
+                    @switch (i.Kind)
+                    {
+                        case WhatIfApplyKind.Overtime:
+                            var wc = i.Resource != null ? Model.ResourceWorkCenter.GetValueOrDefault(i.Resource) : null;
+                            @Localizer["ItemOvertime", i.Resource ?? "", i.Date?.ToString("yyyy-MM-dd") ?? "", Math.Round((i.Minutes ?? 0) / 60m, 1), T(i.OvertimeUntil), T(i.CurrentDayEnd)]
+                            if (i.State == WhatIfItemState.NotDone)
+                            {
+                                <a href="@Url.Action("Index", "WorkCalendar", new { searched = true, workCenterId = wc, fromDate = i.Date?.ToString("yyyy-MM-dd"), toDate = i.Date?.ToString("yyyy-MM-dd") })"
+                                   target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> @Localizer["OpenWorkCalendar"]</a>
+                            }
+                            break;
+                        case WhatIfApplyKind.Priority:
+                            @Localizer["ItemPriority", Model.Run.BatchId, i.PriorityTo ?? 0, i.CurrentPriority?.ToString() ?? "—"]
+                            if (i.State == WhatIfItemState.NotDone)
+                            {
+                                <a href="@Url.Action("Index", "ProductionBatch", new { searched = true, searchText = Model.Run.BatchId })"
+                                   target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> @Localizer["OpenProductionBatch"]</a>
+                            }
+                            break;
+                        case WhatIfApplyKind.Reassign:
+                            @Localizer["ItemReassign", i.DispatchId ?? "", i.Machine ?? "—", i.CurrentMachine ?? "—"]
+                            if (i.State == WhatIfItemState.NotDone)
+                            {
+                                <a href="@Url.Action("Index", "Schedule")" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> @Localizer["OpenSchedule"]</a>
+                            }
+                            break;
+                        case WhatIfApplyKind.Outsource:
+                            @Localizer["ItemOutsource", i.WorkOrderId ?? "", i.OperationSeq ?? 0, i.Days ?? 0]
+                            break;
+                    }
+                </li>
+            }
+        </ul>
+        @if (c.Items.Any(i => i.Kind == WhatIfApplyKind.Overtime && i.State == WhatIfItemState.Unknown))
+        {
+            <div class="form-text mb-1">@Localizer["OvertimeUnknownNote"]</div>
+        }
+    }
+
+    <div class="text-muted">@Localizer["Footer"]</div>
+</div>

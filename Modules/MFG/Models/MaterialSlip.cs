@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using SmartFactory.MES.Models;
 
 namespace SmartFactory.MES.Modules.MFG.Models
@@ -74,8 +75,10 @@ namespace SmartFactory.MES.Modules.MFG.Models
         public DateTime? ApprovedAt { get; set; }
 
         [MaxLength(450)]
+        [BindNever]
         public string? IssuedBy { get; set; }
 
+        [BindNever]
         public DateTime? IssuedAt { get; set; }
 
         [MaxLength(500)]
@@ -92,6 +95,8 @@ namespace SmartFactory.MES.Modules.MFG.Models
         /// </summary>
         public uint xmin { get; set; }
 
+        /// <summary>表單以 <c>Lines[i].X</c> 送明細，明確開放（見 <see cref="SmartFactory.MES.Services.ServerManagedFieldBinding"/>）。</summary>
+        [BindingBehavior(BindingBehavior.Optional)]
         public IList<MaterialSlipLine> Lines { get; set; } = new List<MaterialSlipLine>();
     }
 
@@ -103,8 +108,11 @@ namespace SmartFactory.MES.Modules.MFG.Models
 
         public int LineNo { get; set; }
 
-        /// <summary>來源明細 ID（WorkOrderMaterial.BomSeq 等，依 SourceDocType 而異）</summary>
-        [MaxLength(40)]
+        /// <summary>
+        /// 來源明細 ID（WorkOrderMaterial.BomSeq 等，依 SourceDocType 而異）。由伺服器維護、不從表單帶入：
+        /// 它決定過帳後的發料量記到哪一筆工單用料。
+        /// </summary>
+        [BindNever, MaxLength(40)]
         public string? SourceLineId { get; set; }
 
         [Required, MaxLength(30)]

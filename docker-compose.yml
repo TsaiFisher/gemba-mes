@@ -8,16 +8,27 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: SmartFactoryMES
+      # dev＝超級使用者：只給初始化、備份、還原用，app 不用它連線
       POSTGRES_USER: dev
       # 未設定 DB_PASSWORD 時 compose 直接報錯，避免以已知弱密碼啟動。
       POSTGRES_PASSWORD: ${DB_PASSWORD:?請於 .env 設定 DB_PASSWORD（強密碼）}
+      # app 專用角色 mes_app 的密碼（非超級使用者、資料庫擁有者）。只在第一次初始化 pgdata 時由
+      # deploy/db-init/10-mes-app-role.sh 用來建角色；全新安裝沒設會讓初始化失敗。
+      # 這裡不設為必填，是為了讓尚未轉換的既有部署照常運作——轉換步驟見 CONSULTANT-ONBOARDING.md。
+      MES_APP_PASSWORD: ${DB_APP_PASSWORD:-}
     ports:
       # 僅本機可連（供備份/維運）；容器間走 compose 內部網路，不需對外發布。
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # 第一次初始化時建立 mes_app。檔案不存在時 Docker 會建成空目錄、角色不會建立，
+      # app 連線會報 role "mes_app" does not exist——部署目錄須含 deploy/db-init/（步驟 P2）
+      - ./deploy/db-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dev -d SmartFactoryMES"]
+      # 有設 DB_APP_PASSWORD 卻沒有 mes_app 角色＝不健康（app 因 depends_on 不會啟動）。
+      # 初始化腳本失敗後容器會被自動重啟，而重啟時 postgres 映像會跳過初始化——資料庫照常啟動、看起來健康，
+      # 卻少了 app 角色（2026-12-10 實測）。這一條讓那個半套狀態看得見；修復見 CONSULTANT-ONBOARDING.md 常見問題。
+      test: ["CMD-SHELL", "pg_isready -U dev -d SmartFactoryMES && { [ -z \"$$MES_APP_PASSWORD\" ] || psql -U dev -d SmartFactoryMES -tAc \"select 1 from pg_roles where rolname = 'mes_app'\" | grep -q 1; }"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -34,8 +45,9 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       # 祕密管理模式 B（預設，授權制部署）：加密連線字串由 .env 的 DB_ENCRYPTED 注入。
       # 在容器內以 EncryptConnectionString 產生（--no-host-binding；步驟見 deploy/encrypted-connection-string.md §2）。
+      # 加密的明文連線字串要用 Username=mes_app、Password=<DB_APP_PASSWORD>，不要用 dev（步驟 P6）。
       # 客戶正式授權不允許明文 DefaultConnection；只有授權明示 allowPlainConnection 時才可改用模式 A：
-      #   ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=SmartFactoryMES;Username=dev;Password=${DB_PASSWORD}"
+      #   ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=SmartFactoryMES;Username=mes_app;Password=${DB_APP_PASSWORD}"
       ConnectionStrings__DefaultConnection: ""
       ConnectionStrings__DefaultEncrypted: ${DB_ENCRYPTED:?請於 .env 設定 DB_ENCRYPTED（容器內 EncryptConnectionString 的輸出）}
       # 容器授權一律每 90 天確認（瀏覽器代為確認，系統不連外）。客戶允許系統直接連外時可改自動確認：
@@ -45,6 +57,11 @@ services:
       # 安全修正 M1：DataProtection 金鑰持久化至掛載 volume（見下方 dpkeys）。
       # 未設此變數時金鑰落容器內臨時路徑，容器重建即失效導致全員登出。
       DATAPROTECTION_KEYS_DIR: /app/keys
+      # ⚠️ 未設下面兩行時，dpkeys volume 裡的金鑰是**明文**：拿到 volume（或它的備份）即可偽造登入 cookie，
+      # 啟動日誌會有警告。正式環境建議以憑證加密——私鑰走 Docker secret，不在 volume 裡、不跟 volume 備份走。
+      # 啟用：取消下面兩行與本服務的 secrets、檔尾 secrets 區段的註解（步驟見 INSTALL.md「登入金鑰加密」）。
+      # DATAPROTECTION_CERT_PATH: /run/secrets/dp_cert
+      # DATAPROTECTION_CERT_PASSWORD_FILE: /run/secrets/dp_cert_password
       # 安全修正 M7：Host 標頭白名單（覆寫 appsettings 的 "*"）。生產必填，於 .env 設
       # ALLOWED_HOSTS=mes.example.com;www.mes.example.com（分號分隔，勿含協定/埠）。
       # 未設定即啟動失敗，避免以萬用字元 "*" 上線（快取投毒/連結產生攻擊面）。
@@ -61,6 +78,16 @@ services:
       # 授權檔與 Security DLL 唯讀掛載（不進映像）。啟動 app 前兩者都必須存在，否則 Docker 會建成空目錄
       - ./license.json:/app/license.json:ro
       - ./Security:/app/Security:ro
+    # secrets:
+    #   - dp_cert
+    #   - dp_cert_password
+
+# DataProtection 金鑰加密用憑證（見上方 DATAPROTECTION_CERT_PATH）。這兩個檔與 .env 一樣不得進版控。
+# secrets:
+#   dp_cert:
+#     file: ./secrets/dp-cert.pfx
+#   dp_cert_password:
+#     file: ./secrets/dp-cert.password
 
 volumes:
   pgdata:

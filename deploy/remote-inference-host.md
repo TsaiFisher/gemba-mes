@@ -168,6 +168,96 @@ Features__QaAssistant__TrustedInferenceHosts__0=infer.corp.local
 出境閘門與 HttpClient 的目標網址都只在**應用程式啟動時判定一次**。
 改了 `OllamaUrl` 或 `TrustedInferenceHosts`，不重新啟動不會生效。
 
+### 4.4 離線匯入模型
+
+廠區的推論主機**不能連外**時，模型改在一台可以連網的機器下載，再搬進廠區。
+安裝時從 Ollama 模型倉庫下載是 AI 功能唯一的外部依賴（見 [對外連線清單](outbound-connections.md) 的 `model-download`）；
+系統執行時不連倉庫，所以模型搬進來之後就不再需要外網。
+
+匯入的模型同樣**必須在 [模型允許清單](model-allowlist.md) 內**：下面第 1 步與第 4 步的安裝腳本都會比對。
+本程序只處理模型。作業系統套件、.NET、PostgreSQL、Ollama 本身的離線安裝，依各自官方文件辦理（見〈離線安裝其他元件〉）。
+
+**原理**：Ollama 把每顆模型存成一個 manifest 檔加上幾個 blob 檔；`/api/tags` 顯示的 digest 就是 manifest 檔的 SHA-256，
+而 blob 的檔名就是它內容的 SHA-256。原樣搬過去，digest 不變，所以可以逐字核對；任何一個 blob 損壞也驗得出來。
+
+**模型目錄的位置**（以下記作 `$MODELS`）：
+
+| 安裝方式 | 位置 |
+|---|---|
+| Linux，官方安裝腳本（systemd 服務） | `/usr/share/ollama/.ollama/models` |
+| Linux，以自己的帳號執行 `ollama serve` | `~/.ollama/models` |
+| Windows | `%USERPROFILE%\.ollama\models` |
+| 有設環境變數 `OLLAMA_MODELS` | 以它為準 |
+
+#### 第 1 步：在可連網的機器下載並記下 digest
+
+用與廠區**相同或較舊**版本的 Ollama（較新版本寫出的模型檔，舊版不一定讀得懂；`curl http://127.0.0.1:11434/api/version` 可查版本）。
+
+```bash
+scripts/setup-qa-assistant.sh                       # 下載預設模型；要換模型加 --chat／--embed
+scripts/setup-qa-assistant.sh --check > digests-source.txt
+```
+
+`digests-source.txt` 裡每顆模型一行 `✅ 名稱  digest <64 位十六進位>  大小`，以及嵌入模型的向量維度。這份要跟著模型一起帶過去。
+
+#### 第 2 步：打包
+
+```bash
+MODELS=~/.ollama/models          # 依上表
+python3 - "$MODELS" gemma4:latest snowflake-arctic-embed2:latest > model-files.txt <<'PY'
+import json, sys, pathlib
+root = pathlib.Path(sys.argv[1])
+for m in sys.argv[2:]:
+    name, _, tag = m.partition(":")
+    man = pathlib.Path("manifests/registry.ollama.ai/library") / name / (tag or "latest")
+    print(man)
+    d = json.loads((root / man).read_text())
+    for x in [d["config"], *d["layers"]]:
+        print("blobs/" + x["digest"].replace(":", "-"))
+PY
+tar -C "$MODELS" -cf ollama-models.tar -T model-files.txt
+sha256sum ollama-models.tar > ollama-models.tar.sha256
+```
+
+模型名稱要與第 1 步一致（沒寫 tag 的模型寫成 `:latest`）。
+把 `ollama-models.tar`、`ollama-models.tar.sha256`、`model-files.txt`、`digests-source.txt` 四個檔搬到廠區。
+
+#### 第 3 步：在推論主機匯入
+
+```bash
+sha256sum -c ollama-models.tar.sha256               # 搬運途中沒有損壞
+sudo systemctl stop ollama                          # Windows：從系統匣結束 Ollama
+sudo tar -C "$MODELS" -xf ollama-models.tar
+grep '^blobs/' model-files.txt | while read -r f; do echo "${f#blobs/sha256-}  $MODELS/$f"; done \
+  | sha256sum -c --quiet && echo "blob 全部相符"
+sudo chown -R ollama:ollama "$MODELS"               # 只有 systemd 服務安裝需要
+sudo systemctl start ollama
+```
+
+Windows 的推論主機：`tar` 是 Windows 10 起內建的指令，用法相同；雜湊用 PowerShell 的 `Get-FileHash`。
+
+#### 第 4 步：核對，對不上就不啟用
+
+```bash
+scripts/setup-qa-assistant.sh --check --url <推論主機位址> > digests-target.txt
+diff <(grep -o 'digest [0-9a-f]*' digests-source.txt) <(grep -o 'digest [0-9a-f]*' digests-target.txt) \
+  && echo "digest 相符"
+```
+
+- `--check` 只檢查、不下載；同時再比對一次模型允許清單，並實際呼叫嵌入模型確認吐得出向量（印出維度）。
+- `diff` 沒有輸出、印出「digest 相符」，且嵌入維度與 `digests-source.txt` 相同，才把 `Features:QaAssistant:Enabled` 設成 `true`。
+- 對不上：不要啟用。重新打包，或確認兩邊的模型名稱與 tag 一致。嵌入模型版本不同時，既有的檢索索引也必須重建（不同版本的向量不可比）。
+- 推論主機上沒有 bash 時，在 App 主機上執行，用 `--url` 指向推論主機（經反向代理的 HTTPS 位址即可）。
+
+#### 離線安裝其他元件
+
+不另做離線安裝包。各元件依官方文件：
+
+- .NET 執行環境：Microsoft 的 .NET 下載頁提供離線安裝檔（Linux 為 tar.gz，Windows 為 exe）。
+- PostgreSQL：postgresql.org 的下載頁（Linux 發行版套件或 Windows 安裝檔）。
+- Ollama：ollama.com 的下載頁；Linux 版提供手動安裝的壓縮檔。
+- 作業系統套件：依發行版的離線套件庫做法。
+
 ---
 
 ## 五、驗收清單

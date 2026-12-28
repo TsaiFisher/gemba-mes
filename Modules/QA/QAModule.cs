@@ -4,12 +4,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using SmartFactory.MES.Data;
 using SmartFactory.MES.Modules.QA.Contracts;
 using SmartFactory.MES.Modules.QA.Data;
 using SmartFactory.MES.Modules.QA.Services;
 using SmartFactory.MES.Services;
+using SmartFactory.MES.Services.Ai;
 
 namespace SmartFactory.MES.Modules.QA;
 
@@ -93,6 +95,10 @@ public class QAModule : IAppModule
             new InferenceEgressPolicy(configuration,
                 sp.GetRequiredService<ILoggerFactory>().CreateLogger<InferenceEgressPolicy>()));
 
+        // 模型允許清單（C7 D4、§9 #1）：只回 Healthy／Degraded，不擋啟動、不擋 AI 功能。
+        services.AddHealthChecks().AddCheck<ModelAllowlistHealthCheck>(
+            ModelAllowlistHealthCheck.Name, failureStatus: HealthStatus.Degraded);
+
         // 推論並發閘門（§11.2 C1／C2／C5）。**singleton 是它的全部意義**——
         // 名額計數散在多個實例上就等於沒有限制，而症狀不是錯誤而是「偶爾特別慢」。
         services.AddSingleton<IInferenceGate, InferenceGate>();
@@ -113,6 +119,10 @@ public class QAModule : IAppModule
         // 第五個介面、同一個實例（§11.2 C4 串流）。分開的理由見 ILlmStreamClient 的註解：
         // 併進 ILlmClient 會讓既有的測試替身全部編不過，而它們量的與串流無關。
         services.AddSingleton<ILlmStreamClient>(sp => sp.GetRequiredService<OllamaClient>());
+
+        // 第六個介面、同一個實例（B6 D4 模型駐留位置）。分開的理由同上：併進 IOllamaDiagnostics
+        // 會讓健康檢查的測試替身全部編不過。消費端（AI 用量畫面）延遲解析，關燈部署拿到 null。
+        services.AddSingleton<IInferenceResidency>(sp => sp.GetRequiredService<OllamaClient>());
 
         // 追問狀態與 NL 查詢稽核（§11.3）。scoped：它寫的是 QaDbContext。
         services.AddScoped<IQaTurnStore, QaTurnStore>();
@@ -166,6 +176,11 @@ public class QAModule : IAppModule
         if (qa.Database.GetPendingMigrations().Any())   // 理由同 Program.cs 的 Migrate()
             qa.Database.Migrate();
         log.LogInformation("手冊 Q&A 助理已啟用，{Table} 已套用至最新。", QaDbContext.MigrationsHistoryTable);
+
+        // C7 D4：設定的模型不在允許清單時，啟動日誌也出聲（健康檢查之外的第二個可見處）。只警告、照常啟動。
+        foreach (var (model, verdict) in ModelAllowlistHealthCheck.Findings(app.Configuration))
+            log.LogWarning("AI 模型 {Model} 的允許清單比對結果為 {Verdict}（見 deploy/model-allowlist.md）；" +
+                           "AI 功能照常運作，但此模型未經題庫驗證或屬禁止來源。", model, verdict);
 
         // 現在就把出境閘門建起來，讓它的判定進啟動日誌（§17.8）。singleton 是延遲建立的，
         // 不碰它的話，「Phase 2 已停用」這件事要等到第一個人提問失敗才會有人知道。

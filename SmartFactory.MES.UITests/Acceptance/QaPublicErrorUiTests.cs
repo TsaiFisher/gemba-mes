@@ -119,6 +119,7 @@ namespace SmartFactory.MES.UITests.Acceptance
     {
         public QaInferenceDownFactAttribute()
         {
+            Timeout = UiTestTimeout.TimeoutMs;   // 見 UiFact.cs：driver 卡住時讓單支判紅、整輪繼續
             if (Environment.GetEnvironmentVariable("QA_UI_INFERENCE_DOWN") != "1")
                 Skip = "需要受測 app 以不通的 Features__QaAssistant__OllamaUrl 啟動，並設 QA_UI_INFERENCE_DOWN=1。";
         }

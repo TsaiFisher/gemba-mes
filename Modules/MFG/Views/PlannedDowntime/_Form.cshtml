@@ -100,19 +100,17 @@
     Object.keys(machinesByWc).forEach(function (wc) {
         machinesByWc[wc].forEach(function (m) { allMachines.push(m); });
     });
-    var ph = "@Localizer["MachineWholeWc"]";   // 機台留空＝整個工作中心
+    var ph = @Json.Serialize(Localizer["MachineWholeWc"].Value);   // 機台留空＝整個工作中心
     var wcEl = document.getElementById('pdWorkCenter');
     var mcEl = document.getElementById('pdMachine');
-    var curWc = "@Model.WorkCenterId";
-    var curMachine = "@Model.MachineCode";
+    var curWc = @Json.Serialize(Model.WorkCenterId);
+    var curMachine = @Json.Serialize(Model.MachineCode);
 
     function fillMachines(wc, selected) {
         var list = (wc && machinesByWc[wc]) ? machinesByWc[wc] : allMachines;
-        var html = '<option value="">' + ph + '</option>';
-        list.forEach(function (m) {
-            html += '<option value="' + m.code + '"' + (m.code === selected ? ' selected' : '') + '>' + m.code + ' — ' + m.name + '</option>';
-        });
-        mcEl.innerHTML = html;
+        mcEl.innerHTML = optionsHtml(list.map(function (m) {
+            return { value: m.code, text: m.code + ' \u2014 ' + m.name, selected: m.code === selected };
+        }), { placeholder: ph });
     }
 
     if (wcEl && mcEl) {

@@ -241,7 +241,7 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             nameof(Product.StandardCost), nameof(Product.MrpMode), nameof(Product.LeadTimeDays),
             nameof(Product.UrgentLeadTimeDays), nameof(Product.OutsourceQtyPerDay), nameof(Product.ShelfLifeDays),
             nameof(Product.NetWeight), nameof(Product.GrossWeight), nameof(Product.BoxQty),
-            nameof(Product.IsLotControlled), nameof(Product.InspectionLevelN), nameof(Product.InspectionLevelR),
+            nameof(Product.IsLotControlled), nameof(Product.IqcExempt), nameof(Product.InspectionLevelN), nameof(Product.InspectionLevelR),
             nameof(Product.InspectionLevelC), nameof(Product.Remarks), nameof(Product.CategoryCode),
             nameof(Product.IsActive), nameof(Product.MinLotSize), nameof(Product.LotMultiple), nameof(Product.DefaultIssueMethod))] Product model, string[]? selectedCategories)
         {
@@ -414,6 +414,7 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
                 ? await _uomService.RoundQtyAsync(updated.StockUom, updated.BoxQty.Value)
                 : null;
             rec.IsLotControlled     = updated.IsLotControlled;
+            rec.IqcExempt           = updated.IqcExempt;
             // 生產設定（2026-11-19 補上畫面）：最小批量／批量倍數原本有綁定、MRP 也讀，卻沒有任何畫面可設——
             // §23.5 批量政策實際上無法啟用；編輯時也從不寫回。
             rec.DefaultIssueMethod  = updated.DefaultIssueMethod;

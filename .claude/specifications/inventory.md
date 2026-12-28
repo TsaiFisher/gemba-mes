@@ -566,8 +566,9 @@ function filterLocations(whCode) {
     const all = JSON.parse(document.getElementById('locationData').value);
     const filtered = whCode ? all.filter(l => l.WhCode === whCode) : all;
     const sel = document.getElementById('locationSelect');
-    sel.innerHTML = '<option value="">— —</option>' +
-        filtered.map(l => `<option value="${l.LocationCode}">${l.LocationCode} — ${l.LocationName}</option>`).join('');
+    // optionsHtml（wwwroot/js/html-escape.js，全站已載入）會轉義代碼與名稱；不要自己用樣板字串組 <option>（R42）
+    sel.innerHTML = optionsHtml(
+        filtered.map(l => ({ value: l.LocationCode, text: `${l.LocationCode} — ${l.LocationName}` })), { placeholder: '— —' });
 }
 function onLocationCodeInput(locationCode) {
     const all = JSON.parse(document.getElementById('locationData').value);

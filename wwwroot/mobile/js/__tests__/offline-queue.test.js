@@ -810,3 +810,36 @@ describe('submitOrQueue：連得上直接送，連不上才排隊', () => {
         await expect(submitOrQueue({ url: '/api/mobile/approval/R1/decide', body: {} })).rejects.toThrow();
     });
 });
+
+// ════════════════════════════════════════════════════════════════════════════
+describe('過期草稿清理（共用平板沒登出就換人）', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const putDraft = (draftKey, savedAt) => new Promise(resolve => {
+        const req = queue._db.transaction('inspectionDrafts', 'readwrite')
+            .objectStore('inspectionDrafts').put({ draftKey, formData: { ok: 1 }, savedAt });
+        req.onsuccess = () => resolve();
+    });
+
+    test('超過 7 天與沒有 savedAt 的刪掉，7 天內的保留', async () => {
+        const now = Date.now();
+        await putDraft('u-old:D1',   now - 8 * DAY);
+        await putDraft('u-legacy:D2', undefined);
+        await putDraft('u-test:D3',  now - 1 * DAY);
+
+        const removed = await queue._pruneStaleDrafts(7 * DAY, now);
+
+        expect(removed).toBe(2);
+        expect(idb.records('inspectionDrafts').map(d => d.draftKey)).toEqual(['u-test:D3']);
+        expect(await queue.loadDraft('u-test', 'D3')).toEqual({ ok: 1 });
+    });
+
+    test('剛存的草稿不會被清掉', async () => {
+        await queue.saveDraft('u-test', 'D9', { qty: 3 });
+        expect(await queue._pruneStaleDrafts()).toBe(0);
+        expect(await queue.loadDraft('u-test', 'D9')).toEqual({ qty: 3 });
+    });
+
+    test('沒有草稿時回 0，不擲錯', async () => {
+        expect(await queue._pruneStaleDrafts()).toBe(0);
+    });
+});

@@ -29,7 +29,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 暫停處理 ─────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 巡檢不合格暫停_按恢復_回到暫停前的生產中()
         {
             await ResetFixtureAsync();
@@ -44,7 +44,7 @@ namespace SmartFactory.MES.UITests.MFG
             AssertNoJsErrors();
         }
 
-        [Fact]
+        [UiFact]
         public async Task 機台故障暫停_不可恢復_換機續做_原單以已完成量結案並開續做派工鎖定新機台()
         {
             await ResetFixtureAsync();
@@ -78,7 +78,7 @@ namespace SmartFactory.MES.UITests.MFG
             AssertNoJsErrors();
         }
 
-        [Fact]
+        [UiFact]
         public async Task 沒有產出的暫停派工_剩餘量結案_轉為取消()
         {
             await ResetFixtureAsync();
@@ -96,7 +96,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 排程側板 ─────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 排程側板_已排定派工拆成兩張_數量加總等於原量()
         {
             await ResetFixtureAsync();
@@ -118,7 +118,7 @@ namespace SmartFactory.MES.UITests.MFG
             AssertNoJsErrors();
         }
 
-        [Fact]
+        [UiFact]
         public async Task 排程側板_已排定派工轉委外_釋放機台時段()
         {
             await ResetFixtureAsync();
@@ -139,7 +139,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 工單撤回 ─────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 工單待審核_明細面板按撤回_退回已規劃與草稿()
         {
             await ResetFixtureAsync();
@@ -163,7 +163,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 工單作廢 ─────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 工單沒有產出_明細面板按作廢_工單作廢()
         {
             // 原本工單畫面沒有任何作廢入口（端點在、手冊叫人「改按作廢」），2026-10-15 補按鈕。
@@ -180,7 +180,7 @@ namespace SmartFactory.MES.UITests.MFG
             AssertNoJsErrors();
         }
 
-        [Fact]
+        [UiFact]
         public async Task 工單已有產出_按作廢被擋並說明_狀態不變()
         {
             await ResetFixtureAsync();

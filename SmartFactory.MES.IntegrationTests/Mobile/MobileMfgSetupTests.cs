@@ -216,6 +216,53 @@ namespace SmartFactory.MES.IntegrationTests.Mobile
             Assert.Single(await LoadSessionsAsync());
         }
 
+        // 2026-12-10 手機驗收 G6：照常上工時手機原本只回「上工成功」，看不到缺料；桌機開工則會提醒。
+
+        [Fact]
+        public async Task 上工_缺料已放行_照常上工並帶回已放行提醒()
+        {
+            Seed(MfgM.DispatchStatus.ReadyToStart);
+            SeedShortageMaterial(overrideReason: "急單，主管核可");
+            await SetMaterialGateAsync("Block");
+            OkObjectResult ok;
+            try { ok = Assert.IsType<OkObjectResult>(await StartSessionAsync()); }
+            finally { await SetMaterialGateAsync(null); }
+
+            var res = Assert.IsType<MobileOkResult>(ok.Value);
+            Assert.Equal("Overridden", ReadProperty<string>(res.Data, "MaterialWarning"));
+            PzAssert.Message("Mob_ClockInMaterialOverridden", res.Message);
+        }
+
+        [Fact]
+        public async Task 上工_未設定閘口預設警示且缺料_照常上工並帶回缺料提醒()
+        {
+            Seed(MfgM.DispatchStatus.ReadyToStart);
+            SeedShortageMaterial();
+
+            var res = Assert.IsType<MobileOkResult>(
+                Assert.IsType<OkObjectResult>(await StartSessionAsync()).Value);
+
+            Assert.Equal("Shortage", ReadProperty<string>(res.Data, "MaterialWarning"));
+            PzAssert.Message("Mob_ClockInMaterialShortageWarn", res.Message);
+            Assert.Single(await LoadSessionsAsync());
+        }
+
+        [Fact]
+        public async Task 上工_閘口Block但料已全數發出_照常上工且無缺料提醒()
+        {
+            // G4：料已發到現場、倉庫沒有庫存，原本仍被判缺料擋下
+            Seed(MfgM.DispatchStatus.ReadyToStart);
+            SeedShortageMaterial(issuedQty: 100m);
+            await SetMaterialGateAsync("Block");
+            OkObjectResult ok;
+            try { ok = Assert.IsType<OkObjectResult>(await StartSessionAsync()); }
+            finally { await SetMaterialGateAsync(null); }
+
+            var res = Assert.IsType<MobileOkResult>(ok.Value);
+            Assert.Null(ReadProperty<string>(res.Data, "MaterialWarning"));
+            PzAssert.Message("Mob_ClockInOk", res.Message);
+        }
+
         [Fact]
         public async Task 上工帶排程以外的模具_拒絕()
         {
@@ -376,7 +423,7 @@ namespace SmartFactory.MES.IntegrationTests.Mobile
         /// 讓工單缺料：掛一筆沒有任何庫存的 Push 用料（品號帶實例後綴，跨 worktree 共用庫也不會撞到別人的庫存）。
         /// 可一併設定主管缺料放行。
         /// </summary>
-        private void SeedShortageMaterial(string? overrideReason = null)
+        private void SeedShortageMaterial(string? overrideReason = null, decimal issuedQty = 0m)
         {
             using var scope = _factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -384,7 +431,7 @@ namespace SmartFactory.MES.IntegrationTests.Mobile
             {
                 WorkOrderId = _ids.WoId, OperationSeq = 10, BomSeq = 10,
                 ProductCode = $"MSU-SHORT-{Guid.NewGuid().ToString("N")[..8]}",
-                RequiredQty = 100m, UomCode = "PCS", IssueMethod = MfgM.MaterialIssueMethod.Push,
+                RequiredQty = 100m, IssuedQty = issuedQty, UomCode = "PCS", IssueMethod = MfgM.MaterialIssueMethod.Push,
             });
             if (overrideReason != null)
             {

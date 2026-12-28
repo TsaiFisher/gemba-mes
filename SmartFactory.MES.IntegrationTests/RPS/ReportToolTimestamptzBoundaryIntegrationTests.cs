@@ -51,8 +51,7 @@ namespace SmartFactory.MES.IntegrationTests.RPS
             var runner = scope.ServiceProvider.GetRequiredService<IReportToolRunner>();
 
             var result = await runner.RunAsync(toolKey, paramsJson, user: null, "America/New_York");
-
-            Assert.NotNull(result);
+            Assert.NotEmpty(result.Headers);   // 失敗會擲 ReportParamsInvalidException；結果是值型別，NotNull 恆真
         }
     }
 }

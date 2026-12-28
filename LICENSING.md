@@ -86,6 +86,8 @@
 
 ## 系統會連到哪裡、送出什麼
 
+下表只列**授權相關**的連線。系統全部的對外連線（含選用的 AI 推論、手機推播、資安警示 webhook、安裝時的模型下載）與防火牆設定，見 [deploy/outbound-connections.md](deploy/outbound-connections.md)。
+
 | 時機 | 連線對象 | 送出的內容 |
 |---|---|---|
 | 平常運作（每天一次） | `raw.githubusercontent.com`（讀取 `smartfactory-licensing` 的終止聲明） | 只是讀取公開檔案，不送出任何資料 |

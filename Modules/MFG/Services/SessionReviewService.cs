@@ -97,8 +97,8 @@ namespace SmartFactory.MES.Modules.MFG.Services
                     .Select(x => new { x.StartAt, End = x.EndAt!.Value })
                     .ToListAsync(ct);
                 var baseList = others.Select(o => (o.StartAt, o.End)).ToList();
-                var before = ActualRateReestimationService.UnionHours(baseList.Append((s.StartAt, oldEnd)));
-                var after  = ActualRateReestimationService.UnionHours(baseList.Append((s.StartAt, newEnd)));
+                var before = SmartFactory.MES.Services.IntervalUnion.Hours(baseList.Append((s.StartAt, oldEnd)));
+                var after  = SmartFactory.MES.Services.IntervalUnion.Hours(baseList.Append((s.StartAt, newEnd)));
                 deltaHours = after - before;
             }
             wo.ActualOverheadCost += deltaHours * r.Machine;

@@ -69,11 +69,11 @@ namespace SmartFactory.MES.IntegrationTests.Postings
             Assert.Equal(Qty * Price, lineAmounts.Sum());   // 交易幣：3 × 70 = 210
 
             // 掛著交易幣別的那一列，金額必須等於上面那一欄的加總
-            var txnRow = Assert.Single(footRows.Where(r => r.Label.Contains(Ccy)));
+            var txnRow = Assert.Single(footRows, r => r.Label.Contains(Ccy));
             Assert.Equal(lineAmounts.Sum(), txnRow.Amount);
 
             // 本幣總額仍要印，但是**另外一列、另外標示**，不能混在交易幣那一欄底下當合計
-            var localRow = Assert.Single(footRows.Where(r => !r.Label.Contains(Ccy)));
+            var localRow = Assert.Single(footRows, r => !r.Label.Contains(Ccy));
             Assert.Equal(Qty * Price * Rate, localRow.Amount);
             Assert.NotEqual(txnRow.Amount, localRow.Amount);
         }

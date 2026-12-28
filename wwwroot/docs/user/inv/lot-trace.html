@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-doc-lang="zh" data-title-en="Lot Traceability — INV User Guide">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>批號追溯 — INV 使用說明</title>
+<link rel="stylesheet" href="../../../lib/bootstrap/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="../../../lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="screen.page.css">
+    <link rel="stylesheet" href="../doc-i18n.css">
+    <script src="../doc-i18n.js"></script>
+    <link rel="stylesheet" href="../doc-search.css">
+    <script src="../doc-search.js" defer></script>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark px-3 u-height-56px">
+  <span class="navbar-brand fw-bold fs-6"><i class="bi bi-book me-2"></i><span lang="zh">SmartFactory MES — 使用手冊</span><span lang="en">SmartFactory MES — User Manual</span></span>
+  <div class="d-flex gap-2">
+    <button type="button" id="docLangToggle" class="btn btn-sm btn-outline-light"><span lang="zh">English</span><span lang="en">中文</span></button>
+    <a href="index.html" class="btn btn-sm btn-outline-light"><span lang="zh">INV 目錄</span><span lang="en">INV Index</span></a>
+    <a href="../index.html" class="btn btn-sm btn-outline-light"><span lang="zh">使用手冊首頁</span><span lang="en">User manual home</span></a>
+    <a href="/" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left me-1"></i><span lang="zh">返回系統</span><span lang="en">Back to the system</span></a>
+  </div>
+</nav>
+<div class="d-flex">
+  <nav class="sidebar">
+    <div class="sidebar-heading"><span lang="zh">INV 畫面</span><span lang="en">INV Screens</span></div>
+    <a href="inventory-balance.html" class="nav-link"><span lang="zh">庫存餘額查詢</span><span lang="en">Inventory Balance</span></a>
+    <a href="stock-movement.html" class="nav-link"><span lang="zh">庫存異動明細</span><span lang="en">Stock Movements</span></a>
+    <a href="stock-ledger.html" class="nav-link"><span lang="zh">庫存異動帳本</span><span lang="en">Inventory Ledger</span></a>
+    <a href="lot-trace.html" class="nav-link active"><span lang="zh">批號追溯</span><span lang="en">Lot Traceability</span></a>
+    <a href="warehouse-ops.html" class="nav-link"><span lang="zh">倉庫作業</span><span lang="en">Warehouse Operations</span></a>
+    <a href="material-staging.html" class="nav-link"><span lang="zh">備料單</span><span lang="en">Material Staging</span></a>
+    <a href="scrap-doc.html" class="nav-link"><span lang="zh">報廢單</span><span lang="en">Scrap Doc</span></a>
+    <a href="loan-doc.html" class="nav-link"><span lang="zh">借入借出單</span><span lang="en">Loan Document</span></a>
+    <a href="sample-doc.html" class="nav-link"><span lang="zh">樣品/客供單</span><span lang="en">Sample/Consignment Docs</span></a>
+    <a href="inventory-count.html" class="nav-link"><span lang="zh">盤點清冊</span><span lang="en">Inventory Count</span></a>
+    <a href="stock-adjustment.html" class="nav-link"><span lang="zh">庫存調整單</span><span lang="en">Stock Adjustment</span></a>
+    <a href="../osp/outsource-material.html" class="nav-link"><span lang="zh">委外發退料單</span><span lang="en">Outsource Material</span></a>
+    <a href="rework-material.html" class="nav-link"><span lang="zh">重工發退料單</span><span lang="en">Rework Material</span></a>
+    <a href="stock-transfer.html" class="nav-link"><span lang="zh">同廠調撥單</span><span lang="en">Stock Transfer</span></a>
+    <a href="cross-plant-transfer.html" class="nav-link"><span lang="zh">跨廠調撥單</span><span lang="en">Cross-Plant Transfer</span></a>
+    <a href="inventory-valuation.html" class="nav-link"><span lang="zh">庫存評估表</span><span lang="en">Inventory Valuation</span></a>
+    <a href="landed-cost-allocation.html" class="nav-link"><span lang="zh">進料費用分攤</span><span lang="en">Landed Cost Allocation</span></a>
+    <a href="stock-shortage.html" class="nav-link"><span lang="zh">缺貨分析</span><span lang="en">Stock Shortage</span></a>
+    <a href="slow-moving-inventory.html" class="nav-link"><span lang="zh">呆滯庫存分析</span><span lang="en">Slow-Moving Inventory</span></a>
+    <a href="inventory-aging.html" class="nav-link"><span lang="zh">存貨庫齡分析</span><span lang="en">Inventory Aging Analysis</span></a>
+    <a href="inventory-value.html" class="nav-link"><span lang="zh">庫存價值分析</span><span lang="en">Inventory Value</span></a>
+    <a href="inventory-turnover.html" class="nav-link"><span lang="zh">庫存周轉率</span><span lang="en">Inventory Turnover</span></a>
+    <a href="stock-variance.html" class="nav-link"><span lang="zh">盤差分析</span><span lang="en">Stock Variance</span></a>
+  </nav>
+  <main class="content">
+    <div class="doc-header">
+      <h1 class="h4 fw-bold mb-0"><i class="bi bi-diagram-3 me-2 text-primary"></i><span lang="zh">批號追溯</span><span lang="en">Lot Traceability</span></h1>
+      <div class="text-muted small mt-1"><span lang="zh">路由：/LotTrace &nbsp;|&nbsp; 一批貨從哪裡來、去了哪裡，以及召回範圍</span><span lang="en">Route: /LotTrace &nbsp;|&nbsp; Where a lot came from, where it went, and the recall scope</span></div>
+    </div>
+
+    <p><span lang="zh">輸入一個批號（或箱號），系統沿著工單的投入與產出、收貨、出貨、調撥一層一層往下找。
+    <strong>反向</strong>回答「這一批用了哪些原料批、是哪家供應商哪張收貨單送來的」，用在客訴與品質異常調查；
+    <strong>正向</strong>回答「這一批最後做成了哪些成品批、出貨給了哪些客戶」，並彙總成<strong>召回範圍</strong>：已出貨、仍在庫、仍在製、已離開。</span><span lang="en">Enter a lot number (or a box number) and the system follows work-order inputs and outputs, receipts, shipments and transfers level by level.
+    <strong>Backward</strong> answers "which material lots went into this lot, and which supplier delivered them on which receipt", for customer complaints and quality investigations;
+    <strong>Forward</strong> answers "which finished lots this lot ended up in, and which customers they were shipped to", and summarises the <strong>recall scope</strong>: shipped, in stock, in process, and left the company.</span></p>
+    <img class="screen-shot" src="img/lot-trace.png" data-src-en="img/en/lot-trace.png" alt="批號追溯畫面截圖" data-alt-en="Lot traceability screenshot" loading="lazy">
+    <div class="screen-shot-caption"><span lang="zh">批號追溯畫面截圖（正向追溯，示意，實際資料依權限與查詢條件而異）</span><span lang="en">Lot traceability screenshot (forward trace; illustrative, actual data varies by permission and query criteria)</span></div>
+
+    <h2 id="search"><i class="bi bi-search me-2 text-primary"></i><span lang="zh">查詢</span><span lang="en">Search</span></h2>
+    <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">選廠別與品號、輸入批號；或只輸入<strong>箱號</strong>，系統會換成箱子裝的批號（箱子已清空時取最後一次裝的批號）。</span><span lang="en">Choose a plant and an item and enter a lot number; or enter only a <strong>box number</strong>, and the system converts it to the lot in the box (for an empty box, the lot it last held).</span></div></div>
+    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">選追溯方向：<strong>反向</strong>追來源，<strong>正向</strong>追去向並附召回範圍。點「查詢」。</span><span lang="en">Choose the direction: <strong>Backward</strong> traces the sources, <strong>Forward</strong> traces the destinations and adds the recall scope. Click "Search".</span></div></div>
+    <div class="step-row"><span class="step-badge">3</span><div><span lang="zh">有列印權限時可「列印」或「匯出 Excel」；表頭會印出查詢條件、追溯起始時間、查詢人與查詢時間，可當作召回演練的紀錄。</span><span lang="en">With print permission you can "Print" or "Export Excel"; the header shows the criteria, trace start, who queried and when, so the output can serve as a record of a recall drill.</span></div></div>
+    <div class="step-row"><span class="step-badge">4</span><div><span lang="zh">不合格品報告（NCR）的明細面板有批號時，會出現「追溯來源」「追溯去向（召回範圍）」兩個按鈕，直接帶入這張 NCR 的廠別、品號與批號。</span><span lang="en">When the detail panel of a non-conformance report (NCR) has a lot number, it shows two buttons, "Trace sources" and "Trace destinations (recall scope)", which open this screen with the NCR's plant, item and lot.</span></div></div>
+
+    <h2 id="supplier-lot"><i class="bi bi-truck me-2 text-primary"></i><span lang="zh">從供應商批號查（供應商召回）</span><span lang="en">Searching by supplier lot (supplier recalls)</span></h2>
+    <p><span lang="zh">供應商通知「某個批號的料有問題」時，對方給的是<strong>他們的</strong>批號。收貨時在進貨單明細（或手機上架時）登記過<strong>供應商批號</strong>，就能從它出發：</span><span lang="en">When a supplier reports a problem with one of its lots, the lot number it gives is <strong>its own</strong>. If the <strong>supplier lot</strong> was recorded on the goods receipt line (or at put-away on the phone), you can start from it:</span></p>
+    <div class="step-row"><span class="step-badge">1</span><div><span lang="zh">選廠別，在<strong>「供應商」</strong>選那家供應商、<strong>「供應商批號」</strong>輸入對方的批號；品號、批號與方向不必填（有輸入箱號時以箱號為準）。點「查詢」。</span><span lang="en">Choose the plant, pick the supplier under <strong>"Supplier"</strong> and enter its lot under <strong>"Supplier Lot"</strong>; item, lot and direction are not needed (a box number, if entered, takes priority). Click "Search".</span></div></div>
+    <div class="step-row"><span class="step-badge">2</span><div><span lang="zh">系統找出這一廠所有登記了這個供應商批號、而且<strong>已經過帳進庫</strong>的收貨，換成我方的批（常常不只一批：分次收貨、分批上架），<strong>固定正向</strong>一起往下追，合併成一棵樹與一份召回範圍。查詢條件會顯示「對到幾個我方批」。</span><span lang="en">The system finds every receipt in this plant that recorded this supplier lot and has <strong>already been posted into stock</strong>, converts them to our lots (often more than one: several receipts, or put-away in batches), traces them all <strong>forward</strong>, and merges the result into one tree and one recall scope. The criteria line shows how many of our lots were matched.</span></div></div>
+    <img class="screen-shot" src="img/lot-trace-supplier.png" data-src-en="img/en/lot-trace-supplier.png" alt="以供應商批號查詢截圖" data-alt-en="Search by supplier lot screenshot" loading="lazy">
+    <div class="screen-shot-caption"><span lang="zh">以「供應商＋供應商批號」查詢（示意）：供應商的一個批分兩次進來，對到我方兩個批，合併往下追</span><span lang="en">Searching by supplier and supplier lot (illustrative): one supplier lot arrived in two receipts, matched two of our lots, and both are traced forward together</span></div>
+    <ul class="lh-lg">
+      <li><span lang="zh">樹的第一列是供應商，下一層是對到的各個我方批，「數量」是對到這個供應商批號的收貨量。若其中一部分又退回同一家供應商，供應商會在樹裡再出現一次並標「見上方」。</span><span lang="en">The first row of the tree is the supplier, and the next level holds each of our matched lots; Qty is the quantity received under this supplier lot. If part of it was returned to the same supplier, the supplier appears again in the tree marked "See above".</span></li>
+      <li><span lang="zh">同一個我方批若混了兩個供應商批（例如分兩次上架、各填不同的供應商批號），起點數量只算相符的那幾次上架；但往下的去向無法再分開，整批都列入召回範圍。</span><span lang="en">If one of our lots mixes two supplier lots (for example two put-aways with different supplier lots), the starting quantity counts only the matching put-aways; further down, the destinations cannot be told apart, so the whole lot is in the recall scope.</span></li>
+      <li><span lang="zh">草稿、作廢的進貨單不算；大小寫不同視為不同批號。查不到時會提示，也可能是你沒有該廠的權限。</span><span lang="en">Draft and void goods receipts do not count; upper and lower case are treated as different lot numbers. If nothing is found you are told so; this can also mean you have no access to that plant.</span></li>
+      <li><span lang="zh">以批號或箱號查詢時，來自收貨、而且有登記供應商批號的批，旁邊會標「供應商批號 …」，召回範圍的「仍在庫」也會帶出來，方便回覆供應商。</span><span lang="en">When searching by lot or box, lots that came from a receipt with a recorded supplier lot are tagged "Supplier lot …", and the "In stock" section of the recall scope shows it too, which helps when replying to the supplier.</span></li>
+    </ul>
+
+    <h2 id="how-to-read"><i class="bi bi-diagram-3 me-2 text-primary"></i><span lang="zh">怎麼看追溯樹</span><span lang="en">Reading the trace tree</span></h2>
+    <ul class="lh-lg">
+      <li><span lang="zh">第一列是起點；往下每縮排一層是上一列的來源（反向）或去向（正向）。「關係」欄說明這一層怎麼連上來，「數量」是那條關係的<strong>淨量</strong>：發料減退料、出貨減銷退、作廢的單據已沖回。</span><span lang="en">The first row is the starting lot; each indented level is a source (backward) or destination (forward) of the row above. The Relation column says how it is linked, and Qty is the <strong>net</strong> quantity of that link: issues minus returns, shipments minus sales returns, with voided documents reversed.</span></li>
+      <li><span lang="zh"><strong>工單層級全連</strong>：一張工單的所有投入都連到它所有的產出，不按比例分配。現場沒有記錄「哪一批原料進了哪一箱成品」，按比例推算是假精度；召回時同一張工單的產出全部列入範圍。</span><span lang="en"><strong>Work-order level linking</strong>: every input of a work order is linked to every output of it, without apportioning. The shop floor does not record which material lot went into which box of product, so apportioning would be false precision; in a recall, all output of the work order is in scope.</span></li>
+      <li><span lang="zh">同一個節點在樹裡第二次出現時標「見上方（已展開）」，不再重複展開（例如同一批原料分兩次投料，或重工後繞回原批號）。</span><span lang="en">A node that appears a second time is marked "See above (already expanded)" and is not expanded again (for example the same material lot issued twice, or rework looping back to the original lot).</span></li>
+      <li><span lang="zh"><strong>追溯起始時間</strong>以前的異動不納入，結果可能不完整；這一批在起始以前就有的量會標「起始前來源」。系統上線批號追溯之前的舊資料沒有追溯所需的工單號與往來對象，不回填。</span><span lang="en">Movements before the <strong>trace start</strong> are not included, so the result may be incomplete; quantities that the lot already had before the start are marked "Before trace start". Older data from before lot tracing was switched on does not carry the work-order and partner keys the trace needs, and it is not back-filled.</span></li>
+      <li><span lang="zh">「未管控批號」（批號空白）的料不再往下展開：不同次進料已經混在一起，展開會把同品號所有異動都連進來。</span><span lang="en">Items that are "Not lot-controlled" (blank lot number) are not expanded further: different receipts are already mixed together, and expanding would pull in every movement of the item.</span></li>
+      <li><span lang="zh">走到你沒有權限的廠時，只顯示「其他廠（無權限）」與品號、數量，不顯示廠別、批號、單號、客戶與供應商。</span><span lang="en">When the trace reaches a plant you have no access to, it shows only "Other plant (no access)" with the item and quantity, not the plant, lot, documents, customers or suppliers.</span></li>
+    </ul>
+
+    <h2 id="recall-scope"><i class="bi bi-megaphone me-2 text-primary"></i><span lang="zh">召回範圍（正向）</span><span lang="en">Recall scope (forward)</span></h2>
+    <img class="screen-shot" src="img/lot-trace-recall.png" data-src-en="img/en/lot-trace-recall.png" alt="召回範圍截圖" data-alt-en="Recall scope screenshot" loading="lazy">
+    <div class="screen-shot-caption"><span lang="zh">正向追溯的樹與召回範圍（示意）：同一張工單的兩箱成品都列入，客戶的量已扣除銷退</span><span lang="en">Forward trace tree and recall scope (illustrative): both boxes of output from the same work order are included, and customer quantities are net of sales returns</span></div>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-20pct"><span lang="zh">區</span><span lang="en">Section</span></th><th><span lang="zh">內容</span><span lang="en">Contents</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">已出貨</span><span lang="en">Shipped</span></td><td><span lang="zh">逐張出貨單與銷退單：客戶、單號、訂單、日期、品號、批號、數量。銷退以負數列出，同一客戶同一批的合計就是扣除銷退後的量。</span><span lang="en">Each shipment and sales return: customer, document, sales order, date, item, lot and quantity. Sales returns are listed as negative quantities, so the total for one customer and lot is the quantity net of returns.</span></td></tr>
+        <tr><td><span lang="zh">仍在庫</span><span lang="en">In stock</span></td><td><span lang="zh">廠別、倉庫、儲位、品號、批號、箱號與現存量。現存量讀庫存餘額，不是由異動推算，與「庫存餘額查詢」一致。</span><span lang="en">Plant, warehouse, location, item, lot, box numbers and quantity on hand. The quantity is read from the inventory balance, not worked out from movements, so it matches Inventory Balance.</span></td></tr>
+        <tr><td><span lang="zh">仍在製</span><span lang="en">In process</span></td><td><span lang="zh">還沒結案的工單（含已完工待入庫）：投入的淨量、到目前的產出與委外加工廠。查不到工單資料時也列在這裡，寧寬勿漏。</span><span lang="en">Work orders not yet closed (including completed but not yet put away): net input, output so far and subcontractors. A work order whose data cannot be found is also listed here, to err on the side of inclusion.</span></td></tr>
+        <tr><td><span lang="zh">已離開</span><span lang="en">Left the company</span></td><td><span lang="zh">報廢、退回供應商，以及工單已結案卻沒有任何產出的投入（重工工單標為「重工損失」）。</span><span lang="en">Scrap, returns to suppliers, and input to work orders that were closed with no output at all (rework orders are shown as "Rework loss").</span></td></tr>
+        <tr><td><span lang="zh">另列</span><span lang="en">Listed separately</span></td><td><span lang="zh">系統無法精確界定去向、需要人工確認的量：未管控批號、起始前來源、無權限的其他廠、跨廠撥出尚未撥入（在途）、去向不在追溯範圍內的出庫（調整、借出、樣品等）、到達深度上限沒有展開的節點。</span><span lang="en">Quantities whose destination the system cannot pin down and that need a manual check: not lot-controlled items, quantities from before the trace start, other plants without access, cross-plant shipments not yet received (in transit), issues whose destination is outside the trace (adjustments, loans, samples and so on), and nodes not expanded because the depth limit was reached.</span></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="field-reference"><i class="bi bi-table me-2 text-primary"></i><span lang="zh">欄位說明</span><span lang="en">Field reference</span></h2>
+    <h3><span lang="zh">查詢條件</span><span lang="en">Query criteria</span></h3>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-20pct"><span lang="zh">條件</span><span lang="en">Condition</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">廠別</span><span lang="en">Plant</span></td><td><span lang="zh">起點批號所在的廠；只列你可以切換的廠。預設為目前廠。</span><span lang="en">Plant of the starting lot; only the plants you can switch to are listed. Defaults to the current plant.</span></td></tr>
+        <tr><td><span lang="zh">品號 / 批號</span><span lang="en">Item / Lot No.</span></td><td><span class="badge bg-danger"><span lang="zh">必填</span><span lang="en">Required</span></span> <span lang="zh">未輸入箱號時兩者都要填。批號不可空白：空白代表未管控批號，無法追溯。</span><span lang="en">Both are required when no box number is entered. The lot number cannot be blank: a blank lot means the item is not lot-controlled and cannot be traced.</span></td></tr>
+        <tr><td><span lang="zh">箱號</span><span lang="en">Box No.</span></td><td><span lang="zh">輸入後以箱子的批號為起點，忽略上面的廠別、品號與批號；查詢後查詢列會回填換算出的批號。查不到、從未裝過，或箱子在你沒有權限的廠時會提示。</span><span lang="en">When entered, the lot in the box is the starting point and the plant, item and lot above are ignored; after the search the query bar shows the converted lot. You are told when the box is not found, has never been filled, or is in a plant you cannot access.</span></td></tr>
+        <tr><td><span lang="zh">供應商 / 供應商批號</span><span lang="en">Supplier / Supplier Lot</span></td><td><span lang="zh">另一種起點：兩者都填時以「供應商＋供應商批號」查詢，固定正向，忽略品號、批號與方向（見<a href="#supplier-lot">從供應商批號查</a>）。只填其中一個會提示條件不足。箱號優先於這兩欄。</span><span lang="en">The other starting point: with both filled in, the search goes by supplier and supplier lot, always forward, ignoring item, lot and direction (see <a href="#supplier-lot">Searching by supplier lot</a>). Filling in only one of them is reported as incomplete criteria. A box number takes priority over these two fields.</span></td></tr>
+        <tr><td><span lang="zh">追溯方向</span><span lang="en">Direction</span></td><td><span lang="zh">反向：追來源（用了哪些料、哪家供應商）。正向：追去向，另附召回範圍。</span><span lang="en">Backward: trace the sources (materials, suppliers). Forward: trace the destinations, with the recall scope.</span></td></tr>
+      </tbody>
+    </table>
+    <h3><span lang="zh">追溯樹欄位</span><span lang="en">Trace tree columns</span></h3>
+    <table class="table table-sm field-table border">
+      <thead><tr><th class="u-width-28pct"><span lang="zh">欄位</span><span lang="en">Field</span></th><th><span lang="zh">說明</span><span lang="en">Guide</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">節點</span><span lang="en">Node</span></td><td><span lang="zh">批號（品號、品名、批、廠別）、工單、供應商、客戶、報廢、在途或無權限的其他廠，以及標記（未管控批號、起始前來源、已截斷、尚無產出）。收貨來、有登記供應商批號的批另標「供應商批號」。批號節點下方另列沒有追溯關係可接的進出，例如調整與借出。</span><span lang="en">A lot (item, name, lot, plant), a work order, a supplier, a customer, scrap, in transit or an other plant without access, with markers (not lot-controlled, before trace start, truncated, no output yet). Lots received with a recorded supplier lot are also tagged "Supplier lot". Under a lot node, movements with no trace link, such as adjustments and loans, are listed separately.</span></td></tr>
+        <tr><td><span lang="zh">關係</span><span lang="en">Relation</span></td><td><span lang="zh">工單淨投入、工單淨產出、淨收進、淨送出、換批號、跨廠調撥、報廢、跨廠撥出。</span><span lang="en">Work order net input, work order net output, net received, net sent out, lot change, cross-plant transfer, scrap, cross-plant shipment.</span></td></tr>
+        <tr><td><span lang="zh">數量</span><span lang="en">Qty</span></td><td><span lang="zh">這條關係的淨量（庫存單位）。</span><span lang="en">Net quantity of the link, in the stock unit.</span></td></tr>
+        <tr><td><span lang="zh">單據</span><span lang="en">Documents</span></td><td><span lang="zh">構成這條關係的單號（含沖回的作廢單）。</span><span lang="en">Document numbers that make up the link (including voided documents that were reversed).</span></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="permissions"><i class="bi bi-shield-lock me-2 text-primary"></i><span lang="zh">權限</span><span lang="en">Permissions</span></h2>
+    <p><span lang="zh">批號追溯是唯讀畫面，但有自己的權限項目，因為結果會列出客戶與供應商。預設除了作業人員以外的角色都可以查詢；列印與匯出 Excel 需要列印權限。管理者可以在權限維護畫面逐角色調整。手機的<a href="../mobile/lot-trace.html">批號追溯摘要</a>除了手機權限，也要有這裡的讀取權。</span><span lang="en">Lot traceability is a read-only screen but has its own permission item, because the result lists customers and suppliers. By default every role except operators can query it; printing and Excel export need the print permission. Administrators can adjust this per role on the permission maintenance screen. The mobile <a href="../mobile/lot-trace.html">lot trace summary</a> needs this read access as well as its mobile permission.</span></p>
+
+<h2 id="related-screens"><i class="bi bi-link-45deg me-2 text-primary"></i><span lang="zh">相關畫面</span><span lang="en">Related screens</span></h2>
+    <p><a href="stock-ledger.html"><span lang="zh">庫存異動帳本</span><span lang="en">Inventory Ledger</span></a> ・ <a href="inventory-balance.html"><span lang="zh">庫存餘額查詢</span><span lang="en">Inventory Balance</span></a> ・ <a href="../qcr/ncr.html"><span lang="zh">不合格品報告（NCR）</span><span lang="en">Non-conformance report (NCR)</span></a> ・ <a href="../rpt/data-audit.html#lot-trace-keys"><span lang="zh">資料稽核：批號追溯鍵漏填</span><span lang="en">Data audit: lot trace key missing</span></a> ・ <a href="../mobile/lot-trace.html"><span lang="zh">手機批號追溯</span><span lang="en">Mobile lot traceability</span></a></p>
+
+
+  </main>
+</div>
+</body>
+</html>

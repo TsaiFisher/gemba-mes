@@ -73,7 +73,7 @@ public interface IErpGateway
 ```
 
 實作放在自己的模組（`Modules/{YourErp}/`），於 `{YourErp}Module.cs` 的
-`RegisterServices` 註冊——不要改 `Program.cs`（見 `CONSULTANT-ARCHITECTURE.md`）。
+`RegisterServices` 註冊——不要改 `Program.cs`（見 CLAUDE.md〈零衝突模組架構〉）。
 
 ### 3.2 一支排程
 

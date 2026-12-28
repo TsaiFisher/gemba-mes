@@ -49,6 +49,8 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
                 .ToListAsync();
 
             await SetPermissionViewBagAsync("WorkCalendar");
+            // 只填機台、沒填工作中心的列排程看不到（delivery-whatif-b3.md §9 #4）：不論有沒有查詢都提示
+            ViewBag.MachineOnly = await WorkCalendarGenerator.FindMachineOnlyAsync(_context, _userContext.PlantId);
             if (!searched) return View((PaginatedList<WorkCalendar>?)null);
 
             var query = _context.Set<WorkCalendar>().AsNoTracking();
@@ -90,9 +92,17 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             }
 
             workCalendar.PlantId ??= _userContext.PlantId;
-            // 正規化為 null（空字串會與唯一索引/三層查詢的 IS NULL 語意不符）
-            workCalendar.WorkCenterId = string.IsNullOrWhiteSpace(workCalendar.WorkCenterId) ? null : workCalendar.WorkCenterId;
-            workCalendar.MachineCode  = string.IsNullOrWhiteSpace(workCalendar.MachineCode)  ? null : workCalendar.MachineCode;
+            // 正規化為 null（空字串會與唯一索引/三層查詢的 IS NULL 語意不符），並由機台主檔補上工作中心
+            var scope = await WorkCalendarGenerator.ResolveScopeAsync(
+                _context, workCalendar.PlantId, workCalendar.WorkCenterId, workCalendar.MachineCode);
+            if (!scope.Ok)
+            {
+                ModelState.AddModelError(nameof(WorkCalendar.MachineCode), ScopeError(scope));
+                await PrepareFormDropdowns();
+                return IsAjax ? PartialView("_Form", workCalendar) : View("_Form", workCalendar);
+            }
+            workCalendar.WorkCenterId = scope.WorkCenterId;
+            workCalendar.MachineCode  = scope.MachineCode;
 
             // 重複檢查鍵對齊唯一索引 (PlantId, WorkCenterId, MachineCode, Date)，不含 ShiftGroupCode
             // （ShiftGroupCode 僅為「以哪個班制展開」的來源註記，非身份鍵；含它會與唯一索引衝突）
@@ -111,6 +121,13 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
 
             _context.Set<WorkCalendar>().Add(workCalendar);
             await _context.SaveChangesAsync();
+
+            // 新增的那天要有可用時段，排程才吃得到（2026-12-23 前新增不重建：
+            // 該範疇沒有別的展開時，新增的一天排程完全看不到）。只重建這一天：
+            // 整月重建會讓這個範疇整月都有自己的時段，蓋過較粗範疇別天手調過的加班。
+            await Generator.GenerateAsync(workCalendar.PlantId, workCalendar.Date.Year, workCalendar.Date.Month,
+                workCalendar.ShiftGroupCode, workCalendar.WorkCenterId, workCalendar.MachineCode,
+                overwrite: false, onlyDates: new[] { workCalendar.Date });
 
             if (IsAjax)
                 return Content("<script>window.toastSuccess && window.toastSuccess(); refreshList && refreshList();</script>", "text/html");
@@ -146,13 +163,22 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             var existing = await _context.Set<WorkCalendar>().FindAsync(id);
             if (existing == null) return NotFound();
 
+            var scope = await WorkCalendarGenerator.ResolveScopeAsync(
+                _context, existing.PlantId, workCalendar.WorkCenterId, workCalendar.MachineCode);
+            if (!scope.Ok)
+            {
+                ModelState.AddModelError(nameof(WorkCalendar.MachineCode), ScopeError(scope));
+                await PrepareFormDropdowns();
+                return IsAjax ? PartialView("_Form", workCalendar) : View("_Form", workCalendar);
+            }
+
             // 先記下影響「可用時段」的舊值：改完要不要重建時段，看的是這幾個欄位有沒有動。
             var before = (existing.ShiftGroupCode, existing.WorkCenterId, existing.MachineCode,
                           existing.Date, existing.TM_WKO);
 
             existing.ShiftGroupCode = workCalendar.ShiftGroupCode;
-            existing.WorkCenterId   = workCalendar.WorkCenterId;
-            existing.MachineCode    = workCalendar.MachineCode;
+            existing.WorkCenterId   = scope.WorkCenterId;
+            existing.MachineCode    = scope.MachineCode;
             existing.Date           = workCalendar.Date;
             existing.WorkStart      = workCalendar.WorkStart;
             existing.WorkEnd        = workCalendar.WorkEnd;
@@ -170,16 +196,17 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
                          existing.Date, existing.TM_WKO);
             if (before != after)
             {
-                await GenerateAsync(after.Date.Year, after.Date.Month, after.ShiftGroupCode,
+                await Generator.GenerateAsync(existing.PlantId, after.Date.Year, after.Date.Month, after.ShiftGroupCode,
                                     after.WorkCenterId, after.MachineCode, overwrite: false);
 
                 var movedScope = (before.ShiftGroupCode, before.WorkCenterId, before.MachineCode,
                                   before.Date.Year, before.Date.Month)
                               != (after.ShiftGroupCode, after.WorkCenterId, after.MachineCode,
                                   after.Date.Year, after.Date.Month);
+                // 舊範疇只重建時段：補表頭會把剛搬走的那一天在舊範疇又長回來
                 if (movedScope)
-                    await GenerateAsync(before.Date.Year, before.Date.Month, before.ShiftGroupCode,
-                                        before.WorkCenterId, before.MachineCode, overwrite: false);
+                    await Generator.GenerateAsync(existing.PlantId, before.Date.Year, before.Date.Month, before.ShiftGroupCode,
+                                        before.WorkCenterId, before.MachineCode, overwrite: false, insertHeaders: false);
             }
 
             if (IsAjax)
@@ -211,15 +238,6 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             return RedirectToAction(nameof(Index), new { searched = true });
         }
 
-        // 取某日排班所用的班別主檔（過濾空碼、查無者略過）
-        private static List<Shift> ShiftsOf(ShiftGroupDay sgd, IReadOnlyDictionary<string, Shift> map)
-        {
-            var list = new List<Shift>();
-            foreach (var c in new[] { sgd.Shift1Code, sgd.Shift2Code, sgd.Shift3Code, sgd.Shift4Code })
-                if (!string.IsNullOrWhiteSpace(c) && map.TryGetValue(c.Trim(), out var sh)) list.Add(sh);
-            return list;
-        }
-
         /// <summary>批次產生工作日曆</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -230,210 +248,52 @@ namespace SmartFactory.MES.Modules.MFG.Controllers
             if (!await _permissionService.CanCreate("WorkCalendar"))
                 return Json(new { success = false, message = _localizer["NoCreatePermission"].Value });
 
-            var (ok, message, _) = await GenerateAsync(
-                year, month, shiftGroupCode, workCenterId, machineCode, overwrite);
-            return Json(new { success = ok, message });
+            var scope = await WorkCalendarGenerator.ResolveScopeAsync(_context, _userContext.PlantId, workCenterId, machineCode);
+            if (!scope.Ok) return Json(new { success = false, message = ScopeError(scope) });
+
+            var r = await Generator.GenerateAsync(
+                _userContext.PlantId, year, month, shiftGroupCode, scope.WorkCenterId, scope.MachineCode, overwrite);
+            var message = r.Status switch
+            {
+                WorkCalendarGenerateStatus.NoShiftGroup    => _localizer["BatchSelectShiftGroup"].Value,
+                WorkCalendarGenerateStatus.ShiftGroupEmpty => _localizer["BatchShiftNotFound"].Value,
+                _                                          => _localizer["BatchGenerateDone", r.Inserted].Value,
+            };
+            return Json(new { success = r.Ok, message });
         }
 
         /// <summary>
-        /// 批次展開的本體。**抽成方法是為了讓 <see cref="Edit(int, WorkCalendar)"/> 也能叫它**：
-        /// 可用時段（<c>WorkCalendarSegment</c>）自 2026-08-26 起含加班（<c>TM_WKO</c>），
-        /// 而加班時數是在這張畫面上逐日改的——改完不重建時段，排程就吃不到那個改動，
-        /// 而且**不會有任何錯誤訊息**：使用者把加班從 0 改成 2 小時、按存檔、成功，
-        /// 然後排程結果一模一樣。權限檢查留在呼叫端（展開是 Create、編輯是 Update）。
+        /// 補上工作中心：把本廠只填機台、沒填工作中心的工作日曆就地補上機台所屬的工作中心並重建時段
+        /// （排程查機台層時段要求工作中心與機台都相符，這些列排程看不到；delivery-whatif-b3.md §9 #4）。
         /// </summary>
-        private async Task<(bool Ok, string Message, int Inserted)> GenerateAsync(
-            int year, int? month, string? shiftGroupCode,
-            string? workCenterId, string? machineCode, bool overwrite)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RepairMachineScope()
         {
-            var plantId = _userContext.PlantId;
-            var wcId = string.IsNullOrWhiteSpace(workCenterId) ? null : workCenterId;
-            var mcId = string.IsNullOrWhiteSpace(machineCode)  ? null : machineCode;
+            if (!await _permissionService.CanUpdate("WorkCalendar"))
+                return Json(new { success = false, message = _localizer["NoUpdatePermission"].Value });
+            if (string.IsNullOrEmpty(_userContext.PlantId))
+                return Json(new { success = false, message = _localizer["WorkCalendar_RepairNoPlant"].Value });
 
-            // 班制未指定時 fallback：指定工作中心 → 該 WC 預設班制；否則 → 本廠預設班制（ShiftGroup.IsDefault）。
-            // ShiftGroup / WorkCenter 皆為 IPlantEntity，查詢已自動限本廠。
-            var effectiveGroup = string.IsNullOrWhiteSpace(shiftGroupCode) ? null : shiftGroupCode;
-            if (effectiveGroup == null && wcId != null)
-                effectiveGroup = await _context.Set<WorkCenter>()
-                    .Where(w => w.WorkCenterCode == wcId)
-                    .Select(w => w.ShiftGroupCode)
-                    .FirstOrDefaultAsync();
-            if (string.IsNullOrWhiteSpace(effectiveGroup))
-                effectiveGroup = await _context.Set<ShiftGroup>()
-                    .Where(g => g.IsDefault)
-                    .Select(g => g.GroupCode)
-                    .FirstOrDefaultAsync();
-            if (string.IsNullOrWhiteSpace(effectiveGroup))
-                return (false, _localizer["BatchSelectShiftGroup"].Value, 0);
-
-            // 載入班制每日排班（含正班/加班工時）
-            var shiftGroupDays = await _context.Set<ShiftGroupDay>()
-                .Where(d => d.GroupCode == effectiveGroup)
-                .ToListAsync();
-
-            if (!shiftGroupDays.Any())
-                return (false, _localizer["BatchShiftNotFound"].Value, 0);
-
-            // 建立每週各天的工時 Map（DayOfWeek 1=週一…7=週日）
-            var dayMap = shiftGroupDays.ToDictionary(d => d.DayOfWeek);
-
-            // 預載班制各日所用班別（供可用時段物化：StartTime/EndTime/Break）
-            var shiftCodes = shiftGroupDays
-                .SelectMany(sgd => new[] { sgd.Shift1Code, sgd.Shift2Code, sgd.Shift3Code, sgd.Shift4Code })
-                .Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!.Trim()).Distinct().ToList();
-            var shiftMap = shiftCodes.Count == 0
-                ? new Dictionary<string, Shift>()
-                : await _context.Shifts.AsNoTracking()
-                    .Where(s => shiftCodes.Contains(s.ShiftCode))
-                    .ToDictionaryAsync(s => s.ShiftCode);
-
-            // 決定展開範圍（月份可選，空白=整年）
-            var monthStart = month.HasValue ? month.Value : 1;
-            var monthEnd   = month.HasValue ? month.Value : 12;
-
-            var rangeStart = new DateOnly(year, monthStart, 1);
-            var rangeEnd   = new DateOnly(year, monthEnd, DateTime.DaysInMonth(year, monthEnd));
-
-            // 去重/覆蓋鍵對齊唯一索引 (PlantId, WorkCenterId, MachineCode, Date)，不含 ShiftGroupCode。
-            HashSet<DateOnly> existingKeys;
-            var existingOvertime = new Dictionary<DateOnly, decimal>();
-            if (overwrite)
-            {
-                // 重產即覆蓋：先刪除範圍內同範圍(廠/WC/機台)既有列，再全部重建（先存檔避免與重建撞唯一索引）
-                var toDelete = await _context.Set<WorkCalendar>()
-                    .Where(wc => wc.PlantId == plantId
-                              && wc.Date >= rangeStart && wc.Date <= rangeEnd
-                              && wc.WorkCenterId == wcId
-                              && wc.MachineCode == mcId)
-                    .ToListAsync();
-                if (toDelete.Count > 0)
-                {
-                    _context.Set<WorkCalendar>().RemoveRange(toDelete);
-                    await _context.SaveChangesAsync();
-                }
-                existingKeys = new HashSet<DateOnly>();
-            }
-            else
-            {
-                // 連 TM_WKO 一起撈：可用時段一律重建，而既有表頭列的加班時數可能被使用者
-                // 在畫面上改過，重建時要以**現存的那個值**為準，不能拿班制的預設值蓋回去
-                // ——否則使用者調過的加班會在下次批次展開時安靜地被還原。
-                existingOvertime = (await _context.Set<WorkCalendar>()
-                    .Where(wc => wc.PlantId == plantId
-                              && wc.Date >= rangeStart && wc.Date <= rangeEnd
-                              && wc.WorkCenterId == wcId
-                              && wc.MachineCode == mcId)
-                    .Select(wc => new { wc.Date, wc.TM_WKO })
-                    .ToListAsync()).ToDictionary(x => x.Date, x => x.TM_WKO);
-                existingKeys = existingOvertime.Keys.ToHashSet();
-            }
-
-            // 載入特殊日（假日 / 補班）
-            var specialDays = await _context.Set<SpecialDay>()
-                .Where(sd => sd.Date >= rangeStart && sd.Date <= rangeEnd)
-                .ToListAsync();
-            var specialDayMap = specialDays.ToDictionary(sd => sd.Date);
-
-            // 可用時段（WorkCalendarSegment）一律就範圍/範疇重建（純班別衍生，物化供 Phase C 走步器）。
-            var oldSegs = await _context.Set<WorkCalendarSegment>()
-                .Where(s => s.PlantId == plantId && s.Date >= rangeStart && s.Date <= rangeEnd
-                         && s.WorkCenterId == wcId && s.MachineCode == mcId)
-                .ToListAsync();
-            if (oldSegs.Count > 0)
-            {
-                _context.Set<WorkCalendarSegment>().RemoveRange(oldSegs);
-                await _context.SaveChangesAsync();
-            }
-
-            var toInsert = new List<WorkCalendar>();
-            var segInsert = new List<WorkCalendarSegment>();
-            var emptyShifts = new List<Shift>();
-            var carry = new List<WorkCalendarSegmentBuilder.Segment>();   // 跨午夜尾段，逐日串接
-
-            for (var m = monthStart; m <= monthEnd; m++)
-            {
-                var daysInMonth = DateTime.DaysInMonth(year, m);
-                for (var d = 1; d <= daysInMonth; d++)
-                {
-                    var date = new DateOnly(year, m, d);
-                    // ISO DayOfWeek：1=週一…7=週日
-                    var isoDow = ((int)date.DayOfWeek + 6) % 7 + 1;
-
-                    // 決定當日適用排班（供工時與時段共用）
-                    ShiftGroupDay? sgd = null;
-                    bool isHoliday = false, weekendNoWork = false;
-                    string? note = null;
-                    if (specialDayMap.TryGetValue(date, out var sd))
-                    {
-                        if (sd.DayType == "Holiday") { isHoliday = true; note = sd.Description; }
-                        else if (sd.DayType == "Overtime")
-                        {
-                            var targetDow = sd.CompensatoryDayOfWeek ?? isoDow;
-                            dayMap.TryGetValue(targetDow, out sgd);
-                            note = sd.Description;
-                        }
-                    }
-                    else if (isoDow <= 5) dayMap.TryGetValue(isoDow, out sgd);
-                    else weekendNoWork = true;
-
-                    // 物化可用時段（每日皆算以串接跨午夜 carry；假日/週末無班別 → 僅 carry）
-                    var dayShifts = (isHoliday || sgd == null) ? emptyShifts : ShiftsOf(sgd, shiftMap);
-
-                    // 加班時數：既有表頭列以現存的 TM_WKO 為準（使用者可能改過），否則用班制當日值。
-                    // 不含加班的話排程走步器永遠只看得到正班，而甘特與 OEE 都是含加班算的。
-                    var otHours = existingOvertime.TryGetValue(date, out var storedOt)
-                        ? storedOt
-                        : (!isHoliday && sgd != null ? sgd.DailyOvertimeHours : 0m);
-                    var otMinutes = (int)Math.Round(otHours * 60m, MidpointRounding.AwayFromZero);
-
-                    var segs = WorkCalendarSegmentBuilder.BuildDay(
-                        dayShifts, carry, out var nextCarry, otMinutes);
-                    carry = nextCarry;
-                    int seq = 0;
-                    foreach (var seg in segs)
-                        segInsert.Add(new WorkCalendarSegment
-                        {
-                            PlantId = plantId, WorkCenterId = wcId, MachineCode = mcId,
-                            Date = date, Seq = ++seq, StartMinute = seg.Start, EndMinute = seg.End
-                        });
-
-                    // WorkCalendar 表頭列：沿用 skip/週末/假日規則
-                    if (existingKeys.Contains(date)) continue;   // 既有列略過（時段已重建於上）
-                    if (weekendNoWork) continue;                 // 週末無特殊日 → 不產生表頭列（節省筆數）
-
-                    decimal tmWks = 0, tmWko = 0;
-                    TimeOnly? workStart = null, workEnd = null;
-                    if (!isHoliday && sgd != null)
-                    {
-                        tmWks = sgd.DailyRegularHours;
-                        tmWko = sgd.DailyOvertimeHours;
-                        workStart = sgd.WorkStart;
-                        workEnd   = sgd.WorkEnd;
-                        if (tmWks >= 24) { workStart = null; workEnd = null; }   // 24h 連續
-                    }
-
-                    toInsert.Add(new WorkCalendar
-                    {
-                        PlantId        = plantId,
-                        ShiftGroupCode = effectiveGroup,
-                        WorkCenterId   = wcId,
-                        MachineCode    = mcId,
-                        Date           = date,
-                        WorkStart      = workStart,
-                        WorkEnd        = workEnd,
-                        TM_WKS         = tmWks,
-                        TM_WKO         = tmWko,
-                        Note           = note
-                    });
-                }
-            }
-
-            if (toInsert.Count > 0) _context.Set<WorkCalendar>().AddRange(toInsert);
-            if (segInsert.Count > 0) _context.Set<WorkCalendarSegment>().AddRange(segInsert);
-            if (toInsert.Count > 0 || segInsert.Count > 0) await _context.SaveChangesAsync();
-
-            return (true, _localizer["BatchGenerateDone", toInsert.Count].Value, toInsert.Count);
+            var r = await Generator.RepairMachineOnlyAsync(_userContext.PlantId);
+            var message = _localizer["WorkCalendar_RepairDoneFmt",
+                r.HeadersMoved, r.SegmentsMoved + r.SegmentsDropped, r.HeadersConflict, r.Unresolved].Value;
+            return Json(new { success = true, message, r.HeadersMoved, r.HeadersConflict, r.Unresolved });
         }
+
+        private WorkCalendarGenerator Generator => new(_context);
+
+        private string ScopeError(WorkCalendarScope s)
+        {
+            var owners = string.Join(", ", s.MachineWorkCenters ?? Array.Empty<string>());
+            return s.ErrorKey switch
+            {
+                WorkCalendarScope.MachineUnknown   => _localizer[s.ErrorKey, s.MachineCode!].Value,
+                WorkCalendarScope.MachineAmbiguous => _localizer[s.ErrorKey, s.MachineCode!, owners].Value,
+                _                                  => _localizer[s.ErrorKey!, s.MachineCode!, s.WorkCenterId!, owners].Value,
+            };
+        }
+
 
         private async Task PrepareFormDropdowns()
         {

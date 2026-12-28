@@ -114,7 +114,7 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ① Index 載入
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public async Task Index_PageLoads_NoJsError()
         {
             var (page, _) = await NewLoggedInPageAsync();
@@ -130,12 +130,29 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ② 新增面板：單一 Title，無雙 header
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public async Task NewPanel_Opens_HasSingleTitle_NoDoubleHeader()
         {
             var (page, panel) = await NewLoggedInPageAsync();
+
+            // CSP 違規（2026-12-01）：MenuWalkSmokeTests 只看**頁面載入**；面板表單是 AJAX 取回後
+            // 經 innerHTML 塞進來的，裡面若有 style="" 或漏 nonce 的 inline script，
+            // 會在**開面板這一刻**被瀏覽器擋掉——畫面不報錯，只是樣式沒套或按鈕沒反應。
+            // R38 只掃 Razor 原始碼，看不到 JS 執行期才組出來的 HTML，所以在這裡補執行期斷言。
+            var cspViolations = new List<string>();
+            page.Console += (_, m) =>
+            {
+                if (m.Type == "error" && m.Text.Contains("Content Security Policy", StringComparison.Ordinal))
+                    cspViolations.Add(m.Text.Split('\n')[0]);
+            };
+
             await panel.GotoIndexAsync(IndexPath);
             await panel.OpenNewPanelAsync(NewButtonSelector, PanelReadySelector);
+
+            Assert.True(cspViolations.Count == 0,
+                $"{IndexPath} 開新增面板時有 {cspViolations.Count} 則 CSP 違規（被瀏覽器擋掉、畫面不會報錯）：\n  "
+                + string.Join("\n  ", cspViolations.Distinct())
+                + "\n固定樣式改用 wwwroot/css/csp-utilities.css 的 class；inline script 要帶 nonce。");
 
             // sidePanelBody 內不應有 offcanvas-header（雙標題 Cx4 回歸守門）
             var innerHeaders = await panel.CountInnerOffcanvasHeadersAsync();
@@ -149,7 +166,7 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ③ 空白送出 → 欄位驗證錯誤，不跳頁
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public virtual async Task NewPanel_EmptySubmit_ShowsValidationError_StaysOnPanel()
         {
             var (page, panel) = await NewLoggedInPageAsync();
@@ -169,7 +186,7 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ④ 關閉按鈕有效
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public async Task NewPanel_CloseButton_ClosesPanelSuccessfully()
         {
             var (page, panel) = await NewLoggedInPageAsync();
@@ -190,7 +207,7 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ⑧ 必填欄位 label 含星號 *
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public virtual async Task NewPanel_RequiredFields_HaveStarInLabel()
         {
             var (page, panel) = await NewLoggedInPageAsync();
@@ -230,7 +247,7 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ⑨ type=number 欄位不得有寫死的小數 step（應為 "any" 或整數）
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public virtual async Task NewPanel_NumberInputs_NoTinyStep()
         {
             var (page, panel) = await NewLoggedInPageAsync();
@@ -290,7 +307,7 @@ namespace SmartFactory.MES.UITests
             ":not([readonly]):not([disabled])";
 
         // ── ⑩ 單一必填欄位缺漏 ────────────────────────────────────────────
-        [Fact]
+        [UiFact]
         public virtual async Task NewPanel_EachRequiredFieldMissing_IsRejected()
         {
             var suffix = NextUniqueSuffix();
@@ -358,7 +375,7 @@ namespace SmartFactory.MES.UITests
         /// PostgreSQL 以 22001 打回來，使用者看到的是通用錯誤或 500，
         /// 而不是「這個欄位太長」。
         /// </summary>
-        [Fact]
+        [UiFact]
         public virtual async Task NewPanel_TextInputs_AllDeclareMaxLength()
         {
             var (page, panel) = await NewLoggedInPageAsync();
@@ -408,7 +425,7 @@ namespace SmartFactory.MES.UITests
         /// 這條確認長度守門有第二層（jQuery 的 data-val-length 或伺服端），
         /// 而不是只靠那個屬性。
         /// </summary>
-        [Fact]
+        [UiFact]
         public virtual async Task NewPanel_OverLongText_RejectedEvenWithoutMaxLengthAttribute()
         {
             var suffix = NextUniqueSuffix();
@@ -458,7 +475,7 @@ namespace SmartFactory.MES.UITests
         /// 送出，把「畫面說要正數、伺服端沒說」的欄位揪出來——負數量會一路過到庫存，
         /// 變成憑空增加的在手量。
         /// </summary>
-        [Fact]
+        [UiFact]
         public virtual async Task NewPanel_NegativeValueInPositiveOnlyField_IsRejected()
         {
             var suffix = NextUniqueSuffix();
@@ -520,7 +537,7 @@ namespace SmartFactory.MES.UITests
         /// 區間倒置不會讓存檔失敗，但會讓所有「日期落在區間內」的查詢永遠查不到，
         /// 症狀是「資料明明建好了卻不生效」，追起來很久。
         /// </summary>
-        [Fact]
+        [UiFact]
         public virtual async Task NewPanel_InvertedDateRange_IsRejected()
         {
             var suffix = NextUniqueSuffix();
@@ -601,7 +618,7 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ⑤ 填必填欄位 → 儲存 → Toast 出現
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public async Task NewPanel_FillAndSave_ShowsSuccessToast()
         {
             var uniqueSuffix = NextUniqueSuffix();
@@ -626,7 +643,7 @@ namespace SmartFactory.MES.UITests
         // ════════════════════════════════════════════════════════════════════
         // ⑥ 儲存後列表刷新（頁面標題仍在，未跳到空白頁）
         // ════════════════════════════════════════════════════════════════════
-        [Fact]
+        [UiFact]
         public async Task NewPanel_SaveSuccess_RefreshesList_PageStillLoaded()
         {
             var uniqueSuffix = NextUniqueSuffix();

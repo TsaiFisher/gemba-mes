@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>批號追溯</value></data>
+  <data name="DocTitle" xml:space="preserve"><value>批號追溯與召回範圍</value></data>
+  <data name="Plant" xml:space="preserve"><value>廠別</value></data>
+  <data name="ProductCode" xml:space="preserve"><value>品號</value></data>
+  <data name="LotNo" xml:space="preserve"><value>批號</value></data>
+  <data name="ContainerId" xml:space="preserve"><value>箱號</value></data>
+  <data name="ContainerIdHint" xml:space="preserve"><value>可只輸入箱號</value></data>
+  <data name="Direction" xml:space="preserve"><value>追溯方向</value></data>
+  <data name="Dir_Backward" xml:space="preserve"><value>反向：追來源（用了哪些料、哪家供應商）</value></data>
+  <data name="Dir_Forward" xml:space="preserve"><value>正向：追去向（含召回範圍）</value></data>
+  <data name="Search" xml:space="preserve"><value>查詢</value></data>
+  <data name="Reset" xml:space="preserve"><value>重設</value></data>
+  <data name="Print" xml:space="preserve"><value>列印</value></data>
+  <data name="ExportExcel" xml:space="preserve"><value>匯出 Excel</value></data>
+  <data name="SearchPrompt" xml:space="preserve"><value>請輸入品號與批號（或箱號），選擇方向後點「查詢」</value></data>
+  <data name="Err_Criteria" xml:space="preserve"><value>請選擇廠別與品號並輸入批號，或輸入箱號。</value></data>
+  <data name="Err_ContainerNotFound" xml:space="preserve"><value>查無此箱號，或箱子從未裝過貨，或箱子所在的廠你沒有權限。</value></data>
+  <data name="Criteria" xml:space="preserve"><value>查詢條件</value></data>
+  <data name="TraceStart" xml:space="preserve"><value>追溯起始時間</value></data>
+  <data name="TraceStartUnset" xml:space="preserve"><value>未設定（全部異動都納入）</value></data>
+  <data name="QueriedBy" xml:space="preserve"><value>查詢人</value></data>
+  <data name="QueriedAt" xml:space="preserve"><value>查詢時間</value></data>
+  <data name="StartNote" xml:space="preserve"><value>追溯起始時間以前的異動不納入，結果可能不完整；起始前就有的量會標示「起始前來源」。</value></data>
+  <data name="WorkOrderNote" xml:space="preserve"><value>同一張工單的所有投入都連到它所有的產出（工單層級全連），不按比例分配：召回時同一張工單的產出全部列入範圍。</value></data>
+  <data name="TruncatedNote" xml:space="preserve"><value>已到達深度上限 {0} 層，部分節點沒有展開。</value></data>
+  <data name="TreeTitle_Backward" xml:space="preserve"><value>追溯樹（來源）</value></data>
+  <data name="TreeTitle_Forward" xml:space="preserve"><value>追溯樹（去向）</value></data>
+  <data name="Node" xml:space="preserve"><value>節點</value></data>
+  <data name="Relation" xml:space="preserve"><value>關係</value></data>
+  <data name="Qty" xml:space="preserve"><value>數量</value></data>
+  <data name="Docs" xml:space="preserve"><value>單據</value></data>
+  <data name="LotLabel" xml:space="preserve"><value>批</value></data>
+  <data name="Processors" xml:space="preserve"><value>委外加工廠</value></data>
+  <data name="AlreadyShown" xml:space="preserve"><value>見上方（已展開）</value></data>
+  <data name="UnlinkedFlow" xml:space="preserve"><value>未連結的進出</value></data>
+  <data name="NodeKind_Lot" xml:space="preserve"><value>批號</value></data>
+  <data name="NodeKind_WorkOrder" xml:space="preserve"><value>工單</value></data>
+  <data name="NodeKind_Supplier" xml:space="preserve"><value>供應商</value></data>
+  <data name="NodeKind_Customer" xml:space="preserve"><value>客戶</value></data>
+  <data name="NodeKind_Scrap" xml:space="preserve"><value>報廢</value></data>
+  <data name="NodeKind_InTransit" xml:space="preserve"><value>在途（尚未撥入）</value></data>
+  <data name="NodeKind_OtherPlant" xml:space="preserve"><value>其他廠（無權限）</value></data>
+  <data name="EdgeKind_WorkOrderInput" xml:space="preserve"><value>工單淨投入</value></data>
+  <data name="EdgeKind_WorkOrderOutput" xml:space="preserve"><value>工單淨產出</value></data>
+  <data name="EdgeKind_PartnerInflow" xml:space="preserve"><value>淨收進</value></data>
+  <data name="EdgeKind_PartnerOutflow" xml:space="preserve"><value>淨送出</value></data>
+  <data name="EdgeKind_LotChange" xml:space="preserve"><value>換批號</value></data>
+  <data name="EdgeKind_CrossPlant" xml:space="preserve"><value>跨廠調撥</value></data>
+  <data name="EdgeKind_Scrap" xml:space="preserve"><value>報廢</value></data>
+  <data name="EdgeKind_InTransit" xml:space="preserve"><value>跨廠撥出</value></data>
+  <data name="Flag_NotLotControlled" xml:space="preserve"><value>未管控批號，不再展開</value></data>
+  <data name="Flag_BeforeTraceStart" xml:space="preserve"><value>起始前來源</value></data>
+  <data name="Flag_Truncated" xml:space="preserve"><value>已截斷</value></data>
+  <data name="Flag_NoOutputYet" xml:space="preserve"><value>尚無產出</value></data>
+  <data name="RecallTitle" xml:space="preserve"><value>召回範圍</value></data>
+  <data name="Sec_Header" xml:space="preserve"><value>表頭</value></data>
+  <data name="Sec_Tree" xml:space="preserve"><value>追溯樹</value></data>
+  <data name="Sec_Shipped" xml:space="preserve"><value>已出貨</value></data>
+  <data name="Sec_InStock" xml:space="preserve"><value>仍在庫</value></data>
+  <data name="Sec_InProcess" xml:space="preserve"><value>仍在製</value></data>
+  <data name="Sec_Departed" xml:space="preserve"><value>已離開</value></data>
+  <data name="Sec_Other" xml:space="preserve"><value>另列</value></data>
+  <data name="Customer" xml:space="preserve"><value>客戶</value></data>
+  <data name="DocNo" xml:space="preserve"><value>單號</value></data>
+  <data name="SalesOrder" xml:space="preserve"><value>訂單</value></data>
+  <data name="Date" xml:space="preserve"><value>日期</value></data>
+  <data name="SalesReturn" xml:space="preserve"><value>銷退</value></data>
+  <data name="Shipment" xml:space="preserve"><value>出貨</value></data>
+  <data name="Warehouse" xml:space="preserve"><value>倉庫</value></data>
+  <data name="Location" xml:space="preserve"><value>儲位</value></data>
+  <data name="QtyOnHand" xml:space="preserve"><value>現存量</value></data>
+  <data name="WorkOrder" xml:space="preserve"><value>工單</value></data>
+  <data name="Status" xml:space="preserve"><value>狀態</value></data>
+  <data name="NetInput" xml:space="preserve"><value>淨投入</value></data>
+  <data name="OutputSoFar" xml:space="preserve"><value>已產出</value></data>
+  <data name="WoUnknown" xml:space="preserve"><value>查無工單資料</value></data>
+  <data name="WoStatus_Planned" xml:space="preserve"><value>已規劃</value></data>
+  <data name="WoStatus_Released" xml:space="preserve"><value>已釋出</value></data>
+  <data name="WoStatus_InProgress" xml:space="preserve"><value>生產中</value></data>
+  <data name="WoStatus_Completed" xml:space="preserve"><value>已完工待入庫</value></data>
+  <data name="WoStatus_Closed" xml:space="preserve"><value>已結案</value></data>
+  <data name="WoStatus_Void" xml:space="preserve"><value>已作廢</value></data>
+  <data name="Kind" xml:space="preserve"><value>類別</value></data>
+  <data name="PartnerOrWorkOrder" xml:space="preserve"><value>往來對象／工單</value></data>
+  <data name="Departed_Scrap" xml:space="preserve"><value>報廢</value></data>
+  <data name="Departed_ReturnedToSupplier" xml:space="preserve"><value>退回供應商</value></data>
+  <data name="Departed_ReworkLoss" xml:space="preserve"><value>重工損失（重工工單結案無產出）</value></data>
+  <data name="Departed_ClosedWithoutOutput" xml:space="preserve"><value>工單結案無產出</value></data>
+  <data name="Other_NotLotControlled" xml:space="preserve"><value>未管控批號：無法精確界定範圍</value></data>
+  <data name="Other_BeforeTraceStart" xml:space="preserve"><value>起始前來源</value></data>
+  <data name="Other_OtherPlant" xml:space="preserve"><value>無權限的其他廠</value></data>
+  <data name="Other_InTransit" xml:space="preserve"><value>在途（尚未撥入）</value></data>
+  <data name="Other_Unlinked" xml:space="preserve"><value>去向不在追溯範圍內</value></data>
+  <data name="Other_Truncated" xml:space="preserve"><value>已截斷（未展開）</value></data>
+  <data name="OtherNote" xml:space="preserve"><value>這一區的量無法由系統精確界定去向，請人工確認。</value></data>
+  <data name="None" xml:space="preserve"><value>無</value></data>
+  <data name="Ex_Headers" xml:space="preserve"><value>區|廠別|倉庫|儲位|品號|品名|批號|箱號|往來對象|工單|單號|訂單|日期|數量|說明</value></data>
+  <data name="SupplierCode" xml:space="preserve"><value>供應商</value></data>
+  <data name="SupplierLotNo" xml:space="preserve"><value>供應商批號</value></data>
+  <data name="SupplierLotHint" xml:space="preserve"><value>或改用「供應商＋供應商批號」查詢：找出收貨時登記了這個供應商批號的我方批，固定正向追去向，全部合併成一份召回範圍（品號、批號、方向不必填）。</value></data>
+  <data name="Err_SupplierCriteria" xml:space="preserve"><value>以供應商批號查詢時，廠別、供應商、供應商批號都必須填寫。</value></data>
+  <data name="Err_SupplierLotNotFound" xml:space="preserve"><value>在此廠別查不到這個供應商、這個供應商批號的已過帳收貨（或你沒有該廠的權限）。</value></data>
+  <data name="SupplierLotsLabel" xml:space="preserve"><value>供應商批號</value></data>
+  <data name="SupplierLotMatched" xml:space="preserve"><value>對到 {0} 個我方批</value></data>
+</root>

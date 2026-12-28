@@ -25,6 +25,7 @@ beforeAll(() => {
             }),
         },
     };
+    require('../html-escape.js');
     require('../stock-picker.js');   // 定義 window.lookupStock / window.pickStockRow
 });
 

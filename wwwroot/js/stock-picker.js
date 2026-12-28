@@ -24,14 +24,7 @@
 
     function row(html, cls) {
         return '<tr><td colspan="5" class="text-center ' + (cls || 'text-muted') + ' py-3">' +
-               esc(html) + '</td></tr>';
-    }
-
-    // 庫存資料來自 API，但儲位／批號都是使用者可輸入的主檔欄位——一律轉義後再進 DOM。
-    function esc(s) {
-        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-        });
+               escHtml(html) + '</td></tr>';
     }
 
     window.lookupStock = function (e, btn) {
@@ -113,16 +106,16 @@
         }
         tbody().innerHTML = rows.map(function (r) {
             return '<tr>' +
-                '<td>' + esc(r.whCode) + '</td>' +
-                '<td>' + esc(r.locationCode) + '</td>' +
-                '<td>' + esc(r.lotNo) + '</td>' +
+                '<td>' + escHtml(r.whCode) + '</td>' +
+                '<td>' + escHtml(r.locationCode) + '</td>' +
+                '<td>' + escHtml(r.lotNo) + '</td>' +
                 // 只顯示儲位在手量：預留是「廠 × 品號」層級、不記儲位，原本的預留量／可用量讀的是恆為 0 的欄位（2026-10-27）
-                '<td class="text-end fw-semibold">' + esc(r.qtyOnHand) + '</td>' +
+                '<td class="text-end fw-semibold">' + escHtml(r.qtyOnHand) + '</td>' +
                 '<td class="text-end">' +
                   '<button type="button" class="btn btn-sm btn-primary" data-action="pickStockRow" ' +
-                    'data-wh="' + esc(r.whCode) + '" data-loc="' + esc(r.locationCode) + '" ' +
-                    'data-lot="' + esc(r.lotNo) + '">' +
-                    esc(m.select || 'OK') +
+                    'data-wh="' + escHtml(r.whCode) + '" data-loc="' + escHtml(r.locationCode) + '" ' +
+                    'data-lot="' + escHtml(r.lotNo) + '">' +
+                    escHtml(m.select || 'OK') +
                   '</button>' +
                 '</td></tr>';
         }).join('');

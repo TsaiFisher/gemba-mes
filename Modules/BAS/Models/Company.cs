@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using SmartFactory.MES.Models;
 
 namespace SmartFactory.MES.Modules.BAS.Models
@@ -84,10 +85,12 @@ namespace SmartFactory.MES.Modules.BAS.Models
 
         public bool IsActive { get; set; } = true;
 
-        /// <summary>供應商資格狀態（pur-domain.md §3）；客戶類公司此欄位忽略。</summary>
+        /// <summary>供應商資格狀態（pur-domain.md §3）；客戶類公司此欄位忽略。只由廠商評鑑核准後回寫。</summary>
+        [BindNever]
         public SupplierQualificationStatus QualificationStatus { get; set; } = SupplierQualificationStatus.Unqualified;
 
         /// <summary>資格到期日（null = 永久有效）；到期後前端提示重新評核。</summary>
+        [BindNever]
         public DateOnly? QualificationExpiry { get; set; }
 
         public DocumentApprovalStatus ApprovalStatus { get; set; } = DocumentApprovalStatus.Approved;

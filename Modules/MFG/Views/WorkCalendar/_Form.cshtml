@@ -47,6 +47,7 @@
         <div class="mb-3">
             <label class="form-label">@Localizer["MachineCodeOpt"]</label>
             <input type="text" class="form-control" asp-for="MachineCode" placeholder="@Localizer["MachinePh"]" maxlength="20" />
+            <div class="form-text text-muted">@Localizer["MachineScopeHint"]</div>
             <span asp-validation-for="MachineCode" class="text-danger small"></span>
         </div>
 

@@ -364,14 +364,12 @@
     var _msWhs       = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(warehouses.Select(w => new { code = (string)w.WhCode })));
     var _msLocs      = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(locations.Select(l => new { wh = (string)l.WhCode, code = (string)l.LocationCode })));
 
-    function _msEsc(v) { return String(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-
     function _msSel(opts, name, req, extra) {
         var s = '<select name="' + name + '" class="form-select form-select-sm' + (extra && extra.cls ? ' ' + extra.cls : '') + '"' +
                 (req ? ' required' : '') + (extra && extra.change ? ' data-action-change="' + extra.change + '"' : '') +
                 (extra && extra.attrs ? ' ' + extra.attrs : '') + '>';
         s += '<option value="">—</option>';
-        opts.forEach(function(o) { s += '<option value="' + _msEsc(o.code) + '">' + _msEsc(o.code) + '</option>'; });
+        opts.forEach(function(o) { s += '<option value="' + escHtml(o.code) + '">' + escHtml(o.code) + '</option>'; });
         return s + '</select>';
     }
 
@@ -379,7 +377,7 @@
     function _msLocOpts(wh) {
         var list = wh ? _msLocs.filter(function (l) { return l.wh === wh; }) : _msLocs;
         return '<option value=""></option>' + list.map(function (l) {
-            return '<option value="' + _msEsc(l.code) + '">' + _msEsc(l.code) + '</option>'; }).join('');
+            return '<option value="' + escHtml(l.code) + '">' + escHtml(l.code) + '</option>'; }).join('');
     }
     function _msPair(sel, from, to) {
         return sel.closest('tr').querySelector('[name="' + sel.name.replace(from, to) + '"]');
@@ -412,7 +410,7 @@
     async function _msReloadSourceDocs() {
         var type = document.getElementById('msSourceType').value;
         var catSel = document.querySelector('#materialSlipForm [name="Category"]');
-        var cat = catSel ? catSel.value : '@(Model?.Category.ToString())';
+        var cat = catSel ? catSel.value : @Json.Serialize(Model?.Category.ToString() ?? "");
         var sel = document.getElementById('msSourceDoc');
         var cur = sel.value;
         try {
@@ -422,7 +420,7 @@
             if (!r.ok) return;
             var list = await r.json();
             sel.innerHTML = '<option value=""></option>' + list.map(function (d) {
-                return '<option value="' + _msEsc(d.id) + '">' + _msEsc(d.text) + '</option>'; }).join('');
+                return '<option value="' + escHtml(d.id) + '">' + escHtml(d.text) + '</option>'; }).join('');
             sel.value = list.some(function (d) { return d.id === cur; }) ? cur : '';
             _msInitSourceDoc();
         } catch (err) { /* 載不到就維持原清單，存檔時伺服器仍會檢查來源 */ }

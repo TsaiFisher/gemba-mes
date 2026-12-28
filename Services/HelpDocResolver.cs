@@ -33,7 +33,7 @@ namespace SmartFactory.MES.Services
             Add("mfg",
                 "Routing", "WorkCalendar", "PlannedDowntime", "MrpRun", "WorkOrder",
                 "ProductionBatch", "BatchRelease",
-                "Schedule", "ScheduleQuery", "PreparationBoard", "Dispatch", "ProductionCompletion",
+                "Schedule", "ScheduleQuery", "DeliveryWhatIf", "PreparationBoard", "Dispatch", "ProductionCompletion",
                 "MachineStatusOrder", "SessionReview", "MaterialSlip", "WorkOrderVariance", "OrderChangeDecision",
                 "WorkOrderProgress", "DefectRate", "WipReport", "Utilization",
                 "ProductionEfficiency", "Oee", "MachineDowntime", "MaterialSlipProgress",
@@ -55,7 +55,7 @@ namespace SmartFactory.MES.Services
                 "DefectCode", "InspectionSpec", "InspectionOrder", "Ncr", "Instrument",
                 "SpcAnalysis");
             Add("inv",
-                "InventoryBalance", "StockMovement", "StockLedger", "WarehouseOps",
+                "InventoryBalance", "StockMovement", "StockLedger", "LotTrace", "WarehouseOps",
                 "MaterialStaging", "ScrapDoc", "LoanDoc", "SampleDoc", "InventoryCount",
                 "StockAdjustment", "ReworkMaterial", "StockTransfer",
                 "CrossPlantTransfer", "InventoryValuation", "LandedCostAllocation",
@@ -103,7 +103,9 @@ namespace SmartFactory.MES.Services
                 // 反方向「選單上有畫面但沒登錄」全站沒有人看。
                 // 它同時是時區三層鏈（廠別 → 個人 → 系統預設）唯一講得清楚的地方。
                 "UserSettings",
-                "SystemParam", "QaAssistant");
+                "SystemParam", "QaAssistant",
+                // AI 用量（B6，2026-12-23）：從管理系統選單走進來，與系統參數同屬全公司共用
+                "AiUsage");
             // 簽核管理（APR）：手冊獨立成一個模組目錄而不併進 sys，理由與 rpt 收報表工具同一條——
             // 手冊的分類跟著使用者走進來的選單路徑走。Approval 一支 controller 對應選單上兩個項目
             // （待我簽核／全部簽核申請），共用同一頁手冊。

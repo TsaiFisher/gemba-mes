@@ -106,3 +106,7 @@ __pycache__/
 # 設定檔備份（含加密連線字串、推播私鑰等）一律不進版控——2026-10-21 曾被 git add -A 帶進 commit
 appsettings.*.json.bak*
 appsettings.*.bak*
+
+# DataProtection 金鑰加密憑證與密碼（docker-compose secrets，見 INSTALL.md「登入金鑰加密」）
+/secrets/
+*.pfx

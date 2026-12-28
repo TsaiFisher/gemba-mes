@@ -191,26 +191,30 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
         {
             if (!await _permissionService.CanDelete(MenuKey)) return Forbid();
             var rec = await _context.Currencies.FindAsync(code);
-            if (rec != null)
+            if (rec == null)
             {
-                // 本幣設定與各單據上的 CurrencyCode 皆為鬆散字串參照（無 DB 層 FK 可攔截），
-                // 主動查核，避免刪除後單據幣別懸空。
-                if (await IsCurrencyInUseAsync(code))
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["CurrencyInUseCannotDelete"].Value });
-                    TempData["ErrorMessage"] = _localizer["CurrencyInUseCannotDelete"].Value;
-                    return RedirectToAction(nameof(Index), new { searched = true });
-                }
-
-                _context.Currencies.Remove(rec);
-                try { await _context.SaveChangesAsync(); }
-                catch (DbUpdateException)
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
-                    return StatusCode(500);
-                }
-                _currencyService.InvalidateCache();
+                if (IsAjax) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                return NotFound();
             }
+
+            // 本幣設定與各單據上的 CurrencyCode 皆為鬆散字串參照（無 DB 層 FK 可攔截），
+            // 主動查核，避免刪除後單據幣別懸空。
+            if (await IsCurrencyInUseAsync(code))
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["CurrencyInUseCannotDelete"].Value });
+                TempData["ErrorMessage"] = _localizer["CurrencyInUseCannotDelete"].Value;
+                return RedirectToAction(nameof(Index), new { searched = true });
+            }
+
+            _context.Currencies.Remove(rec);
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
+                return StatusCode(500);
+            }
+            _currencyService.InvalidateCache();
+
             if (IsAjax) return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
             return RedirectToAction(nameof(Index), new { searched = true });
         }
@@ -373,15 +377,15 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
                 return Json(new { success = false, message = _localizer["OperationFailed"].Value });
 
             var rec = await _context.CurrencyRates.FindAsync(currencyCode, date);
-            if (rec != null)
+            if (rec == null) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+
+            _context.CurrencyRates.Remove(rec);
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
             {
-                _context.CurrencyRates.Remove(rec);
-                try { await _context.SaveChangesAsync(); }
-                catch (DbUpdateException)
-                {
-                    return Json(new { success = false, message = _localizer["DeleteFailed"].Value });
-                }
+                return Json(new { success = false, message = _localizer["DeleteFailed"].Value });
             }
+
             return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
         }
     }

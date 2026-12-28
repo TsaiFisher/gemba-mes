@@ -51,6 +51,7 @@
     <a href="pick.html" class="nav-link"><span lang="zh">出庫下架</span><span lang="en">Pick</span></a>
     <a href="stockcount.html" class="nav-link"><span lang="zh">庫存盤點</span><span lang="en">Stock Count</span></a>
     <a href="stock.html" class="nav-link"><span lang="zh">庫存查詢</span><span lang="en">Stock Query</span></a>
+    <a href="lot-trace.html" class="nav-link"><span lang="zh">批號追溯</span><span lang="en">Lot Traceability</span></a>
     <a href="iqc.html" class="nav-link"><span lang="zh">進料檢驗 IQC</span><span lang="en">Incoming Inspection (IQC)</span></a>
     <a href="issue.html" class="nav-link"><span lang="zh">工單發退料</span><span lang="en">WO Material Issue/Return</span></a>
     <a href="staging.html" class="nav-link"><span lang="zh">備料作業</span><span lang="en">Material Staging</span></a>
@@ -272,6 +273,9 @@
       <div class="col-md-6"><a class="card card-screen h-100 border text-decoration-none text-body" href="stock.html">
         <div class="card-body py-3"><h6 class="fw-bold mb-1"><i class="bi bi-search me-1 text-primary"></i><span lang="zh">庫存查詢</span><span lang="en">Stock Query</span></h6>
         <div class="text-muted small"><span lang="zh">依品號查（東西在哪裡）或依儲位查（這裡有什麼）。</span><span lang="en">By product (where is this thing) or by location (what is in this place).</span></div></div></a></div>
+      <div class="col-md-6"><a class="card card-screen h-100 border text-decoration-none text-body" href="lot-trace.html">
+        <div class="card-body py-3"><h6 class="fw-bold mb-1"><i class="bi bi-diagram-3 me-1 text-primary"></i><span lang="zh">批號追溯</span><span lang="en">Lot Traceability</span></h6>
+        <div class="text-muted small"><span lang="zh">掃箱號或批號：直接來源（工單連同投入的料）與召回範圍的筆數，明細到桌機看。</span><span lang="en">Scan a box or lot: its direct sources (a work order together with the material it used) and the recall-scope counts, with details on the desktop.</span></div></div></a></div>
       <div class="col-md-6"><a class="card card-screen h-100 border text-decoration-none text-body" href="iqc.html">
         <div class="card-body py-3"><h6 class="fw-bold mb-1"><i class="bi bi-shield-check me-1 text-primary"></i><span lang="zh">進料檢驗 IQC</span><span lang="en">Incoming Inspection (IQC)</span></h6>
         <div class="text-muted small"><span lang="zh">供應商來料抽驗；驗證等級怎麼選、拒批之後怎麼走。</span><span lang="en">Sampling incoming supplier material: choosing the verification level and what happens after a rejection.</span></div></div></a></div>
@@ -304,6 +308,7 @@
     <ul>
       <li><span lang="zh"><strong>不會替別人送出</strong>：暫存的每一筆都記著是誰按的送出。換別人登入時，那幾筆會標示「請由原操作者登入後再同步」，等原操作者登入才送出。認不出是誰按的那一筆一律不送，標示為失敗，請在桌機確認後補登，再按「捨棄」。伺服器收到時也會再核對一次是不是同一個帳號，不符就不寫入，顯示同樣的提示。</span><span lang="en"><strong>Never sent on someone else's behalf</strong>: each held item remembers who pressed Submit. If someone else signs in, those items are marked "sign in as the original user to sync it" and wait until that person signs in. An item that does not record who pressed Submit is never sent; it is marked as failed — check and enter it on the desktop, then tap "Discard". The server checks again on arrival that it is the same account; if not, nothing is recorded and the same message is shown.</span></li>
       <li><span lang="zh"><strong>登出前確認</strong>：還有未送出的暫存時按登出，會先詢問；確定登出後資料仍留在這台手機，下次原操作者登入時送出。</span><span lang="en"><strong>Sign-out check</strong>: signing out while held items are still unsent asks for confirmation first; the items stay on this phone and are sent the next time the original user signs in.</span></li>
+      <li><span lang="zh"><strong>填到一半的表單（草稿）</strong>：登出時會一併清除；沒按登出就換人用的話，草稿只有原填寫者看得到，最後一次填寫超過 <strong>7 天</strong>會自動刪除。</span><span lang="en"><strong>Half-filled forms (drafts)</strong>: cleared when you sign out. If the phone is handed over without signing out, a draft is visible only to the person who filled it, and is deleted automatically <strong>7 days</strong> after it was last edited.</span></li>
     </ul>
 
     <!-- FAQ -->

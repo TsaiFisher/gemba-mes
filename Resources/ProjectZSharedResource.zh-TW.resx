@@ -120,6 +120,7 @@
   <data name="InventoryBalance" xml:space="preserve"><value>庫存餘額查詢</value></data>
   <data name="StockMovement" xml:space="preserve"><value>庫存異動明細</value></data>
   <data name="StockLedger" xml:space="preserve"><value>庫存異動帳本</value></data>
+  <data name="LotTrace" xml:space="preserve"><value>批號追溯</value></data>
   <data name="InventoryValuation" xml:space="preserve"><value>庫存評估表</value></data>
   <data name="LandedCostAllocation" xml:space="preserve"><value>進料費用分攤</value></data>
   <data name="WarehouseOps" xml:space="preserve"><value>倉庫作業</value></data>
@@ -150,7 +151,7 @@
   <data name="SheetCloseNoVariance" xml:space="preserve"><value>盤點結帳完成，無差異，未產生調整單。</value></data>
   <data name="GenerateItemsSuccess" xml:space="preserve"><value>快照完成，共產生 {0} 筆明細。</value></data>
   
-  <data name="RecordNotFound" xml:space="preserve"><value>此單據已不存在（可能已被刪除）。</value></data>
+  <data name="RecordNotFound" xml:space="preserve"><value>此筆資料已不存在（可能已被刪除）。</value></data>
   <data name="NoCreatePermission" xml:space="preserve"><value>您沒有新增權限。</value></data>
   <data name="NoUpdatePermission" xml:space="preserve"><value>您沒有修改權限。</value></data>
   <data name="NoDeletePermission" xml:space="preserve"><value>您沒有刪除權限。</value></data>
@@ -213,6 +214,21 @@
   <data name="GanttActualRowSuffix" xml:space="preserve"><value>實際</value></data>
   <data name="PriorityOutOfRange" xml:space="preserve"><value>優先序須介於 1 到 9999 之間。</value></data>
   <data name="ScheduleQuery" xml:space="preserve"><value>排程查詢</value></data>
+  <data name="DeliveryWhatIf" xml:space="preserve"><value>交期試算</value></data>
+  <data name="WhatIfErr_BatchNotFound" xml:space="preserve"><value>找不到可試算的生產批：不屬於本廠，或沒有已投產、生產中的工單。</value></data>
+  <data name="WhatIfErr_PriorityBelowOne" xml:space="preserve"><value>優先序不能小於 1。</value></data>
+  <data name="WhatIfErr_OutsourceDays" xml:space="preserve"><value>委外天數必須是 1 以上的整數。</value></data>
+  <data name="WhatIfErr_OutsourceNotInBatch" xml:space="preserve"><value>試算委外的工序不屬於這個生產批。</value></data>
+  <data name="WhatIfErr_OutsourceNotPending" xml:space="preserve"><value>試算委外的工序已開工或已完工，只能試算尚未開工的工序。</value></data>
+  <data name="WhatIfErr_OvertimeNoShift" xml:space="preserve"><value>加班只能排在有正班的日子。</value></data>
+  <data name="WhatIfErr_OvertimeOverCap" xml:space="preserve"><value>加班超過上限（正班＋加班不超過 24 小時、不跨過午夜）。</value></data>
+  <data name="WhatIfErr_OvertimeUnknownResource" xml:space="preserve"><value>加班的機台不在可排程的機台清單內。</value></data>
+  <data name="WhatIfGantt_Stale" xml:space="preserve"><value>試算之後排程資料有變動，甘特預覽已不是當時的方案，請重新試算。</value></data>
+  <data name="WhatIfGantt_Mismatch" xml:space="preserve"><value>重播的結果與這筆試算紀錄不一致，請重新試算。</value></data>
+  <data name="WhatIfGantt_Legacy" xml:space="preserve"><value>這筆試算紀錄較舊，沒有甘特預覽所需的資料，請重新試算。</value></data>
+  <data name="WhatIfGantt_NoPlan" xml:space="preserve"><value>沒有這個方案。</value></data>
+  <data name="WhatIfGanttOutsourceRow" xml:space="preserve"><value>委外</value></data>
+  <data name="WhatIfGanttOvertimeRowSuffix" xml:space="preserve"><value>（加班）</value></data>
   <data name="PreparationBoard" xml:space="preserve"><value>生產準備看板</value></data>
   <data name="Dispatch" xml:space="preserve"><value>派工作業</value></data>
   <data name="LineStatus" xml:space="preserve"><value>產線即時看板</value></data>
@@ -1312,6 +1328,8 @@
   <data name="AuditEntity_ChartOfAccount" xml:space="preserve"><value>會計科目</value></data>
   <data name="AuditEntity_ChecklistItem" xml:space="preserve"><value>月結檢查項目</value></data>
   <data name="AuditEntity_ClientTelemetryEvent" xml:space="preserve"><value>裝置遙測事件</value></data>
+  <data name="AuditEntity_InferenceUsageRecord" xml:space="preserve"><value>推論用量明細</value></data>
+  <data name="AuditEntity_InferenceUsageDaily" xml:space="preserve"><value>推論用量每日彙總</value></data>
   <data name="AuditEntity_Company" xml:space="preserve"><value>廠商／客戶</value></data>
   <data name="AuditEntity_CompanyContact" xml:space="preserve"><value>廠商／客戶聯絡人</value></data>
   <data name="AuditEntity_Container" xml:space="preserve"><value>容器</value></data>
@@ -1426,6 +1444,7 @@
   <data name="AuditEntity_SampleDocLocationDetail" xml:space="preserve"><value>樣品／客供單儲位明細</value></data>
   <data name="AuditEntity_ScheduleRunChange" xml:space="preserve"><value>排程異動</value></data>
   <data name="AuditEntity_ScheduleRunLog" xml:space="preserve"><value>排程執行紀錄</value></data>
+  <data name="AuditEntity_DeliveryWhatIfRun" xml:space="preserve"><value>交期試算紀錄</value></data>
   <data name="AuditEntity_ScheduleRunState" xml:space="preserve"><value>最近一次排程</value></data>
   <data name="AuditEntity_ScheduledJobRun" xml:space="preserve"><value>每日排程執行紀錄</value></data>
   <data name="AuditEntity_ScrapDoc" xml:space="preserve"><value>報廢單</value></data>
@@ -1460,4 +1479,16 @@
   <data name="AuditEntity_WorkOrderActualCost" xml:space="preserve"><value>工單實際成本</value></data>
   <data name="AuditEntity_WorkOrderMaterial" xml:space="preserve"><value>工單用料</value></data>
   <data name="AuditEntity_WorkOrderOperation" xml:space="preserve"><value>工單工序</value></data>
+  <data name="BackupBanner_Never" xml:space="preserve"><value>尚無任何成功的資料庫備份紀錄。請確認備份排程（scripts/backup-db.sh）已設定並執行過。</value></data>
+  <data name="BackupBanner_Stale" xml:space="preserve"><value>資料庫已超過 {0} 小時沒有成功備份（最近一次：{1}）。請檢查備份排程。</value></data>
+  <data name="BackupBanner_LastFailed" xml:space="preserve"><value>最近一次資料庫備份失敗（{0}）：{1}</value></data>
+  <data name="BackupBanner_Unprotected" xml:space="preserve"><value>最近一次資料庫備份（{0}）既未加密也未異地保存：主機遺失或損毀時備份會一起不見，也可能被直接讀取。</value></data>
+  <data name="BackupBanner_HowTo" xml:space="preserve"><value>處理方式</value></data>
+  <data name="AiUsage" xml:space="preserve"><value>AI 用量</value></data>
+  <data name="AuditEntity_AiUsage.UserQuery" xml:space="preserve"><value>AI 用量・指定使用者查詢</value></data>
+  <data name="WorkCalendar_MachineUnknownFmt" xml:space="preserve"><value>本廠查無機台 {0}（請先在工作中心的機台清單建立）。</value></data>
+  <data name="WorkCalendar_MachineAmbiguousFmt" xml:space="preserve"><value>機台 {0} 屬於多個工作中心（{1}），請指定工作中心。</value></data>
+  <data name="WorkCalendar_MachineNotInWorkCenterFmt" xml:space="preserve"><value>機台 {0} 不屬於工作中心 {1}（所屬：{2}）。</value></data>
+  <data name="WorkCalendar_RepairNoPlant" xml:space="preserve"><value>請先選擇廠別。</value></data>
+  <data name="WorkCalendar_RepairDoneFmt" xml:space="preserve"><value>已補上工作中心：表頭 {0} 筆、時段 {1} 筆；同日已有資料而未處理的表頭 {2} 筆；查無機台或屬多個工作中心而未處理的機台 {3} 台。</value></data>
 </root>

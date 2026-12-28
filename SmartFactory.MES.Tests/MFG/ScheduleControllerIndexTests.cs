@@ -64,10 +64,20 @@ public class ScheduleControllerIndexTests : TestBase
     [Fact]
     public async Task Index_OtherPlantInUrl_UsesThatPlantsTimeZone()
     {
-        // 使用者在 NOTZ 廠、網址帶 NY：迄日要用 NY 的當地日期，不是使用者所在廠
+        // 使用者在 NOTZ 廠、兩廠都有授權、網址帶 NY：迄日要用 NY 的當地日期，不是使用者所在廠
+        _user.Setup(u => u.AllowedPlantIds).Returns(["NOTZ", "NY"]);
         var r = await Build(userPlant: "NOTZ").Index(plantId: "NY", dateTo: null);
 
         Assert.Equal(NyToday.AddDays(14).ToString("yyyy-MM-dd"), DateTo(r));
+    }
+
+    [Fact]
+    public async Task Index_PlantNotAllowed_IsForbidden()
+    {
+        _user.Setup(u => u.AllowedPlantIds).Returns(["NOTZ"]);
+
+        Assert.IsType<ForbidResult>(await Build(userPlant: "NOTZ").Index(plantId: "NY", dateTo: null));
+        _dt.Verify(d => d.GetLocalDate(NyTz), Times.Never);
     }
 
     [Fact]

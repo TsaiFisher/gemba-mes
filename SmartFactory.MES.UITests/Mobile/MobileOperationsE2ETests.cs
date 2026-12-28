@@ -28,7 +28,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 上工頁：開工 → 完工，資料庫有一筆起訖都有的上工紀錄 ───────────────────
 
-        [Fact]
+        [UiFact]
         public async Task Sessions_StartThenComplete_WritesSessionWithStartAndEnd()
         {
             await SeedFixture.ExecAsync($"""DELETE FROM "ProductionSessions" WHERE "DispatchId"='{Dispatch}'""");
@@ -63,7 +63,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 送審中的工單：手機開工被擋，toast 寫出原因，不建上工紀錄 ────────────────
 
-        [Fact]
+        [UiFact]
         public async Task Sessions_Start_WorkOrderPendingApproval_ToastShowsReason()
         {
             await SeedFixture.ExecAsync($"""
@@ -92,7 +92,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 一人多機守門：別張派工還沒下工時開工被擋，toast 指出是哪張派工 ─────────────
 
-        [Fact]
+        [UiFact]
         public async Task Sessions_Start_OperatorStillClockedInElsewhere_ToastNamesThatDispatch()
         {
             // E2E-DP0061 在 E2E-WC03（未開放一人多機），種子 ㉙。admin 在那裡留一筆未下工：
@@ -129,7 +129,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 機台狀態：網址帶機台代號即查出狀態與可用的異動 ───────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task MachineStatus_LoadsMachine_AndOffersEvents()
         {
             var (ctx, page) = await MobileUi.SignInAsync(_fixture);
@@ -146,7 +146,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 排程查詢：以工單號查得到它的派工（卡片顯示工單、工序、機台與時段，不顯示派工單號） ──
 
-        [Fact]
+        [UiFact]
         public async Task ScheduleQuery_ByWorkOrder_ListsItsDispatches()
         {
             var (ctx, page) = await MobileUi.SignInAsync(_fixture);
@@ -166,7 +166,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── 生產準備：切換今天／明天都拿得到資料，不跳錯誤 ──────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task Preparation_TodayAndTomorrow_LoadWithoutError()
         {
             var (ctx, page) = await MobileUi.SignInAsync(_fixture);

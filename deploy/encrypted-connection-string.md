@@ -9,7 +9,7 @@
 
 | 模式 | 適用 | 密碼位置 | 需 SmartFactory 授權套件 |
 |------|------|----------|--------------------------|
-| **A. 環境變數注入** | 授權明示 `allowPlainConnection` 時（正式授權一般不開放） | 主機 `.env` 的 `DB_PASSWORD`（已 gitignore） | 是（`license.json` 一律需要；Security DLL 可省） |
+| **A. 環境變數注入** | 授權明示 `allowPlainConnection` 時（正式授權一般不開放） | 主機 `.env` 的 `DB_APP_PASSWORD`（app 專用角色 `mes_app`；已 gitignore） | 是（`license.json` 一律需要；Security DLL 可省） |
 | **B. 加密連線字串** | 授權制地端部署，需連版控/設定檔都不得見明文 | 加密字串（機器指紋＋LicenseId＋主機板識別碼綁定），寫入未進版控的 `appsettings.Production.json` | 是（`license.json` 由 SmartFactory 依申請碼核發；Security DLL 從 GitHub Releases 下載同版本） |
 
 > 兩者都能讓**版控中的 `appsettings.json` 不含真實密碼**（現況為 `Password=CHANGE_ME` 佔位，安全）。
@@ -77,15 +77,29 @@ dotnet run --project tools/EncryptConnectionString -- \
 
 1. 錨定檔與授權確認結果（`lease.json`）在 `anchor` volume（`/var/lib/smartfactory`），容器重建不變；**不要**設 `hostname` 或
    `SMARTFACTORY_INSTANCE_ID`（指紋不看 hostname；環境變數錨定碼只限 CI，客戶授權會拒絕）。
-2. 工具在映像內，以 `--entrypoint dotnet` 執行（否則會跑成主程式）：
+2. 先準備兩件事，否則下面的指令會失敗：
+   - `.env` 先填好 `DB_PASSWORD`、`DB_APP_PASSWORD`（兩組不同的強密碼，見 `DEVELOPMENT.md` 7.3；後者全新安裝不填會讓資料庫初始化失敗）、
+     `ALLOWED_HOSTS`、`TRUSTED_PROXY_IP`（compose 會先解析整份檔案，缺任何必填變數都直接報錯；
+     `TRUSTED_PROXY_IP` 還不確定時先填 `127.0.0.1`，上線前改成 compose 網路的閘道位址：
+     `docker network inspect "$(basename "$PWD")_default" -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}'`）。
+     `DB_ENCRYPTED` 要到這一步才產生，所以每行前面加 `DB_ENCRYPTED=pending` 暫時通過檢查（只對該行有效，不會寫進 `.env`）。
+   - `touch license.json`：`docker compose run` 會掛載 `./license.json`，不存在時 Docker 會把它建成 root 擁有的空目錄，
+     之後放不進授權檔。
+   - 部署目錄要有 `deploy/db-init/10-mes-app-role.sh`：資料庫第一次初始化時由它建立 app 專用角色 `mes_app`。
+     少了它 Docker 會掛成空目錄、角色不會建立，app 連線會報 `role "mes_app" does not exist`。
+
+   工具在映像內，以 `--entrypoint dotnet` 執行（否則會跑成主程式）：
    ```bash
-   docker compose run --rm --no-deps --entrypoint dotnet app tools/MachineId/SmartFactory.MES.MachineId.dll --init
-   docker compose run --rm --no-deps --entrypoint dotnet app tools/MachineId/SmartFactory.MES.MachineId.dll   # 申請碼
-   docker compose run --rm --no-deps --entrypoint dotnet app tools/EncryptConnectionString/EncryptConnectionString.dll \
-     --license-id <licenseId> --plaintext "Host=db;Port=5432;Database=SmartFactoryMES;Username=dev;Password=<DB_PASSWORD>" \
+   touch license.json
+   DB_ENCRYPTED=pending docker compose run --rm --no-deps --entrypoint dotnet app tools/MachineId/SmartFactory.MES.MachineId.dll --init
+   DB_ENCRYPTED=pending docker compose run --rm --no-deps --entrypoint dotnet app tools/MachineId/SmartFactory.MES.MachineId.dll   # 申請碼
+   DB_ENCRYPTED=pending docker compose run --rm --no-deps --entrypoint dotnet app tools/EncryptConnectionString/EncryptConnectionString.dll \
+     --license-id <licenseId> --plaintext "Host=db;Port=5432;Database=SmartFactoryMES;Username=mes_app;Password=<DB_APP_PASSWORD>" \
      --no-host-binding --verify
    ```
    容器一律是「每 90 天確認」的授權（不綁主機、不讀主機識別碼），所以加密用 `--no-host-binding`（ENC:v2）；指紋自動取 volume 裡的錨定檔。
+   連線字串用非超級使用者 `mes_app`，**不要用 `dev`**（`dev` 是超級使用者，只給初始化、備份、還原用）。
+   既有部署（app 仍以 `dev` 連線）要先做一次性轉換，步驟見 `CONSULTANT-ONBOARDING.md`〈既有部署改用 app 專用資料庫角色〉。
 3. 輸出寫進 `.env`：`DB_ENCRYPTED=ENC:v2:...`。`license.json` 與 `Security/SmartFactory.MES.Security.dll` 放在 compose 同目錄（唯讀掛載），**啟動前必須已存在**。
 4. `docker compose up -d`：Migration 自動套用。第一次啟動為「尚未完成授權確認」（唯讀、`/health` Unhealthy），
    管理員到「授權狀態」頁按「確認授權」後恢復；之後每 90 天一次。
@@ -97,7 +111,8 @@ dotnet run --project tools/EncryptConnectionString -- \
 ## 3. 稽核檢查點（上線前）
 - [ ] 版控中的 `appsettings.json` 不含真實密碼（維持 `CHANGE_ME` 佔位或空字串）。
 - [ ] `appsettings.Production.json`、`license.json`、`.env` 均**未** commit（`git status` 應無此三者）。
-- [ ] 模式 A：`.env` 的 `DB_PASSWORD` 為強密碼、檔案權限 600。
+- [ ] `.env` 的 `DB_PASSWORD`（超級使用者 `dev`）與 `DB_APP_PASSWORD`（app 用的 `mes_app`）是兩組不同的強密碼、檔案權限 600。
+- [ ] app 以 `mes_app` 連線：`docker compose exec db psql -U dev -d SmartFactoryMES -c "SELECT DISTINCT usename FROM pg_stat_activity WHERE datname = 'SmartFactoryMES' AND pid <> pg_backend_pid()"` 只列出 `mes_app`。
 - [ ] 模式 B：`DefaultConnection` 清空、`DefaultEncrypted` 已設；Docker 的 `anchor` volume 已納入備份。
 - [ ] 映像檔內不含任何明文連線字串（`docker history` / 映像掃描確認）。
 

@@ -70,7 +70,7 @@ namespace SmartFactory.MES.UITests.BAS
         /// constraint validation 擋下（不發 fetch、無伺服端驗證訊息），
         /// 改斷言表單為 invalid 且面板未跳頁。
         /// </summary>
-        [Fact]
+        [UiFact]
         public override async Task NewPanel_EmptySubmit_ShowsValidationError_StaysOnPanel()
         {
             var (page, panel) = await NewLoggedInPageAsync();

@@ -264,4 +264,58 @@ public class WorkOrderMaterialReadinessServiceTests : TestBase
         var result = await _svc.CheckAsync("WO-5");
         Assert.Equal(MaterialReadinessStatus.Ready, result.Overall);
     }
+
+    // ── 2026-12-10 手機驗收 G4：比「待發量」不比全額需求 ──────────────────────────
+    // 料已發到現場就離開倉庫、也不再佔本工單預留；原本拿全額需求去比，料全數發完的工單反被判缺料，Block 下開不了工。
+
+    [Fact]
+    public async Task Evaluate_FullyIssued_ReadyEvenWithNoStockLeft()
+    {
+        SeedInventory("ISS", 4m);   // 現場實例：需 10、已發 10，倉庫只剩 4
+        var wo = NewWo("WO-ISS",
+            new WorkOrderMaterial { BomSeq = 1, ProductCode = "ISS", RequiredQty = 10m, IssuedQty = 10m, UomCode = "EA", IssueMethod = MaterialIssueMethod.Push });
+        _context.WorkOrders.Add(wo);
+        await _context.SaveChangesAsync();
+
+        var result = await _svc.EvaluateAsync("WO-ISS");
+
+        Assert.Equal(MaterialReadinessStatus.Ready, result.Overall);
+        var line = Assert.Single(result.Lines);
+        Assert.Equal(0m, line.RequiredQty);   // 尚需備齊量
+    }
+
+    [Fact]
+    public async Task Evaluate_OverIssued_Ready_OpenQtyNotNegative()
+    {
+        var wo = NewWo("WO-OVR",
+            new WorkOrderMaterial { BomSeq = 1, ProductCode = "OVR", RequiredQty = 10m, IssuedQty = 12m, UomCode = "EA", IssueMethod = MaterialIssueMethod.Push });
+        _context.WorkOrders.Add(wo);
+        await _context.SaveChangesAsync();
+
+        var result = await _svc.EvaluateAsync("WO-OVR");
+
+        Assert.Equal(MaterialReadinessStatus.Ready, result.Overall);
+        Assert.Equal(0m, Assert.Single(result.Lines).RequiredQty);
+    }
+
+    [Theory]
+    // 需 10、已發 6 → 待發 4：倉庫 4 夠、3 不夠
+    [InlineData(6, 0, 4, MaterialLineReadiness.Ready)]
+    [InlineData(6, 0, 3, MaterialLineReadiness.Shortage)]
+    // 退回 2 → 待發 6：倉庫 5 不夠（退料要重新備）
+    [InlineData(6, 2, 5, MaterialLineReadiness.Shortage)]
+    [InlineData(6, 2, 6, MaterialLineReadiness.Ready)]
+    public async Task Evaluate_PartiallyIssued_ComparesOpenQty(decimal issued, decimal returned, decimal stock, MaterialLineReadiness expected)
+    {
+        SeedInventory("PRT", stock);
+        var wo = NewWo("WO-PRT",
+            new WorkOrderMaterial { BomSeq = 1, ProductCode = "PRT", RequiredQty = 10m, IssuedQty = issued, ReturnedQty = returned, UomCode = "EA", IssueMethod = MaterialIssueMethod.Pull });
+        _context.WorkOrders.Add(wo);
+        await _context.SaveChangesAsync();
+
+        var line = Assert.Single((await _svc.EvaluateAsync("WO-PRT")).Lines);
+
+        Assert.Equal(expected, line.State);
+        Assert.Equal(10m - (issued - returned), line.RequiredQty);
+    }
 }

@@ -1,4 +1,5 @@
 using Microsoft.Playwright;
+using Xunit;
 
 namespace SmartFactory.MES.UITests.QCR
 {
@@ -12,6 +13,8 @@ namespace SmartFactory.MES.UITests.QCR
     public class InspectionSpecActionSmokeTests : DocActionSmokeTestBase
     {
         public InspectionSpecActionSmokeTests(UiTestFixture fixture) : base(fixture) { }
+
+        private static readonly string[] Items = ["外徑", "長度"];
 
         private string _specCode = "";
 
@@ -31,6 +34,23 @@ namespace SmartFactory.MES.UITests.QCR
 
             await page.FillAsync($"{PanelBodySel} input[name='SpecCode']", _specCode);
             await page.FillAsync($"{PanelBodySel} input[name='SpecName']", "Smoke 測試檢驗規格");
+            for (var i = 0; i < Items.Length; i++)
+            {
+                await page.ClickAsync($"{PanelBodySel} button[data-action='addItemRow']");
+                await page.FillAsync($"{PanelBodySel} input[name='Items[{i}].ItemName']", Items[i]);
+            }
+        }
+
+        /// <summary>
+        /// 原本只建不帶檢驗項目的規格，所以一直沒發現：每個項目會被綁定兩次，兩項以上固定存不進去（2026-12-28）。
+        /// </summary>
+        [UiFact]
+        public async Task 新增時填的檢驗項目_重新打開各有一筆()
+        {
+            var (page, _) = await CreateThenReopenAsync();
+
+            Assert.Equal(Items, await page.EvalOnSelectorAllAsync<string[]>(
+                $"{PanelBodySel} input[name$='.ItemName']", "els => els.map(e => e.value)"));
         }
     }
 }

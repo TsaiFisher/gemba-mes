@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true"><xsd:complexType><xsd:choice maxOccurs="unbounded">
+      <xsd:element name="data"><xsd:complexType><xsd:sequence>
+        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+      </xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" /><xsd:attribute ref="xml:space" /></xsd:complexType></xsd:element>
+      <xsd:element name="resheader"><xsd:complexType><xsd:sequence>
+        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+      </xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" /></xsd:complexType></xsd:element>
+    </xsd:choice></xsd:complexType></xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ScheduleNotRerun" xml:space="preserve"><value>The schedule has not been rerun since this what-if, so "Current schedule" below is still the old one. Apply the checklist, click "Run Schedule" on the Production Schedule screen, then compare again.</value></data>
+  <data name="ScheduleStale" xml:space="preserve"><value>The schedule was rerun at {0}, but data changed afterwards (for example, checklist changes made without rerunning), so "Current schedule" below does not include them. Rerun the schedule, then compare again.</value></data>
+  <data name="Consistent" xml:space="preserve"><value>After the schedule run at {0} the current schedule matches the plan: {1} finishes {2}, and the affected batches match too.</value></data>
+  <data name="Differs" xml:space="preserve"><value>After the schedule run at {0} the current schedule differs from the plan, as shown below. Usually the checklist is not finished, or something else changed after the what-if (releases, reports, machine changes, calendar). Run the what-if again if needed.</value></data>
+  <data name="ColBatch" xml:space="preserve"><value>Batch</value></data>
+  <data name="ColPredicted" xml:space="preserve"><value>Plan</value></data>
+  <data name="ColActual" xml:space="preserve"><value>Current schedule</value></data>
+  <data name="ColDifference" xml:space="preserve"><value>Difference</value></data>
+  <data name="ColDue" xml:space="preserve"><value>Due</value></data>
+  <data name="TargetBadge" xml:space="preserve"><value>Target</value></data>
+  <data name="Unschedulable" xml:space="preserve"><value>Cannot schedule</value></data>
+  <data name="Finished" xml:space="preserve"><value>No open dispatches</value></data>
+  <data name="Same" xml:space="preserve"><value>Same</value></data>
+  <data name="LaterBy" xml:space="preserve"><value>{0} h later</value></data>
+  <data name="EarlierBy" xml:space="preserve"><value>{0} h earlier</value></data>
+  <data name="NotComparable" xml:space="preserve"><value>Not comparable</value></data>
+  <data name="Late" xml:space="preserve"><value>Late</value></data>
+  <data name="ItemsTitle" xml:space="preserve"><value>Checklist status</value></data>
+  <data name="StateDone" xml:space="preserve"><value>Done</value></data>
+  <data name="StateNotDone" xml:space="preserve"><value>Not done</value></data>
+  <data name="StatePast" xml:space="preserve"><value>Date passed</value></data>
+  <data name="StateManual" xml:space="preserve"><value>Manual</value></data>
+  <data name="StateUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="ItemOvertime" xml:space="preserve"><value>{0} overtime {2} h on {1}: the day should run until {3}; the calendar currently runs until {4}.</value></data>
+  <data name="ItemPriority" xml:space="preserve"><value>Batch {0} priority set to {1} (currently {2}).</value></data>
+  <data name="ItemReassign" xml:space="preserve"><value>Dispatch {0} reassigned to {1} (currently {2}).</value></data>
+  <data name="ItemOutsource" xml:space="preserve"><value>Work order {0} op {1} outsourced for {2} working days: not checked by the system.</value></data>
+  <data name="OvertimeUnknownNote" xml:space="preserve"><value>Overtime marked Unknown: older runs did not record the overtime window, or the day is outside the current scheduling window. Run the what-if again to compare.</value></data>
+  <data name="OpenWorkCalendar" xml:space="preserve"><value>Open work calendar</value></data>
+  <data name="OpenProductionBatch" xml:space="preserve"><value>Open production batch</value></data>
+  <data name="OpenSchedule" xml:space="preserve"><value>Open schedule</value></data>
+  <data name="Footer" xml:space="preserve"><value>Calculated from current data; nothing is saved.</value></data>
+</root>

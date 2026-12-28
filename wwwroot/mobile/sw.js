@@ -115,7 +115,12 @@
 // v52：2026-11-20 離線佇列補送帶 X-Enqueued-User-Id，伺服端 409 USER_SESSION_MISMATCH 時標錯誤不重送（js/offline-queue.js）。
 // v53：2026-11-20 報工達派工量會結案前先確認尾數（mfg/reports.page.js、i18n.modules.js 補 report.confirm_close_tail）。
 //      v51／v52 已由 chore/repo-hygiene-1120 使用；兩支合併時保留三段註解、版號取 v53。
-const CACHE_NAME = 'mes-mobile-v53';
+// v54：2026-12-01 離線佇列開啟時清掉最後填寫超過 7 天的草稿（js/offline-queue.js _pruneStaleDrafts）。
+// v55：2026-12-10 上工時物料未備齊（警示）或主管已缺料放行，手機也提醒（mfg/sessions.page.js、i18n.modules.js 補 session.material_warn／material_overridden）。
+// v56：2026-12-21 入庫上架可填供應商批號（inv/putaway.html、inv/putaway.page.js、i18n.modules.js 補 putaway.supplier_lot_label／supplier_lot_ph）。
+// v57：2026-12-21 新增批號追溯摘要頁（inv/lot-trace.html、inv/lot-trace.page.js），倉儲作業清單加入口（inv/list.html），i18n.modules.js 補 lottrace.*／inv.list.lottrace*。
+// v58：2026-12-28 主檔名稱、條碼內容與伺服器訊息放進畫面前一律轉義；共用的轉義函式改由 /js/html-escape.js 提供，各頁 HTML 與腳本都有改。
+const CACHE_NAME = 'mes-mobile-v58';
 
 // ⚠️ 只剩殼層這一個快取。若日後再新增 cache，**一定要同時加進 activate 的保留清單**——
 //    activate 的清理是「保留清單以外一律刪」，看不到的快取名就等於沒被保留，
@@ -132,6 +137,8 @@ const STATIC_ASSETS = [
     OFFLINE_PAGE,
     // data-action 委派器：每一頁的按鈕都靠它，漏了預快取則冷啟動離線時整頁按鈕失效。
     '/js/data-action.js',
+    // 轉義函式：少了它，用到的頁面一組清單就 ReferenceError
+    '/js/html-escape.js',
     '/mobile/css/mobile.css',
     '/mobile/css/index.css',
     '/mobile/js/i18n.js',
@@ -167,6 +174,7 @@ const STATIC_ASSETS = [
     '/mobile/inv/pick.html',            '/mobile/inv/pick.page.js',            '/mobile/css/inv-pick.css',
     '/mobile/inv/putaway.html',         '/mobile/inv/putaway.page.js',         '/mobile/css/inv-putaway.css',
     '/mobile/inv/stock.html',           '/mobile/inv/stock.page.js',           '/mobile/css/inv-stock.css',
+    '/mobile/inv/lot-trace.html',       '/mobile/inv/lot-trace.page.js',
     '/mobile/inv/stockcount.html',      '/mobile/inv/stockcount.page.js',      '/mobile/css/inv-stockcount.css',
     '/mobile/inv/iqc.html',             '/mobile/inv/iqc.page.js',             '/mobile/css/inv-iqc.css',
     '/mobile/workorderexecution/list.html', '/mobile/workorderexecution/list.page.js',

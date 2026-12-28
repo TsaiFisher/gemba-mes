@@ -470,6 +470,8 @@ namespace SmartFactory.MES.Api.Mobile
 
             // §21.5 物料備齊閘口：與桌機共用 MaterialGate。原本手機上工完全不檢查，廠別設 Block 也擋不住手機。
             // 僅在首次開工時檢查（同桌機）；工單已由主管缺料放行則不擋。
+            // 警示（Warning）或主管已缺料放行時照常上工，但要讓作業員知道，與桌機開工的提醒一致（2026-12-10 手機驗收 G6）
+            string? materialWarning = null;
             if (dispatch.Status != DispatchStatus.InProgress)
             {
                 var materialCheck = await MaterialGate.CheckStartAsync(
@@ -482,6 +484,8 @@ namespace SmartFactory.MES.Api.Mobile
                 if (materialCheck.Blocked)
                     return BadRequest(new MobileErrorResult(Error: new("MATERIAL_SHORTAGE",
                         PzText.Get("Mob_MaterialShortageBlocked"))));
+                if (materialCheck.Warned)
+                    materialWarning = materialCheck.Overridden ? "Overridden" : "Shortage";
             }
 
             // 機台狀態閘口（廠別參數 MfgMachineStatusGate，預設 Warning）：與桌機、排程共用 MachineAvailability。
@@ -579,12 +583,22 @@ namespace SmartFactory.MES.Api.Mobile
                 }
             }
 
-            // Warning：照常上工，機台狀態放在 data 讓手機依語系顯示警示（i18n 的 machine.status.*）。
+            // Warning：照常上工，機台狀態與缺料狀態放在 data 讓手機依語系顯示警示
+            // （i18n 的 machine.status.*、session.material_warn／session.material_overridden）。
+            var messages = new List<string>();
+            if (materialWarning != null)
+                messages.Add(PzText.Get(materialWarning == "Overridden"
+                    ? "Mob_ClockInMaterialOverridden" : "Mob_ClockInMaterialShortageWarn"));
+            if (machineCheck.Warned)
+                messages.Add(PzText.Get("Mob_ClockInMachineWarnFmt", MachineStatusLabel(machineCheck.Status)));
             var result = new MobileOkResult(
-                Data: new { session.SessionId, MachineWarning = machineCheck.Warned ? machineCheck.Status?.ToString() : null },
-                Message: machineCheck.Warned
-                    ? PzText.Get("Mob_ClockInMachineWarnFmt", MachineStatusLabel(machineCheck.Status))
-                    : PzText.Get("Mob_ClockInOk"));
+                Data: new
+                {
+                    session.SessionId,
+                    MachineWarning  = machineCheck.Warned ? machineCheck.Status?.ToString() : null,
+                    MaterialWarning = materialWarning
+                },
+                Message: messages.Count > 0 ? string.Join(" ", messages) : PzText.Get("Mob_ClockInOk"));
             return await SaveSyncOrConflictAsync(req.ClientId, req.ClientTimestamp, "/api/mobile/sessions", result);
         }
 
@@ -894,7 +908,7 @@ namespace SmartFactory.MES.Api.Mobile
             if (dispatch.Status == DispatchStatus.Closed)
                 await _costAccrual.CloseOpenSessionsAsync(dispatch, reportedAt);
 
-            var result = new MobileOkResult(Data: new { report.ReportId },
+            var result = new MobileOkResult(Data: new { report.ReportId, BoxWarning = boxWarning },
                 Message: WithBoxWarning(PzText.Get("Mob_ReportOk"), boxWarning));
             var saved  = await SaveSyncOrConflictAsync(req.ClientId, req.ClientTimestamp, "/api/mobile/reports", result);
 
@@ -976,7 +990,8 @@ namespace SmartFactory.MES.Api.Mobile
             if (dispatch.Status == DispatchStatus.Closed)
                 await _costAccrual.CloseOpenSessionsAsync(dispatch, endAt);
 
-            var result = new MobileOkResult(Message: WithBoxWarning(PzText.Get("Mob_CompleteOk"), boxWarning));
+            var result = new MobileOkResult(Data: new { BoxWarning = boxWarning },
+                Message: WithBoxWarning(PzText.Get("Mob_CompleteOk"), boxWarning));
             var saved  = await SaveSyncOrConflictAsync(req.ClientId, req.ClientTimestamp,
                 $"/api/mobile/sessions/{sessionId}/complete", result);
 

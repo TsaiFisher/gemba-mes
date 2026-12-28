@@ -1,14 +1,14 @@
 {
   "sourcePath": "Modules/INV/Controllers/WarehouseApiController.Fulfillment.cs",
-  "sourceHash": "f1ff94fa3c860f2c3e782ff6780b0282ee005ad914d0574f97196659ee44c01c",
+  "sourceHash": "7e0cfd8f300a126e8b319c5321c47f4c5c049a96dc44c6436546f9e5bcd5933f",
   "entries": [
     {
-      "slug": "code-inv-warehouseapicontroller-fulfillment-61e28d80",
+      "slug": "code-inv-warehouseapicontroller-fulfillment-54396fa8",
       "lang": "zh",
-      "headingPath": "庫存管理 › 裝入箱子：這次上架的量放進這個空箱，箱子綁到批號",
-      "text": "箱子與批號的綁定規則說明｜本次上架的數量會被放入一個空箱中，並且這個箱子會與特定的批號進行關聯。如果沒有填寫批號，系統會自動生成一個批號；若使用者手動輸入批號，則必須是本廠此品號尚未使用的批號。",
+      "headingPath": "庫存管理 › 這次上架的貨在供應商那邊的批號選填，只用於採購收貨",
+      "text": "上架可填供應商批號｜上架時可選填這批貨在供應商那邊的批號，只用於採購收貨；沒填就沿用收貨明細的供應商批號。",
       "approved": true,
-      "sourceSectionHash": "7b4d66930ef8744438c618864f8a4bc39752373bae47ae671d533546592a8da6"
+      "sourceSectionHash": "a32674300083514ac9b01027ca37463cbcd53624e99458573388ab2348bb6ca8"
     },
     {
       "slug": "code-inv-warehouseapicontroller-fulfillment-bb94204f",
@@ -27,20 +27,12 @@
       "sourceSectionHash": "b0846a54d58f5760198c6333f1509af4074cbd374b8c44229ae2aeda333280f4"
     },
     {
-      "slug": "code-inv-warehouseapicontroller-fulfillment-00ef7345",
+      "slug": "code-inv-warehouseapicontroller-fulfillment-1c980598",
       "lang": "zh",
-      "headingPath": "庫存管理 › 存貨計價一律以採購單價為基礎",
-      "text": "庫存計價以採購單價為基礎｜系統計算的存貨成本會直接採用採購單價作為基礎；收貨時若有價格調整，產生的差額將會記錄在應付帳款端，不會回沖到存貨數量上。",
+      "headingPath": "庫存管理 › 批號：這次沒指定、也沒裝箱時，用收貨單上的批號",
+      "text": "上架沒指定批號時沿用收貨單的批號｜採購收貨上架時沒指定批號、也沒裝箱（裝箱會產生新批號），系統用收貨單上的批號，批號管控品不裝箱也能上架。",
       "approved": true,
-      "sourceSectionHash": "5e7b50d9862434dae0f24747bc2d655d7c6369acfc12e5675a57260cda4c4636"
-    },
-    {
-      "slug": "code-inv-warehouseapicontroller-fulfillment-a0c3c202",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 尚未放行前允許暫存待驗倉，不受單據記錄的一般倉別限制",
-      "text": "進貨上架時的倉別比對｜尚未放行前可以先上架到待驗倉，不受單據上記錄的倉別限制；能進正常倉時，才會比對單據上的倉別。",
-      "approved": true,
-      "sourceSectionHash": "9e79700c6e9baf81e22dc08447794592b81084aa6db43745c036fb0ada38899b"
+      "sourceSectionHash": "b9bdc785fbfd6fa6dc79e01dafa1888e79fa900a98374b0b96e86389c45d73c1"
     },
     {
       "slug": "code-inv-warehouseapicontroller-fulfillment-b317beb5",
@@ -51,14 +43,6 @@
       "sourceSectionHash": "63b901c2c38799734e65e5c459808f1d147e4bf25358d550c8bc7a68f5774ed6"
     },
     {
-      "slug": "code-inv-warehouseapicontroller-fulfillment-4f83a8e3",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 以下三件與上架同一交易：任一失敗則這次上架整筆不算",
-      "text": "委外收貨上架連帶的入帳與上架同進退｜委外收貨上架時，連帶的委外重工加工費轉損失、超耗扣款分錄與委外派工完工量回寫，都和這次上架在同一筆交易內完成；其中任何一項失敗，這次上架整筆不算，不會留下「貨已入庫、帳沒跟上」的情況。",
-      "approved": true,
-      "sourceSectionHash": "cbb7e5c9be1485f040b2c951cfb15bd53245a21b44104d88d90baef2236fc3e9"
-    },
-    {
       "slug": "code-inv-warehouseapicontroller-fulfillment-267f66f9",
       "lang": "zh",
       "headingPath": "庫存管理 › 進到一般倉＝合格入庫→ 回寫委外派工完工量",
@@ -67,36 +51,12 @@
       "sourceSectionHash": "ef85372fa42de741050a2d67455a692cdc7b9d95798bd9a1f62eb9478ca481d3"
     },
     {
-      "slug": "code-inv-warehouseapicontroller-fulfillment-8b3c3059",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 委外超耗扣款：借 2152 進貨暫估應付／貸 1401 存貨",
-      "text": "委外超耗扣款借應付暫估、貸存貨｜委外超耗扣款的分錄是借 2152 進貨暫估應付、貸 1401 存貨。貸方用存貨而不是進料差異：被報廢的料已實體消失，向廠商求償等於用應付換回這筆料錢；記成差異會讓損益多出一筆不存在的收益，而料錢會一直留在存貨科目。",
-      "approved": true,
-      "sourceSectionHash": "b9fb671d27298f95583c156c273104a04109cc39ae26cb069e678446d0216b91"
-    },
-    {
       "slug": "code-inv-warehouseapicontroller-fulfillment-3c91955b",
       "lang": "zh",
       "headingPath": "庫存管理 › 完整模式下架＝貨實際退出正常倉 → 就這批下架量負向回沖來源進貨",
       "text": "庫存下架的數量計算規則說明｜當以完整模式進行下架時，實際退出的貨物會導致對來源進貨單應付產生負向回沖。此時，下架的數量單位會根據明細上的退貨數量與庫存數量比例換算成進貨單位，若比例為一比一則數值不變。此外，如果與下架進行同一筆交易時，回沖或折讓草稿處理失敗，本次下架的整筆記錄將不會生效。",
       "approved": true,
-      "sourceSectionHash": "c7f1421effc330cf44995586eccfca3da48e172d487b8a1b07a2e7d8b20fd3d2"
-    },
-    {
-      "slug": "code-inv-warehouseapicontroller-fulfillment-d5fd04be",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 缺口存在就開折讓單草稿",
-      "text": "進貨退回有未回沖缺口時自動開折讓單草稿｜進貨退回下架後若仍有未回沖的金額，系統自動產生折讓單草稿；倉庫下架與退貨單畫面都會觸發，但同一張退貨單只會有一張折讓單。",
-      "approved": true,
-      "sourceSectionHash": "922225f75700a5f617f351c153eb4543baa9019410e51da7e013d6ab687297d5"
-    },
-    {
-      "slug": "code-inv-warehouseapicontroller-fulfillment-76f3267b",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 入庫成本取原出貨異動實際扣掉的單位成本，不是銷退單上的售價",
-      "text": "單據成本計算依實際出貨成本為準｜系統在計算入庫成本時，會使用實際從原出貨記錄扣除的單位成本，而不是直接採用銷退單上的售價。這樣做是為了避免將錯誤的售價作為成本資料寫入存貨科目和庫存明細帳，防止移動平均成本被污染，進而影響未來所有出貨時計算的銷貨成本。",
-      "approved": true,
-      "sourceSectionHash": "5b8e915ed331157438ddf931c9f8f4c74166814f1a85b2cd94da80188d8654b0"
+      "sourceSectionHash": "cbb7e5c9be1485f040b2c951cfb15bd53245a21b44104d88d90baef2236fc3e9"
     },
     {
       "slug": "code-inv-warehouseapicontroller-fulfillment-ce36612c",
@@ -112,23 +72,15 @@
       "headingPath": "庫存管理 › 完整模式上架＝退回貨實際入正常倉 → 就這批上架量負向回沖來源出",
       "text": "庫存入庫計算依據實際上架數量｜退回貨物實際進入正常倉的數量，會用這個數量來負向調整來源出貨單應收帳款。在計算時，系統會根據「退回數量」和「庫存數量」的比例來換算成銷售單位當量。如果這次操作與上架是同一筆交易，若回沖或折讓草稿失敗，則本次的上架動作將不會被計入。",
       "approved": true,
-      "sourceSectionHash": "d77eb403e310597b43d5335796692452d57396cc4f3afd960fe8e440b7219d0c"
+      "sourceSectionHash": "c7f1421effc330cf44995586eccfca3da48e172d487b8a1b07a2e7d8b20fd3d2"
     },
     {
-      "slug": "code-inv-warehouseapicontroller-fulfillment-04744127",
+      "slug": "code-inv-warehouseapicontroller-fulfillment-a3054b61",
       "lang": "zh",
-      "headingPath": "庫存管理 › 本次上架要併入單位成本、但不再產生分錄的既有存貨價值",
-      "text": "併入成本計算規則說明｜本次上架時，會將既有的存貨價值以本幣方式併入單位成本中。若分批進行上架，則會根據實際的數量比例來攤分該筆併入金額。",
-      "approved": true,
-      "sourceSectionHash": "757a9e5404d8033e36902423928d4ce51adb375f36cbaafd4117603671e64684"
-    },
-    {
-      "slug": "code-inv-warehouseapicontroller-fulfillment-7f1ecc97",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 把「未回沖缺口」接在成功訊息後面",
-      "text": "上架成功訊息會附上未回沖缺口｜上架成功時，如果有金額未能回沖（例如來源發票已結清），成功訊息後會接著顯示這個缺口，提醒操作員有一筆錢沒有進到帳上；沒有缺口時只顯示原本的訊息。",
-      "approved": true,
-      "sourceSectionHash": "af38902c9eaa8ba0cbcda0f3775f28e07ff83366590dc5514a768111e3dc6bc7"
+      "headingPath": "庫存管理 › 行層追溯鍵：一張單據對多張工單時由行覆寫表頭",
+      "text": "單據到工單的追溯資訊以行為準｜當一張單據對應多張工單時，系統會以該行的資料來決定和顯示主要的追溯資訊。",
+      "approved": false,
+      "sourceSectionHash": "a58b89ec7c81b01045cb75f6cbb2647dc3d4b8eeff67410c380b085a48325c0c"
     },
     {
       "slug": "code-inv-warehouseapicontroller-fulfillment-d6f2b426",
@@ -147,28 +99,12 @@
       "sourceSectionHash": "d4447be0d73efa0718f3acbe139532e9079afafbfe9fa144f45a1721d5373b97"
     },
     {
-      "slug": "code-inv-warehouseapicontroller-fulfillment-c52f54f4",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 過帳路徑內含日記帳自身 ，須以顯式交易包住單筆上架過帳與後續存檔",
-      "text": "單筆上架的過帳與存檔一次完成｜單一儲位上架時，庫存過帳、分錄與後續存檔在同一筆交易內完成，任何一步失敗就整筆不算。",
-      "approved": true,
-      "sourceSectionHash": "33bfa3b7f0a33b6ff0ae4693f8143fcdceb446bb57ed1e265fc61e161a88373c"
-    },
-    {
       "slug": "code-inv-warehouseapicontroller-fulfillment-b358e2c2",
       "lang": "zh",
       "headingPath": "庫存管理 › 出庫下架核心：支援多儲位，逐筆查儲位後過帳",
       "text": "出庫下架後續帳務會同步處理｜當進行出庫下架時，與系統將貨物歸位（入庫）的流程一樣，所有相關的後續帳務作業，例如進貨退回沖銷或折讓草稿，都會在提交資料前於同一個交易中完成。",
       "approved": true,
       "sourceSectionHash": "1b6c89962d95fdb0ecbf3e56603a949ab0166780ed912767a6b27b29f2227b15"
-    },
-    {
-      "slug": "code-inv-warehouseapicontroller-fulfillment-493e99eb",
-      "lang": "zh",
-      "headingPath": "庫存管理 › 後續存檔，避免迴圈中途失敗造成部分儲位已過帳、其餘未過帳的不一致",
-      "text": "多儲位下架全部成功或全部不算｜一次從多個儲位下架時，所有儲位的過帳與後續存檔在同一筆交易內完成，不會出現部分儲位已過帳、其餘未過帳的情況。",
-      "approved": true,
-      "sourceSectionHash": "90da38f8780e9ba916554446cf1b2275cb10562c88cfc1b20305127c5135efe6"
     }
   ]
 }

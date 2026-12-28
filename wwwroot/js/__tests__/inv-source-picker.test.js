@@ -16,6 +16,7 @@
 // jest 的轉換管線，istanbul 插不了樁，覆蓋率會恆為 0%。這些是瀏覽器腳本、沒有
 // module.exports，但公開函式都掛在 window 上，require 執行完同樣拿得到。
 beforeAll(() => {
+    require('../html-escape.js');
     require('../inv-source-picker.js');  // 定義 window.fillSourceLine 等
 });
 
@@ -70,4 +71,23 @@ test('即使 select2 已載入（走 jQuery 分支），仍派發原生 change �
     expect(triggerSpy).toHaveBeenCalled();        // select2 顯示同步路徑有走
     expect(docHits).toBe(1);                        // 且原生委派仍被觸發（修正前此處為 0）
     expect(tr.querySelector('.product-select').value).toBe('P001');
+});
+
+test('showSourcePicker：品號與批號裡的標記只顯示成文字，選取後原值不變', () => {
+    // 2026-12-28 白箱 F3：原本把整筆 JSON 直接放進單引號屬性，值裡有單引號就會跳出屬性
+    const shown = jest.fn();
+    global.bootstrap = { Modal: class { show() { shown(); } hide() {} } };
+    const evil = `A'><img src=x data-pwn onerror="globalThis.__pwn=1">&#39;`;
+    const line = { docNo: evil, lineNo: 1, productCode: evil, qty: 5, remaining: 3, uomCode: evil };
+    const onSelect = jest.fn();
+
+    window.showSourcePicker([line], onSelect);
+
+    expect(shown).toHaveBeenCalled();
+    expect(document.querySelector('[data-pwn]')).toBeNull();
+    expect([...document.querySelectorAll('#sourcePickerModal tbody td')].slice(0, 6).map(td => td.textContent))
+        .toEqual([evil, '1', evil, '5', '3', evil]);
+    document.querySelector('.btn-pick').click();
+    expect(onSelect).toHaveBeenCalledWith(line);
+    delete global.bootstrap;
 });

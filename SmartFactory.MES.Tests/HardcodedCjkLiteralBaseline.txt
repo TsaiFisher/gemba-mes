@@ -20,6 +20,9 @@ Services/LicenseHostGate.cs	*
 Services/LicenseBlockedHost.cs	*
 Services/ConnectionStringCipher.cs	*
 
+# 啟動期設定錯誤（DataProtection 憑證載不起來）：只在啟動時擲出、寫進日誌給部署維運看，不經使用者介面
+Services/DataProtectionKeyProtection.cs	*
+
 # 寫入稽核紀錄（AuditLog.Description）的文字：屬資料而非介面，存入當下即定稿
 Api/Mobile/MobileAuthController.cs	$"登入失敗（帳號不存在）：{req.Username}"
 Api/Mobile/MobileAuthController.cs	"手機版登入待輸入兩階段驗證碼"

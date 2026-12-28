@@ -461,13 +461,13 @@ function appendSourceLine(l) {
     var idx  = document.querySelectorAll('#linesBody tr').length;
     var step = window.uomStepOf ? window.uomStepOf(l.uomCode || '') : '0.0001';
     var prodOpts = (lineTemplate.products || []).map(function (p) {
-        return `<option value="${p.productCode}" data-uom="${p.stockUom}"${p.productCode === l.productCode ? ' selected' : ''}>${p.productCode} — ${p.productName}</option>`;
+        return `<option value="${escHtml(p.productCode)}" data-uom="${escHtml(p.stockUom)}"${p.productCode === l.productCode ? ' selected' : ''}>${escHtml(p.productCode)} — ${escHtml(p.productName)}</option>`;
     }).join('');
     var uomOpts = (lineTemplate.uoms || []).map(function (u) {
-        return `<option value="${u.uomCode}"${u.uomCode === l.uomCode ? ' selected' : ''}>${u.uomCode}</option>`;
+        return `<option value="${escHtml(u.uomCode)}"${u.uomCode === l.uomCode ? ' selected' : ''}>${escHtml(u.uomCode)}</option>`;
     }).join('');
     var whOpts  = (lineTemplate.warehouses || []).map(function (w) {
-        return `<option value="${w.whCode}">${w.whCode}</option>`;
+        return `<option value="${escHtml(w.whCode)}">${escHtml(w.whCode)}</option>`;
     }).join('');
 
     var tr = document.createElement('tr');
@@ -475,16 +475,16 @@ function appendSourceLine(l) {
         <td>${idx + 1}<input type="hidden" name="Lines[${idx}].LineNo" value="${idx + 1}"/></td>
         <td><select name="Lines[${idx}].ProductCode" class="form-select form-select-sm line-product" data-action-change="onProductChange"><option value="">--</option>${prodOpts}</select></td>
         <td><select name="Lines[${idx}].UomCode" class="form-select form-select-sm line-uom" data-action-change="onUomChange"><option value="">--</option>${uomOpts}</select></td>
-        <td><input type="number" name="Lines[${idx}].RequiredQty" class="form-control form-control-sm line-qty text-end" step="${step}" min="0.0001" value="${l.requiredQty}"/></td>
+        <td><input type="number" name="Lines[${idx}].RequiredQty" class="form-control form-control-sm line-qty text-end" step="${step}" min="0.0001" value="${escHtml(l.requiredQty)}"/></td>
         <td><div class="form-control-plaintext text-end small">0</div><input type="hidden" name="Lines[${idx}].PickedQty" value="0"/></td>
         <td>
             <div class="input-group input-group-sm mb-1"><select name="Lines[${idx}].FromWarehouseCode" class="form-select form-select-sm line-from-wh" data-action-change="onLineWhChange"><option value="">--</option>${whOpts}</select><button type="button" class="btn btn-outline-secondary" data-action="lookupStock" data-wh-field="FromWarehouseCode" data-loc-field="FromLocationCode" data-no-product-msg="@Localizer["SelectProductFirst"]" title="@Localizer["LookupStock"]" aria-label="@Localizer["LookupStock"]"><i class="bi bi-search"></i></button></div>
             <select name="Lines[${idx}].FromLocationCode" class="form-select form-select-sm line-from-loc" data-action-change="onLineLocChange">${buildLineLocOpts('')}</select>
         </td>
         <td>
-            <div class="form-control-plaintext small">${l.sourceWorkOrderId || '—'}</div>
-            <input type="hidden" name="Lines[${idx}].SourceWorkOrderId" value="${l.sourceWorkOrderId || ''}"/>
-            <input type="hidden" name="Lines[${idx}].SourceDispatchId" value="${l.sourceDispatchId || ''}"/>
+            <div class="form-control-plaintext small">${escHtml(l.sourceWorkOrderId || '—')}</div>
+            <input type="hidden" name="Lines[${idx}].SourceWorkOrderId" value="${escHtml(l.sourceWorkOrderId || '')}"/>
+            <input type="hidden" name="Lines[${idx}].SourceDispatchId" value="${escHtml(l.sourceDispatchId || '')}"/>
         </td>
         <td><input type="text" name="Lines[${idx}].Remarks" class="form-control form-control-sm" maxlength="500"/></td>
         <td><button type="button" class="btn btn-sm btn-outline-danger" data-action="removeStagingLine" title="@Localizer["RemoveLine"]" aria-label="@Localizer["RemoveLine"]"><i class="bi bi-x"></i></button></td>`;
@@ -495,7 +495,7 @@ function appendSourceLine(l) {
 function buildLineLocOpts(whCode) {
     var list = (lineTemplate.locations || []).filter(function (l) { return !whCode || l.whCode === whCode; });
     return '<option value="">--</option>' + list.map(function (l) {
-        return `<option value="${l.locationCode}">${l.locationCode}</option>`;
+        return `<option value="${escHtml(l.locationCode)}">${escHtml(l.locationCode)}</option>`;
     }).join('');
 }
 function onLineWhChange(e, sel) {

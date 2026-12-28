@@ -70,7 +70,7 @@ namespace SmartFactory.MES.UITests.Flows
             SELECT coalesce(sum("QtyOnHand"), 0) FROM "Inventories" WHERE "LotNo" = '{lot}' AND "PlantId" = 'P1'
             """);
 
-        [Fact]
+        [UiFact]
         public async Task 倉庫作業掃箱號整箱出庫_箱子廠外_批次回收_手機下架掃箱號帶批號()
         {
             await SeedAsync();
@@ -143,7 +143,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.True(JsErrors.Count == 0, $"流程中出現 JS 錯誤：\n{string.Join("\n", JsErrors)}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task 手機自由盤點掃箱號_只列這一箱的批號()
         {
             await SeedAsync();

@@ -126,6 +126,18 @@ public class GoodsReturnFlowControllerTests : TestBase
         mockApInvoice.Verify(a => a.ReverseForReturnedQtyAsync("PE-SRC-01", 1, 12m, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    /// <summary>
+    /// 批號追溯鍵（lot-traceability-a1.md D3）：退貨的每一筆異動都要記供應商。
+    /// 退貨與收貨一樣有三條完成路徑、寫法各自一份；流程整合測試只走得到存檔即核准，
+    /// 簽核核准與手動確認靠這裡逐路徑守（2026-12-21 突變 C5／C6）。
+    /// </summary>
+    private async Task AssertEveryMovementHasSupplierAsync(string docNo, string supplier = "SUP001")
+    {
+        var moves = await _context.StockMovements.IgnoreQueryFilters().Where(s => s.DocNo == docNo).ToListAsync();
+        Assert.NotEmpty(moves);
+        Assert.All(moves, m => Assert.Equal(supplier, m.PartnerCode));
+    }
+
     private GoodsReturn SeedReturn(string id, DocStatus status, DocumentApprovalStatus appr,
         decimal qty = 30, decimal putAway = 0, string? locationCode = "A-01")
     {
@@ -192,6 +204,37 @@ public class GoodsReturnFlowControllerTests : TestBase
         var sm = await _context.StockMovements.IgnoreQueryFilters()
             .FirstOrDefaultAsync(s => s.DocNo == "PF2025000002");
         Assert.Equal(-1, sm!.Direction);
+        await AssertEveryMovementHasSupplierAsync("PF2025000002");
+    }
+
+    /// <summary>
+    /// 簽核核准（第三條完成路徑）：外部核准後由 Edit/Details 的 sync-on-read
+    /// （SyncApprovalStatusAsync → OnGrtApprovedAsync）補過帳，過帳的異動同樣要帶供應商。
+    /// </summary>
+    [Fact]
+    public async Task Edit_ApprovalApprovedSync_SimplifiedMode_PostsWithSupplierTraceKey()
+    {
+        SeedInventory(100);
+        var grt = SeedReturn("PF-APPR-0001", DocStatus.Draft, DocumentApprovalStatus.PendingApproval, qty: 30);
+        grt.ApprovalRequestId = "REQ-GRT-APPR-1";
+        _context.ApprovalRequests.Add(new ApprovalRequest
+        {
+            Id = "REQ-GRT-APPR-1", DocumentId = "PF-APPR-0001", DocumentType = "GoodsReturn",
+            Status = ApprovalStatus.Approved, PlantId = PlantId,
+        });
+        _context.SaveChanges();
+        _mockSysParam.Setup(s => s.GetAsync(ProjectZSystemParamKeys.InvSimplifiedMode, It.IsAny<string?>(), It.IsAny<CancellationToken>())).ReturnsAsync("true");
+
+        var ctrl = BuildController();
+        ctrl.ControllerContext = GetControllerContextWithServices(userId: UserId);
+        ctrl.ControllerContext.HttpContext.Request.Headers["X-Requested-With"] = "XMLHttpRequest";
+        await ctrl.Edit("PF-APPR-0001");
+
+        var reloaded = await _context.GoodsReturns.FindAsync("PF-APPR-0001");
+        Assert.Equal(DocumentApprovalStatus.Approved, reloaded!.ApprovalStatus);
+        Assert.Equal(DocStatus.Posted, reloaded.Status);
+        Assert.Equal(70m, await _invSvc.GetQtyOnHandAsync(PlantId, "MAT001", "A-01"));
+        await AssertEveryMovementHasSupplierAsync("PF-APPR-0001");
     }
 
     [Fact]

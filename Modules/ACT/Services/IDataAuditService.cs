@@ -72,12 +72,21 @@ namespace SmartFactory.MES.Modules.ACT.Services
         /// INV_GL_DOC_DIFF：總帳存貨對明細帳的「找來源」明細。擋關帳的是同廠的 INV_GL_SUBLEDGER（殘差），
         /// 明細只是指路；兩者都擋會讓同一個差額算兩次，修掉殘差前「還要修幾筆」也對不起來。
         ///
+        /// TRACE_KEY_MISSING：庫存異動缺批號追溯鍵（lot-traceability-a1.md §6.3）。帳本身完整——數量、成本、傳票都對，
+        /// 缺的是「這批料連到哪張工單、哪個往來對象」，那是追溯的品質，不是帳的正確性。而且沒有畫面改得了鍵、
+        /// 寫入端查不到或有歧義時刻意留空不猜（TraceKeyLookup），擋關帳會變成一個使用者解不開的死結。
+        /// 它要的是被看見：寫入端漏帶鍵時，第一筆正式資料就出現在稽核報表上。
+        ///
         /// 唯一的解除辦法 <c>MarkExcludedAsync</c> 同樣沒有畫面入口，所以連逐張排除都做不到。
         /// 之後若真的接上 ERP 橋接，該補的是「拋轉失敗要看得到、要能重送」，
         /// 而不是把關帳綁在一個外部系統的回應上。
+        ///
+        /// WORK_CALENDAR_MACHINE_NO_WC：工作日曆只填機台、沒填工作中心（delivery-whatif-b3.md §9 #4）。
+        /// 影響的是排程用哪一份日曆，不是帳；工作日曆畫面有「補上工作中心」一鍵修，但機台屬於多個工作中心時要人判斷，
+        /// 擋關帳會把生管的資料問題變成會計月結的死結。
         /// </summary>
         public static readonly IReadOnlySet<string> AdvisoryAuditTypes =
-            new HashSet<string>(StringComparer.Ordinal) { "ERP_SYNC_LAG", "INV_GL_DOC_DIFF" };
+            new HashSet<string>(StringComparer.Ordinal) { "ERP_SYNC_LAG", "INV_GL_DOC_DIFF", "TRACE_KEY_MISSING", "WORK_CALENDAR_MACHINE_NO_WC" };
 
         /// <summary>該稽核類型是否擋關帳（未列入提示清單者一律擋）。</summary>
         public static bool IsBlocking(string auditType) => !AdvisoryAuditTypes.Contains(auditType);
@@ -146,7 +155,7 @@ namespace SmartFactory.MES.Modules.ACT.Services
         Task<List<AuditFailureDetail>> AuditInventoryGlSubledgerAsync(string? plantId = null, CancellationToken ct = default);
 
         /// <summary>
-        /// §3.15 FIFO 成本層總量必須等於在手量（逐廠逐品號，只查 FIFO 計價的品號）。
+        /// §3.15 FIFO 成本層總量必須等於在手量（逐廠、品號、儲位、批號，只查 FIFO 計價的品號）。
         ///
         /// 為什麼需要：這個不變量是 FIFO 計價的地基——出庫要從成本層扣，層若比在手少，
         /// 之後出庫會扣到不存在的層（或被守門擋下而過不了帳）；層若比在手多，
@@ -158,8 +167,8 @@ namespace SmartFactory.MES.Modules.ACT.Services
         /// 2026-09-05 人工驗收 4-7 在 dev 庫實測到 3 個品號對不上（最大 600 個），
         /// 形狀正是「作廢只沖數量不沖成本」（W3-F2，已修）會留下的殘留。
         ///
-        /// 刻意以**廠級**（不分儲位）比對：成本層以儲位為鍵，而備料移到暫存儲位
-        /// 只搬數量不搬層，逐儲位比會產生一整批不是缺陷的差異。
+        /// 逐儲位、逐批號比對：成本層就是以這個鍵扣用的，只比廠級合計會漏掉「貨換了儲位、層留在原地」。
+        /// 客供倉不列入——客供料不計價，在手有量、沒有成本層是正確的狀態。
         /// </summary>
         Task<List<AuditFailureDetail>> AuditFifoLayerBalanceAsync(string? plantId = null, CancellationToken ct = default);
 
@@ -171,7 +180,7 @@ namespace SmartFactory.MES.Modules.ACT.Services
         /// 「不管用」是**寫過頭了**——成本池的鍵 `(PlantId, ProductCode)` 本來就含品號，
         /// 換品號確實隔得開（manual-test-plan §13.9 記的是「可行但那是繞路」）。
         /// 不取品號的理由是代價不是做不到：客供與自有本來就是同一個物料，只是所有權不同，
-        /// 分品號要為它維護兩套主檔、兩套 BOM，而全庫沒有替代料機制。處置是把該批庫存調撥到客供倉。
+        /// 分品號要為它維護兩套主檔、兩套 BOM，而全庫沒有替代料機制。處置是作廢那張客供單、重新收進客供倉（不能用調撥，見 `CustomerSuppliedTransferRule`）。
         ///
         /// 與過帳守門的分工：`InventoryPostingService` ③-b 擋未來，本稽核找過去的遺留。
         ///
@@ -280,5 +289,25 @@ namespace SmartFactory.MES.Modules.ACT.Services
         /// 不是可靠的型別鍵；改以「單號是否存在於任一單據表」判定，不需維護映射表。
         /// </summary>
         Task<List<AuditFailureDetail>> AuditOrphanPostingAsync(string? plantId = null, CancellationToken ct = default);
+        /// <summary>
+        /// 批號追溯鍵漏填（<c>TRACE_KEY_MISSING</c>，lot-traceability-a1.md §6.3，提示不擋關帳）：
+        /// 追溯起始時間（系統參數 <c>trace_start_utc</c>）以後、依 <c>TraceKeyRequirement</c> 必須帶鍵的庫存異動，
+        /// <c>WorkOrderId</c> 或 <c>PartnerCode</c> 為空就列出，一張單一種缺鍵一筆，差額＝缺鍵的異動筆數。
+        ///
+        /// <para>流程整合測試守的是<b>程式路徑</b>（有測試的入口），這一條守<b>正式資料</b>：新增入口忘了帶鍵、
+        /// 或簽核核准／手動確認這類流程測試走不到的路徑漏了，第一筆資料出現就會列出來。
+        /// 寫入端查不到或有歧義而留空的（例如委外採購單對應多張工單），也會列出——追溯在那裡接不上，該讓人知道。</para>
+        ///
+        /// <para>不列：起始時間以前的異動（不回填）、起始前過帳而起始後作廢的沖回（沖回照抄原異動的鍵）、
+        /// 來源單據本來就沒有工單的（沒有來源的發退料單、沒有工單線索的委外發退料單、INV 重工發退料單）。
+        /// 系統參數不存在時回空清單。</para>
+        /// </summary>
+        Task<List<AuditFailureDetail>> AuditTraceKeyMissingAsync(string? plantId = null, CancellationToken ct = default);
+        /// <summary>
+        /// 工作日曆只填機台、沒填工作中心（<c>WORK_CALENDAR_MACHINE_NO_WC</c>，delivery-whatif-b3.md §9 #4，提示不擋關帳）：
+        /// 排程查機台層日曆要求工作中心與機台都相符，這些列（含加班）排程看不到。每廠每台一筆，
+        /// 差額＝表頭加時段筆數；機台在本廠只屬一個工作中心時訊息指出可補上的工作中心，否則請人逐筆處理。
+        /// </summary>
+        Task<List<AuditFailureDetail>> AuditWorkCalendarMachineScopeAsync(string? plantId = null, CancellationToken ct = default);
     }
 }

@@ -351,7 +351,7 @@ public class InferenceGateTests
     [Fact]
     public void 忙碌例外仍是Ollama例外()
     {
-        Assert.IsAssignableFrom<OllamaException>(new InferenceBusyException("x"));
+        Assert.IsAssignableFrom<OllamaException>(new InferenceBusyException("x", InferenceBusyReason.QueueFull));
     }
 
     private static void SetUser(FakeHttp http, string name) =>

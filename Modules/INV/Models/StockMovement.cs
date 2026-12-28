@@ -86,6 +86,27 @@ namespace SmartFactory.MES.Modules.INV.Models
         [MaxLength(500)]
         public string? Remark { get; set; }
 
+        // ── 批號追溯鍵（lot-traceability-a1.md D1）──────────────────────────
+        // 兩個欄位都**只對追溯起始時間（系統參數 trace_start_utc）之後建立的異動有值**，
+        // 舊資料不回填（future-outlook-2027.md §9 #3 裁決）。
+        //
+        // ⚠️ 不要拿 SourceDocNo 代替：它在各流程填的東西不同（發退料單填自己、出貨填訂單、
+        // 銷退填出貨單），而且 VoidDocAsync 靠它回沖來源單據的已沖銷量，不能改語意。
+
+        /// <summary>
+        /// 這筆異動是為哪張工單投入、或由哪張工單產出（發料、退料、後沖、完工入庫、委外發料與收回）。
+        /// 同一工單的投入與產出由此相連，是追溯圖的「轉換」邊。
+        /// </summary>
+        [MaxLength(50)]
+        public string? WorkOrderId { get; set; }
+
+        /// <summary>
+        /// 外部往來對象代碼：採購收貨／退貨與委外填供應商，出貨／銷退填客戶。
+        /// 是追溯圖的「交接」邊（從哪家供應商來、往哪個客戶去）。
+        /// </summary>
+        [MaxLength(50)]
+        public string? PartnerCode { get; set; }
+
         // IPlantEntity
         string? IPlantEntity.PlantId { get => PlantId; set => PlantId = value ?? ""; }
     }

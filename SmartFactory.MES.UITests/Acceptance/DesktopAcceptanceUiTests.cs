@@ -23,7 +23,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── N-1 發退料單 ─────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task N1_發退料單_發料只顯示來源倉_退料只顯示退回倉_選擇庫存帶入倉庫儲位批號()
         {
             await SeedFixture.ExecAsync("""
@@ -89,7 +89,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             }
         }
 
-        [Fact]
+        [UiFact]
         public async Task N1_發退料單_清單狀態顯示中文_非草稿可檢視且關得掉()
         {
             // 每個狀態一張，清單上每一種徽章都看得到
@@ -148,7 +148,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             { "/ProfitLoss",   "fromPeriod=209001&toPeriod=209001", "E2E-6101" },
         };
 
-        [Theory]
+        [UiTheory]
         [MemberData(nameof(FinancialStatements))]
         public async Task N10_財報_列印開得出報表_匯出下載得到Excel(string path, string query, string account)
         {
@@ -186,7 +186,7 @@ namespace SmartFactory.MES.UITests.Acceptance
             { "/SalesOrder",    "#soForm", "CompanyCode",  "SalesOrders" },
         };
 
-        [Theory]
+        [UiTheory]
         [MemberData(nameof(TradeTermScreens))]
         public async Task C6_貿易條件_存檔後重開仍在(string index, string form, string partyField, string table)
         {
@@ -242,7 +242,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── N-12 報表排程對象廠別 ─────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task N12_報表排程_預設只列本廠_全部廠別才看得到別廠_下次執行依該廠時區_表單顯示對象廠別()
         {
             // 紐約廠每日 08:00：下次執行換成 UTC 存，畫面上應該仍是 08:00 並標出時區
@@ -322,7 +322,7 @@ namespace SmartFactory.MES.UITests.Acceptance
 
         // ── C-4 合併財報 ──────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task C4_合併資產負債表_某科目等於各廠相加_只勾本廠時等於本廠報表()
         {
             // 第二廠 E2E-P2 在 2090-01 放一筆 E2E-1101 借 700；P1 已有種子 E2E-TB01（貸 1000）與其他測試的分錄

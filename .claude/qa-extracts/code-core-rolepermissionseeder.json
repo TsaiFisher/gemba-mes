@@ -1,6 +1,6 @@
 {
   "sourcePath": "Services/RolePermissionSeeder.cs",
-  "sourceHash": "93472207592fc677468b2dc8fd8d340aa2c5ea5c020cf77955e7a02f49421bf5",
+  "sourceHash": "42b691e462a17ecf099f086ea114039f19e5af03c4a080aeba1d0c2bde034dd3",
   "entries": [
     {
       "slug": "code-core-rolepermissionseeder-0db28e1b",
@@ -17,6 +17,22 @@
       "text": "權限自動分配規則說明｜系統會自動為每個作業員賦予助理的權限，即使沒有任何人手動操作任何按鈕。",
       "approved": false,
       "sourceSectionHash": "571cd238fb07275e67e6f467f20469af9239c4f1cfda05a6bf71d6c914c51946"
+    },
+    {
+      "slug": "code-core-rolepermissionseeder-cf0d9a2d",
+      "lang": "zh",
+      "headingPath": "系統共用 › 作業人員不給的畫面：所屬模組的矩陣雖然給 OP 唯讀",
+      "text": "作業人員預設沒有「批號追溯」權限｜批號追溯的結果會列出客戶、出貨單、供應商與收貨單，所以權限預設不給作業人員；其他角色照庫存模組（高階管理者完整、其餘唯讀）。管理者可在權限維護畫面逐角色調整。",
+      "approved": true,
+      "sourceSectionHash": "a12197112cbd36e12789ff495a95f890ffb81e1e6f86c3201c682c296cf99991"
+    },
+    {
+      "slug": "code-core-rolepermissionseeder-dbae2942",
+      "lang": "zh",
+      "headingPath": "系統共用 › 只有彙總、不依人排名，但仍是維運資訊，",
+      "text": "資料可見性與權限限制｜此資訊預設僅供系統管理員查看，即使是其他有權限的角色，所能看到的也僅為彙總的數據。",
+      "approved": false,
+      "sourceSectionHash": "2f50335963766e3183bbe56c4975fb7bfeeba857bc8ed11172dbc2c011048da4"
     },
     {
       "slug": "code-core-rolepermissionseeder-0313d93c",
@@ -113,14 +129,6 @@
       "text": "報表權限調整的必要性說明｜此校正步驟是為了確保在將報表的動詞權限從「可建立」統一改為「可讀」時，不會導致原本僅供總部使用的 12 張報表瞬間擴散到整個模組範圍。",
       "approved": false,
       "sourceSectionHash": "597bf904d5bfebe54d7cc9eb67e0a3bd6b5b70460312fcb6f55c1419dba316b9"
-    },
-    {
-      "slug": "code-core-rolepermissionseeder-40f815d3",
-      "lang": "zh",
-      "headingPath": "系統共用 › 選單鍵 → 授權模組",
-      "text": "選單權限判斷依所屬群組決定｜系統的畫面顯示和功能權限主要根據該畫面所歸屬的選單群組來決定，只有少數幾種特殊性質的報表工具會採用不同的判定方式。",
-      "approved": true,
-      "sourceSectionHash": "9137ce034ebd61529c1b3848dca7592117ea8d54378042a903f1ab00da302657"
     },
     {
       "slug": "code-core-rolepermissionseeder-25fcca13",

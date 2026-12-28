@@ -85,7 +85,7 @@ async function loadSheets(quietWhenEmpty = false) {
     const sel = document.getElementById('sheetSelect');
     const list = result.data || [];
     sel.innerHTML = `<option value="">${t('count.sheet_ph')}</option>` +
-        list.map(s => `<option value="${s.sheetId}">${s.sheetId}（${t('count.pending_items')} ${s.pendingCount}/${s.totalCount}）</option>`).join('');
+        list.map(s => `<option value="${escHtml(s.sheetId)}">${escHtml(s.sheetId)}（${t('count.pending_items')} ${escHtml(s.pendingCount)}/${escHtml(s.totalCount)}）</option>`).join('');
 
     if (!list.length && !quietWhenEmpty) showToast(t('count.no_sheets'), 'warning');
 }
@@ -121,17 +121,17 @@ async function loadSheetItems() {
         <div class="product-row p-3 border-bottom" id="sheet-row-${idx}">
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <div>
-                    <div class="fw-semibold small">${it.productCode}</div>
-                    <div class="text-muted u-font-size-p75rem">${it.whCode} ${it.locationCode}${it.lotNo ? ' / ' + it.lotNo : ''}</div>
+                    <div class="fw-semibold small">${escHtml(it.productCode)}</div>
+                    <div class="text-muted u-font-size-p75rem">${escHtml(it.whCode)} ${escHtml(it.locationCode)}${escHtml(it.lotNo ? ' / ' + it.lotNo : '')}</div>
                 </div>
                 <div class="text-end">
-                    <div class="text-muted u-font-size-p75rem">${t('count.item_book_qty')}${it.bookQty}</div>
+                    <div class="text-muted u-font-size-p75rem">${t('count.item_book_qty')}${escHtml(it.bookQty)}</div>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <label class="small text-muted u-white-space-nowrap">${t('count.actual_label')}</label>
                 <input type="number" class="form-control count-input btn-mobile"
-                       id="sheet-qty-${idx}" value="${it.bookQty}" min="0" step="any" inputmode="decimal">
+                       id="sheet-qty-${idx}" value="${escHtml(it.bookQty)}" min="0" step="any" inputmode="decimal">
             </div>
         </div>`).join('');
 
@@ -211,20 +211,20 @@ function renderProductRows() {
             <div class="product-row p-3 border-bottom" id="row-${idx}">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                     <div>
-                        <div class="fw-semibold small">${s.productCode}</div>
-                        <div class="text-muted u-font-size-p75rem">${s.productName ?? ''}${s.lotNo ? ' / ' + s.lotNo : ''}</div>
+                        <div class="fw-semibold small">${escHtml(s.productCode)}</div>
+                        <div class="text-muted u-font-size-p75rem">${escHtml(s.productName ?? '')}${escHtml(s.lotNo ? ' / ' + s.lotNo : '')}</div>
                     </div>
                     <div class="text-end">
-                        <div class="text-muted u-font-size-p75rem">${t('count.sys_label')}${s.qtyOnHand} ${s.uomCode}</div>
+                        <div class="text-muted u-font-size-p75rem">${t('count.sys_label')}${escHtml(s.qtyOnHand)} ${escHtml(s.uomCode)}</div>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <label class="small text-muted u-white-space-nowrap">${t('count.actual_label')}</label>
                     <input type="number" class="form-control count-input btn-mobile"
-                           id="qty-${idx}" value="${s.qtyOnHand}"
+                           id="qty-${idx}" value="${escHtml(s.qtyOnHand)}"
                            min="0" step="any" inputmode="decimal"
-                           data-action-change="updateDiff" data-idx="${idx}" data-onhand="${s.qtyOnHand}" data-uom="${s.uomCode ?? ''}">
-                    <span class="small text-muted">${s.uomCode}</span>
+                           data-action-change="updateDiff" data-idx="${idx}" data-onhand="${escHtml(s.qtyOnHand)}" data-uom="${escHtml(s.uomCode ?? '')}">
+                    <span class="small text-muted">${escHtml(s.uomCode)}</span>
                 </div>
                 <div class="small mt-1" id="diff-${idx}"></div>
             </div>`).join('');
@@ -287,8 +287,8 @@ function renderCart() {
     document.getElementById('cartRows').innerHTML = cartLines.map((l, idx) => `
         <div class="d-flex justify-content-between align-items-center p-2 border-bottom">
             <div class="small">
-                <div class="fw-semibold">${l.productCode}</div>
-                <div class="text-muted u-font-size-p75rem">${l.whCode} ${l.locationCode}${l.lotNo ? ' / ' + l.lotNo : ''} — ${l.qty} ${l.uomCode || ''}</div>
+                <div class="fw-semibold">${escHtml(l.productCode)}</div>
+                <div class="text-muted u-font-size-p75rem">${escHtml(l.whCode)} ${escHtml(l.locationCode)}${escHtml(l.lotNo ? ' / ' + l.lotNo : '')} — ${l.qty} ${escHtml(l.uomCode || '')}</div>
             </div>
             <button class="btn btn-sm btn-outline-danger" data-action="removeCartLine" data-idx="${idx}">
                 <i class="bi bi-x"></i>
@@ -356,18 +356,18 @@ async function loadRecountPending() {
         <div class="product-row p-3 border-bottom" id="recount-row-${idx}">
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <div>
-                    <div class="fw-semibold small">${it.productCode}</div>
-                    <div class="text-muted u-font-size-p75rem">${it.whCode} ${it.locationCode}${it.lotNo ? ' / ' + it.lotNo : ''}</div>
+                    <div class="fw-semibold small">${escHtml(it.productCode)}</div>
+                    <div class="text-muted u-font-size-p75rem">${escHtml(it.whCode)} ${escHtml(it.locationCode)}${escHtml(it.lotNo ? ' / ' + it.lotNo : '')}</div>
                 </div>
                 <div class="text-end">
-                    <div class="text-muted u-font-size-p75rem">${t('count.item_book_qty')}${it.bookQty}</div>
-                    <div class="text-muted u-font-size-p75rem">${t('count.first_qty')}${it.firstCountQty}</div>
+                    <div class="text-muted u-font-size-p75rem">${t('count.item_book_qty')}${escHtml(it.bookQty)}</div>
+                    <div class="text-muted u-font-size-p75rem">${t('count.first_qty')}${escHtml(it.firstCountQty)}</div>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <label class="small text-muted u-white-space-nowrap">${t('count.recount_qty')}</label>
                 <input type="number" class="form-control count-input btn-mobile"
-                       id="recount-qty-${idx}" value="${it.firstCountQty}" min="0" step="any" inputmode="decimal">
+                       id="recount-qty-${idx}" value="${escHtml(it.firstCountQty)}" min="0" step="any" inputmode="decimal">
             </div>
         </div>`).join('');
 
@@ -404,9 +404,9 @@ function showResult(result, lineResults) {
     const hdr = document.getElementById('resultHeader');
     const bdy = document.getElementById('resultBody');
     hdr.className = `card-header py-2 ${hasFail ? 'bg-warning' : 'bg-success text-white'}`;
-    hdr.innerHTML = `<i class="bi bi-${hasFail ? 'exclamation-triangle' : 'check-circle'} me-1"></i>${result.message || ''}`;
+    hdr.innerHTML = `<i class="bi bi-${hasFail ? 'exclamation-triangle' : 'check-circle'} me-1"></i>${escHtml(result.message || '')}`;
     bdy.innerHTML = hasFail
-        ? (lineResults || []).filter(r => !r.success).map(r => `<div>${r.itemId ?? ''}：${r.message}</div>`).join('')
+        ? (lineResults || []).filter(r => !r.success).map(r => `<div>${escHtml(r.itemId ?? '')}：${escHtml(r.message)}</div>`).join('')
         : `<div class="text-success">${t('count.all_match')}</div>`;
 
     document.getElementById('resultCard').classList.remove('u-display-none');

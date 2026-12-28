@@ -102,7 +102,7 @@ public class ArInvoiceJournalAndRateTests : TestBase
     }
 
     private IList<JournalLineRequest> JournalOf(string docType)
-        => Assert.Single(_journals.Where(j => j.DocType == docType)).Lines;
+        => Assert.Single(_journals, j => j.DocType == docType).Lines;
 
     private static decimal Debit(IList<JournalLineRequest> lines, string account)
         => lines.Where(l => l.AccountCode == account).Sum(l => l.Debit);

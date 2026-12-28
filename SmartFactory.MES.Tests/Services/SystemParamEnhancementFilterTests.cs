@@ -283,6 +283,78 @@ public class SystemParamEnhancementFilterTests : TestBase
         _mockSysParam.Verify(s => s.SetAsync(ProjectZSystemParamKeys.MfgAutoScheduleFreezeHours, expected), Times.Once);
     }
 
+    // 2026-12-23（ai-usage-b6.md D6）：AI 容量提示門檻——非負數字才存（0＝不提示），其餘一律清除＝預設
+    [Theory]
+    [InlineData("AiCapacityBusyPct", "7.5", "7.5")]
+    [InlineData("AiCapacityWaitP90Seconds", "90", "90")]
+    [InlineData("AiCapacityLoadPct", "0", "0")]
+    [InlineData("AiCapacityLoadPct", "-3", null)]
+    [InlineData("AiCapacityBusyPct", "", null)]
+    [InlineData("AiCapacityWaitP90Seconds", "abc", null)]
+    public async Task Save_AiCapacityThreshold_IsNormalizedOrCleared(string field, string posted, string? expected)
+    {
+        var ctx = BuildExecutingContext("SystemParam", "Save", "POST", new Dictionary<string, string>
+        {
+            [field] = posted
+        });
+
+        await RunAsync(ctx, new RedirectToActionResult("Index", "SystemParam", null));
+
+        var key = field switch
+        {
+            "AiCapacityBusyPct" => ProjectZSystemParamKeys.AiCapacityBusyPct,
+            "AiCapacityWaitP90Seconds" => ProjectZSystemParamKeys.AiCapacityWaitP90Seconds,
+            _ => ProjectZSystemParamKeys.AiCapacityLoadPct,
+        };
+        _mockSysParam.Verify(s => s.SetAsync(key, expected), Times.Once);
+    }
+
+    // 2026-12-24（prompt-injection-defense-c4.md §5）：AI 提示每格長度上限——50–5000 的整數才存，其餘清除＝預設 500
+    [Theory]
+    [InlineData("800", "800")]
+    [InlineData(" 50 ", "50")]
+    [InlineData("5000", "5000")]
+    [InlineData("49", null)]
+    [InlineData("5001", null)]
+    [InlineData("0", null)]
+    [InlineData("12.5", null)]
+    [InlineData("", null)]
+    public async Task Save_AiPromptCellMaxChars_IsNormalizedOrCleared(string posted, string? expected)
+    {
+        var ctx = BuildExecutingContext("SystemParam", "Save", "POST", new Dictionary<string, string>
+        {
+            ["AiPromptCellMaxChars"] = posted
+        });
+
+        await RunAsync(ctx, new RedirectToActionResult("Index", "SystemParam", null));
+
+        _mockSysParam.Verify(s => s.SetAsync(ProjectZSystemParamKeys.AiPromptCellMaxChars, expected), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(null, "")]
+    [InlineData("800", "800")]
+    [InlineData("10", "")]          // 直接寫進資料庫的範圍外值：畫面不顯示成「生效中」，與讀取端同一個判定
+    public async Task Index_AiPromptCellMaxChars_ProjectsOnlyValidValue(string? stored, string expected)
+    {
+        _mockSysParam.Setup(s => s.GetAsync(ProjectZSystemParamKeys.AiPromptCellMaxChars)).ReturnsAsync(stored);
+        var vr = NewViewResult();
+        await RunAsync(BuildExecutingContext("SystemParam", "Index"), vr);
+
+        Assert.Equal(expected, vr.ViewData["AiPromptCellMaxChars"]);
+    }
+
+    [Fact]
+    public async Task Index_AiCapacityThresholds_NeverSet_ProjectEmpty()
+    {
+        var vr = NewViewResult();
+        await RunAsync(BuildExecutingContext("SystemParam", "Index"), vr);
+
+        Assert.Equal("", vr.ViewData["AiCapacityBusyPct"]);
+        Assert.Equal("", vr.ViewData["AiCapacityWaitP90Seconds"]);
+        Assert.Equal("", vr.ViewData["AiCapacityLoadPct"]);
+    }
+
     [Fact]
     public async Task Index_AutoScheduleRuleAndFreeze_NeverSet_ProjectEmpty()
     {

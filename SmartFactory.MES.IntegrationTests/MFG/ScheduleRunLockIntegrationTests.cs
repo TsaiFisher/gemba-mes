@@ -18,7 +18,14 @@ namespace SmartFactory.MES.IntegrationTests.MFG
         private const string Plant = "P1";
         private readonly AuthedScheduleFactory _factory;
 
-        public ScheduleRunLockIntegrationTests(AuthedScheduleFactory factory) => _factory = factory;
+        public ScheduleRunLockIntegrationTests(AuthedScheduleFactory factory)
+        {
+            _factory = factory;
+            // 不依賴別的測試先鋪好日曆：見 ScheduleTestCalendar 的說明
+            using var scope = _factory.Services.CreateScope();
+            ScheduleTestCalendar.EnsurePlantCalendar(
+                scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(), Plant);
+        }
 
         [Fact]
         public async Task ScheduleRun_WhileAnotherRunHoldsPlantLock_ReturnsBusy_ThenSucceedsAfterRelease()

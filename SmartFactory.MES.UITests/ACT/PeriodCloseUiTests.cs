@@ -32,8 +32,7 @@ namespace SmartFactory.MES.UITests.ACT
             {
                 if (await SeedFixture.ScalarAsync<long>(doneSql) > 0)
                 {
-                    await page.GotoAsync($"{_fixture.BaseUrl}/MonthEnd?periodId={Period}",
-                        new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+                    await PageNav.GotoAsync(page, $"{_fixture.BaseUrl}/MonthEnd?periodId={Period}");
                     return;
                 }
                 if (await page.Locator("#errorToast.show").CountAsync() > 0)
@@ -43,7 +42,7 @@ namespace SmartFactory.MES.UITests.ACT
             Assert.Fail($"{what}：15 秒內資料庫沒有變化。");
         }
 
-        [Fact]
+        [UiFact]
         public async Task 月結十步走完即關帳_關帳後不能過帳_重開後恢復()
         {
             await SeedFixture.ResetAsync();

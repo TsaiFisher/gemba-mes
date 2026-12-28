@@ -15,7 +15,7 @@
 - **Visual Studio Code** (推薦)
   - C# Dev Kit
   - .NET Install Tool
-- **Visual Studio 2022**
+- **Visual Studio 2026**（.NET 10 需要此版；Visual Studio 2022 不支援 .NET 10）
 
 ### 專案結構
 - `SmartFactory.MES`: 主要 Web 應用程式 (ASP.NET Core MVC)
@@ -238,16 +238,8 @@ dotnet test
 dotnet test SmartFactory.MES.Tests/SmartFactory.MES.Tests.csproj
 ```
 
-**涵蓋範圍**：
-- `AccountControllerTests`: 角色切換功能
-- `OrganizationControllerTests`: 組織架構 CRUD 與階層邏輯
-- `PermissionControllerTests`: 權限管理
-- `PlantControllerTests`: 廠區管理
-- `RoleControllerTests`: 角色管理與級聯刪除
-- `UserControllerTests`: 使用者管理
-- `MenuServiceTests`: 選單結構與扁平化邏輯
-- `PermissionServiceTests`: 權限服務邏輯
-- `ApprovalServiceTests`: 審批服務邏輯
+**涵蓋範圍**：控制器、服務、各業務模組、授權與機器錨定，以及一致性守門（`Conventions/` 的 R 規則、寫死中文、CSP nonce、時區顯示、稽核資料表名稱等）。
+數量持續增加，以測試專案實際內容為準，不在此逐一列舉。
 
 #### 3.3. 整合測試 (Integration Tests)
 測試完整的 HTTP 請求/回應管線，包含中介軟體 (Middleware)、路由 (Routing) 與授權 (Authorization)。
@@ -257,9 +249,10 @@ dotnet test SmartFactory.MES.Tests/SmartFactory.MES.Tests.csproj
 dotnet test SmartFactory.MES.IntegrationTests/SmartFactory.MES.IntegrationTests.csproj
 ```
 
-**涵蓋範圍**：
-- `BasicTests`: 驗證基本端點 (`/`, `/Identity/Account/Login`) 可正常存取
-- `AuthTests`: 驗證受保護路由 (`/Organization`, `/User`, `/Role`) 會重新導向至登入頁面
+**涵蓋範圍**：以 WebApplicationFactory 啟動整個 app，驗證中介軟體、路由、授權、登入限流、角色／廠別撤銷等。
+
+> **本機請指向私有測試庫**：`ConnectionStrings__DefaultConnection="Host=localhost;Database=SmartFactoryMES_PzTest_<名稱>;Username=dev;Password=…"`。
+> 未設定時退回寫死的 `SmartFactoryMES_Test`：不同 worktree、不同 `dotnet test` 進程會共用同一份資料（`DisableTestParallelization` 只序列化同一進程內的 collection），Core 的整合測試也用同名庫、schema 不同。
 
 #### 3.4. UI 自動化測試 (UI Tests)
 使用 Playwright 在真實瀏覽器環境中測試使用者操作流程。
@@ -526,9 +519,11 @@ Service Worker、離線佇列、PWA 安裝與推播皆可測試。全程為出�
 **不需要系統管理員權限，也不需要任何防火牆規則**。
 
 ```bash
-# 安裝（單一執行檔，免安裝套件）
-curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
-     -o ~/.local/bin/cloudflared && chmod +x ~/.local/bin/cloudflared
+# 安裝（單一執行檔，免安裝套件）：指定版本（≥ 2026.12.0；2026.7.3 的快速通道已失效）並核對 SHA256
+curl -fsSL https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-linux-amd64 \
+     -o ~/.local/bin/cloudflared
+sha256sum ~/.local/bin/cloudflared   # 與 GitHub 該版 Release 頁列出的 SHA256 比對，一致才繼續
+chmod +x ~/.local/bin/cloudflared
 
 # 終端機 1：應用程式必須以「純 http」啟動
 dotnet run --urls http://localhost:5110
@@ -547,6 +542,10 @@ cloudflared tunnel --url http://localhost:5110
   會正確改寫 scheme，Secure cookie 運作正常。
 - **網址是公開的**，任何取得該網址者皆可存取登入頁，沒有額外保護。
   測試結束務必終止通道。
+- **公開出去的是開發模式**：`dotnet run` 依 launchSettings 以 Development 環境啟動——
+  全新資料庫會自動建立 `admin`／`Dev12345`（首次登入強制改密碼：公開網址上**第一個用預設密碼登入的人就能取得管理員**），
+  未處理的例外會顯示開發者錯誤頁（含 stack trace）。`tools/open-test.sh` 會在開通道前以 psql 檢查 app 實際連的庫裡 admin 是否仍待改密碼，
+  仍待改就不開；手動執行 `cloudflared` 時請先自行在本機登入改密碼。
 - **網址即 PWA 的 origin**。重啟通道會取得新網址，等同換到新的 origin，
   Service Worker 與離線快取全部重來。需連續多日測試時請保持通道不中斷。
 - 封包繞經雲端，**延遲高於區域網路直連，不可用於評估操作響應速度**。
@@ -708,27 +707,21 @@ ASPNETCORE_ENVIRONMENT=Development dotnet ef database update
 
 ---
 
-### 速率限制（Rate Limiting）
+### 速率限制（Rate Limiting）與帳號鎖定
 
-登入及 Razor Pages 套用 Fixed Window 速率限制，設定位於 `Program.cs`：
+實作在 `Services/LoginRateLimiting.cs`（Core 與部署專案共用）。**只計認證 POST**
+（桌機登入、兩階段驗證、復原碼、手機登入與手機兩階段驗證），一般頁面瀏覽不消耗額度。三層防線：
 
-| 環境 | 允許次數 | 視窗時間 | 說明 |
-|---|---|---|---|
-| Development | 1000 次 | 1 分鐘 | 開發時不受限制干擾 |
-| Production | 10 次 | 15 分鐘 | 防止暴力破解登入 |
+| 防線 | 預設 | 設定鍵 |
+|---|---|---|
+| 每個來源 IP 的固定視窗 | 15 分鐘 1200 次（Development 下限 1200） | `Security:LoginIpPermitLimit`、`Security:LoginWindowMinutes` |
+| 全站同時進行的密碼驗證 | 16 個 | `Security:LoginConcurrencyLimit` |
+| 單一帳號（ASP.NET Identity 鎖定） | 連續失敗 5 次鎖 30 分鐘 | `Program.cs` 的 `options.Lockout` |
 
-**常見問題：HTTP 429 Too Many Requests**
-
-開發時頻繁重新整理或測試觸發限制，等待視窗時間過後即恢復，
-或重新啟動 `dotnet run`（記憶體中的計數器會重置）。
-
-**若需調整生產環境限制**，修改 `Program.cs` 中以下數值後重新部署：
-```csharp
-limiterOptions.PermitLimit = 10;          // 允許次數
-limiterOptions.Window = TimeSpan.FromMinutes(15);  // 視窗時間
-```
-
-> 速率限制於應用程式啟動時設定，修改後需**重啟應用程式**才會生效。
+- 調整 IP 額度**改設定即可，不必改程式**；設定於啟動時讀取，改完要重啟。
+- IP 額度不是每帳號額度：同一個出口 IP 後面的所有人共用。在反向代理後面時，**`Security:KnownProxies` 沒設對**，
+  所有人都會被當成代理的 IP、共用一個額度（部署驗證方式見 CONSULTANT-ONBOARDING.md 步驟 P9）。
+- 超過額度回 HTTP 429，並觸發 `LoginRateLimitExceeded` 安全告警。開發時遇到 429，等視窗過後或重啟 app（計數器在記憶體）即可。
 
 ## 4. 角色與權限開發規範 (Roles & Permissions)
 
@@ -739,12 +732,27 @@ limiterOptions.Window = TimeSpan.FromMinutes(15);  // 視窗時間
 - **IPermissionService**: 用於檢查具體權限 (Create/Update/Delete)。
 
 ### 4.2. 控制器層級 (Controller Level)
-所有控制器必須加上 `[Authorize]` 屬性，確保僅有授權使用者可存取。
+所有控制器必須加上 `[Authorize]`，並依下表選擇把關方式（實作見 `Services/AdminAccess.cs`）：
+
+| 情境 | 寫法 |
+|---|---|
+| 依權限矩陣把關（一般功能） | 類別標 `[RequireMenuPermission("MenuKey")]`（預設 Read）；寫入類動作另標 `[RequireMenuPermission("MenuKey", MenuPermissionAction.Update)]` 等，方法上的標記優先 |
+| 只限系統管理員 | `[RequireActiveAdmin]` |
+| 同一動作依資料決定 | 注入 `IPermissionService` 於程式內檢查，無權限回 `Forbid()` |
+
 ```csharp
-[Authorize(Roles = "Admin,User,...")] // 若有特定角色限制
-public class SomeController : Controller { ... }
+[Authorize]
+[RequireMenuPermission("AuditLog")]                                  // 類別預設：Read
+public class AuditLogController : Controller
+{
+    [RequireMenuPermission("AuditLog", MenuPermissionAction.Print)]   // 個別動作覆寫
+    public async Task<IActionResult> Export(...) { ... }
+}
 ```
-若需更細緻的權限控制，應注入 `IPermissionService` 進行檢查。
+
+> ❌ **不要用 `[Authorize(Roles = "Admin")]`**：Identity 的角色宣告是使用者**所屬的全部角色**，
+> 屬於 Admin 的人切到其他作用中角色後，直接輸入網址仍進得去；反之權限矩陣開給非 Admin 角色時，選單看得到卻 403。
+> `[RequireActiveAdmin]` 只看作用中角色，與選單、權限矩陣同一套規則（理由詳見 `AdminAccess` 類別註解）。
 
 ### 4.3. 視圖層級 (View Level) - 按鈕控制
 在 `.cshtml` 視圖中，**不可**直接顯示所有操作按鈕。必須依據 `PermissionService` 的檢查結果動態渲染。
@@ -781,7 +789,7 @@ public class SomeController : Controller { ... }
 
 ### 4.5. 多重角色與切換
 - 使用者可能擁有多個角色，但系統運作時僅依據 `UserContext.ActiveRoleId` (當前切換的角色) 判斷權限。
-- 開發時**嚴禁**使用 `User.IsInRole("Admin")` 來略過細部權限檢查，除非是全域系統設定。所有業務邏輯應優先檢查 `MenuPermission`。
+- 開發時**嚴禁**使用 `User.IsInRole("Admin")`／`[Authorize(Roles = "Admin")]` 判斷管理員：它看的是所屬的全部角色，不是作用中角色。只限管理員的端點用 `[RequireActiveAdmin]`（程式內判斷用 `AdminAccess.IsActiveAdminAsync`），其餘業務邏輯一律檢查 `MenuPermission`。
 - **權限排除邏輯**：系統預設選單（如 `Home`、`UserSettings`）應在權限設定矩陣中排除（在 `PermissionController.Edit` 中過濾），避免被意外關閉。
 
 ### 4.6. 權限按鈕與操作控制 (Action Button Control)
@@ -1014,11 +1022,12 @@ public async Task<IActionResult> Index(string? searchTerm, ..., string? sortOrde
 
 - [ ] **定義 EF Model**：顧問模組放 `Modules/{MODULE}/Models/`；Core 功能才放根目錄 `Models/`。實作 `IPlantEntity` 與否依「Entity 資料範圍規範」判斷
 - [ ] **更新 DbContext**：顧問模組在 `Data/ApplicationDbContextExtensions.cs`（`partial class`）加入 `DbSet<T>` 與 `OnModelCreatingPartial` 內的 Fluent API（❌ 禁止改 Core 的 `Data/ApplicationDbContext.cs`）
+- [ ] **新增稽核名稱**：顧問模組的實體在 `Resources/ProjectZSharedResource.{zh-TW,en-US}.resx` 補 `AuditEntity_{類別名}`（經 `Modules/_Shared/AuditEntityTypeLabelContributor.cs` 顯示；Core 實體才改 `SharedResource`），否則 `AuditEntityTypeLabelsTests` 紅
 - [ ] **執行 Migration**：`dotnet ef migrations add [模組名稱]` → 啟動應用程式自動 `Migrate()`
 - [ ] **定義 MenuKey**：顧問模組在 `Services/ProjectZMenuContributor.cs`；Core 功能才在 `Services/CoreMenuContributor.cs`（❌ Core 的 `MenuService.cs` 僅為收集器，不含 menu 定義，禁改）
 - [ ] **設定預設權限**：在資料庫 `MenuPermissions` 表中為各角色設定 `CanRead/CanCreate/CanUpdate/CanDelete/CanPrint`
-- [ ] **建立 Controller**：在 `Controllers/` 建立 MVC Controller，實作標準 CRUD（Index/Create/Edit/Delete），參考 `PlantController.cs` 結構
-- [ ] **（可選）建立 API Controller**：在 `Api/` 建立 REST API Controller，參考 `Api/WorkOrdersController.cs` 結構
+- [ ] **建立 Controller**：在 `Controllers/` 建立 MVC Controller，以 `[RequireMenuPermission]` 把關（見 §4.2），實作標準 CRUD（Index/Create/Edit/Delete），參考 `PlantController.cs` 結構
+- [ ] **（可選）建立 API Controller**：在 `Api/` 建立 REST API Controller，未登入回 401（不導向登入頁），參考 `Api/Mobile/` 下的控制器
 
 ### 6.2. 前端 (Frontend)
 
@@ -1041,25 +1050,24 @@ public async Task<IActionResult> Index(string? searchTerm, ..., string? sortOrde
 **標準 Controller 骨架範例**：
 ```csharp
 [Authorize]
+[RequireMenuPermission(MenuKey)]                       // 類別預設：Read
 public class ExampleController : Controller
 {
-    private readonly ApplicationDbContext _context;
-    private readonly IPermissionService _permissionService;
-
-    public ExampleController(ApplicationDbContext context, IPermissionService permissionService)
-    {
-        _context = context;
-        _permissionService = permissionService;
-    }
-
     // MenuKey 常數，顧問模組與 ProjectZMenuContributor.cs 對應；Core 功能才與 CoreMenuContributor.cs 對應
     private const string MenuKey = "Example";
 
+    private readonly ApplicationDbContext _context;
+
+    public ExampleController(ApplicationDbContext context) => _context = context;
+
     public async Task<IActionResult> Index(string? searchTerm, int? pageNumber, int? pageSize, string? sortOrder = null)
     {
-        if (!await _permissionService.CanRead(MenuKey)) return Forbid();
         // ... 搜尋、排序、分頁邏輯（參考 PlantController.cs）
     }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [RequireMenuPermission(MenuKey, MenuPermissionAction.Create)]
+    public async Task<IActionResult> Create(ExampleViewModel vm) { ... }
 }
 ```
 
@@ -1070,157 +1078,134 @@ public class ExampleController : Controller
 
 ### 7.1. 架構概觀
 
-本系統採用 **單台 Server（企業內部機或雲端 VM）** 搭配 Docker Compose 執行，由兩個 Container 組成：
+本系統採用 **單台 Server（企業內部機或雲端 VM）** 搭配 Docker Compose 執行，由兩個 Container 組成，前面由主機上的反向代理終結 HTTPS：
 
 ```
 企業 Server（一台 VM 或實體機）
 │
+├── 反向代理（nginx／Caddy／IIS，主機上）── 終結 HTTPS，轉送 Host／X-Forwarded-For／X-Forwarded-Proto
+│        │ http://127.0.0.1:8080
 ├── Container: app（MES 應用程式）
-│   ├── ASP.NET Core MES（監聽 port 8080）
-│   ├── 對外開放 port 80 → 內部 8080
-│   └── 透過 Docker 內部網路連接 db container
+│   ├── ASP.NET Core（容器內 8080，只發布到主機的 127.0.0.1:8080）
+│   └── 透過 compose 內部網路連接 db
 │
-└── Container: db（PostgreSQL）
-    ├── PostgreSQL 16（port 5432）
-    ├── 僅容器內部網路可存取（不對外開放）
+└── Container: db（PostgreSQL 16）
+    ├── 只發布到主機的 127.0.0.1:5432（本機維運用，區域網路連不到）
     └── 資料持久化至 Docker Volume（pgdata）
 ```
 
-**生產環境重要**：`db` container 的 port 5432 **不應對外暴露**，只有同一 docker-compose 網路內的 `app` container 能連接。現有 `docker-compose.yml` 為方便本機開發保留了 `ports: ["5432:5432"]`，**生產部署時必須將此設定移除或使用獨立的 `docker-compose.prod.yml`**。
+- 兩個容器都只綁 loopback：**對外一律經反向代理**，app 本身不處理 HTTPS 憑證。
+- `ALLOWED_HOSTS`（Host 白名單）與 `TRUSTED_PROXY_IP`（信任的代理）是必填；後者沒設對，所有人會被當成同一個 IP（登入限流共用額度、稽核紀錄失去來源）。
+- 完整部署步驟（反向代理設定、驗證方式）見 CONSULTANT-ONBOARDING.md〈正式環境建立程序〉；本節只說明架構與設定。
 
 ### 7.2. 目錄結構（部署時）
 
 ```
-/opt/smartfactory-mes/          ← 建議部署目錄
+/opt/smartfactory-mes/          ← 建議部署目錄（原始碼建置時＝原始碼根目錄）
 ├── docker-compose.yml
-├── .env                        ← 環境變數（不進 Git）
+├── .env                        ← 必填變數（不進 Git，chmod 600）
+├── license.json                ← 環境授權檔（由 SmartFactory 核發）；首次部署先 touch 空檔佔位
 ├── Security/
 │   └── SmartFactory.MES.Security.dll  ← Security Anchor DLL（從 GitHub Releases 下載與系統同版本的檔案）
-└── license.json                ← 環境授權檔（所有環境均需，由 SmartFactory 核發）
+└── secrets/                    ← （建議）DataProtection 金鑰加密憑證，擁有者 UID 1000，不進 Git
 ```
+
+> `license.json` 要在第一次執行 `docker compose run`／`up` **之前**就存在：來源路徑不存在時，Docker 會把它建成 root 擁有的空目錄（已實測），之後放不進授權檔。
 
 ### 7.3. 環境變數設定
 
-部署前，在 `.env` 檔設定資料庫密碼（此檔不得進版本控制）：
+`docker-compose.yml` 以 `${變數:?…}` 把下列四項設為必填。缺任何一個，**所有** compose 指令（含只起 `db`、執行工具）都會直接報錯——compose 會先解析整份檔案。範本見 `.env.example`：
 
-```bash
-# .env（生產環境，不進 Git）
-DB_PASSWORD=請設定強密碼
-```
+| 變數 | 說明 |
+|---|---|
+| `DB_PASSWORD` | PostgreSQL 超級使用者 `dev` 的密碼（初始化、備份、還原用，app 不用它連線）。只在第一次初始化 volume 時寫入；之後改值**不會**改到資料庫 |
+| `DB_APP_PASSWORD` | app 專用角色 `mes_app` 的密碼（非超級使用者、資料庫擁有者，可跑 Migration）。compose 不設為必填（讓未轉換的既有部署照常運作），但**全新安裝沒設會讓資料庫初始化失敗**；由 `deploy/db-init/10-mes-app-role.sh` 在第一次初始化時建角色 |
+| `ALLOWED_HOSTS` | Host 白名單（分號分隔，不含協定／埠） |
+| `TRUSTED_PROXY_IP` | 反向代理連進容器的來源 IP＝compose 網路的閘道位址（`docker network inspect <專案名稱>_default`） |
+| `DB_ENCRYPTED` | 加密連線字串（容器內以 EncryptConnectionString 產生，`--no-host-binding`）。產生前的 compose 指令以 `DB_ENCRYPTED=pending` 前綴暫時通過檢查 |
 
-docker-compose.yml 使用 `${DB_PASSWORD:-Dev12345}` 讀取此變數。若未設定，預設值 `Dev12345` **僅限開發環境使用**，生產環境必須替換。
+> 已初始化的 PostgreSQL volume 不會因改了 `DB_PASSWORD` 而輪替密碼。曾用過開發預設密碼的環境，需由維運 `ALTER ROLE` 改密碼後重新產生 `DB_ENCRYPTED`。
+>
+> `DB_ENCRYPTED` 加密的明文連線字串用 `Username=mes_app`（密碼＝`DB_APP_PASSWORD`），不要用 `dev`。
+> 既有部署（app 仍以 `dev` 連線）的一次性轉換步驟見 CONSULTANT-ONBOARDING.md〈既有部署改用 app 專用資料庫角色〉。
 
 ### 7.4. 常用操作指令
 
 ```bash
-# 首次啟動（或更新版本後）
-docker compose up -d
-
-# 查看運行狀態
-docker compose ps
-
-# 查看應用程式日誌
-docker compose logs -f app
-
-# 查看資料庫日誌
-docker compose logs -f db
-
-# 停止服務
-docker compose down
-
-# 更新版本（顧問 CI/CD 推送新 Image 後）
-docker compose pull
-docker compose up -d
-
-# 停止並清除所有資料（危險！會刪除資料庫）
-docker compose down -v
+docker compose ps               # 查看運行狀態
+docker compose logs -f app      # 應用程式日誌
+docker compose logs -f db       # 資料庫日誌
+docker compose down             # 停止並移除容器（volume 保留）
 ```
 
-### 7.5. 資料庫首次初始化
+> ⚠️ **`docker compose down -v` 會刪掉全部 volume**：資料庫（`pgdata`）、登入金鑰（`dpkeys`），
+> 以及**機器錨定檔（`anchor`）——刪掉＝換一個身分，要重新申請授權**。正式環境不要使用。
 
-首次部署前需手動執行 EF Core Migration 建立資料庫結構：
+版本更新與回滾見 7.5。
+
+### 7.5. 資料庫 Migration、更新與回滾
+
+- `Program.cs` 啟動時自動套用待執行的 Migration（`Database:AutoMigrate`，預設 `true`），首次部署 `docker compose up -d` 即建好結構。
+- 執行映像是 `aspnet:10.0`，**沒有 SDK 也沒有 dotnet-ef**，`docker compose exec app dotnet ef …` 必定失敗。
+  需要先審閱 SQL 再套用時，在開發機以 `dotnet ef migrations script --idempotent` 產出腳本，並設 `Database__AutoMigrate=false`。
+- **每次更新前先備份資料庫**：Migration 套用後結構就前進了，換回舊映像不等於回滾。
+  回滾＝停 app → 刪庫重建 → 還原更新前的備份 → 啟動舊版。不要只用 `pg_restore --clean`：它只清掉備份裡有的物件，
+  新版建的資料表會殘留（已實測）。完整指令見 CONSULTANT-ONBOARDING.md〈版本更新〉〈版本回滾〉。
 
 ```bash
-# 方法 1：進入 app container 執行（Container 已啟動時）
-docker compose exec app dotnet ef database update
-
-# 方法 2：本機直接執行（需設定連線字串指向生產 DB）
-dotnet ef database update --project SmartFactory.MES
+mkdir -p backups
+docker compose exec -T db pg_dump -U dev -Fc SmartFactoryMES > "backups/$(date +%Y%m%d-%H%M)-before-update.dump"
 ```
-
-> 系統目前已在 `Program.cs` 啟動時自動呼叫 `db.Database.Migrate()` 套用移轉，開發時只需執行 `dotnet run` 即可。
 
 ### 7.6. 資料持久化
 
-| Volume 名稱 | 對應路徑 | 說明 |
-|------------|---------|------|
-| `pgdata` | `/var/lib/postgresql/data` | PostgreSQL 資料庫檔案 |
-| `applogs` | `/app/logs` | 應用程式日誌 |
+| Volume 名稱 | 對應路徑 | 說明 | 備份 |
+|------------|---------|------|------|
+| `pgdata` | `/var/lib/postgresql/data` | PostgreSQL 資料庫檔案 | 以 `pg_dump` 備份（不要直接複製檔案） |
+| `anchor` | `/var/lib/smartfactory` | 機器錨定檔＋授權確認結果（`lease.json`）。刪掉＝換身分，要重新申請授權 | **必須** |
+| `dpkeys` | `/app/keys` | DataProtection 金鑰（登入 cookie、防偽 token）。未設憑證加密時是明文 | 可不備份（遺失只會讓所有人重新登入一次）；若備份，加密憑證另外保管 |
+| `applogs` | `/app/logs` | 應用程式日誌 | 依稽核需求 |
 
-資料儲存在 Docker Named Volume，`docker compose down` **不會**刪除資料；唯有 `docker compose down -v` 才會清除。
+資料儲存在 Docker Named Volume，`docker compose down` **不會**刪除資料；`docker compose down -v` 會（見 7.4 警告）。
 
-#### Data Protection 金鑰持久化（上線前 checklist）
+#### Data Protection 金鑰
 
-ASP.NET Core Data Protection 金鑰用於加解密**登入 Cookie 與 Anti-Forgery token**。
-目前 `Program.cs` 未設定 `PersistKeysTo*`，金鑰落在預設位置（Linux：`~/.aspnet/DataProtection-Keys`）：
-
-- **單機直接部署**：可運作（home 目錄持久），但金鑰**未加密落地**且綁定執行帳號，換帳號/換機即失效。
-- **Docker / 多實例部署（風險）**：容器檔案系統重建即金鑰消失 → **重新部署後所有使用者被強制登出、進行中表單的 Anti-Forgery 驗證全數失敗**。多實例間金鑰不共用則 Cookie 互不相認。
-
-**部署形態確定為 Docker 或多實例前，必須在 `Program.cs`（或以 IAppModule 擴充點）加入**：
-
-```csharp
-builder.Services.AddDataProtection()
-    .PersistKeysToFileSystem(new DirectoryInfo("/app/dpkeys"))   // 掛 Volume（如 dpkeys:/app/dpkeys）
-    .SetApplicationName("SmartFactory.MES");                     // 多實例共用同一邏輯應用名
-```
-
-並在 `docker-compose.yml` 增加 `dpkeys` Named Volume。金鑰目錄權限應限執行帳號可讀寫（`chmod 700`）。
+已由 Core 共用的 `Services/DataProtectionSetup.cs` 處理（`Program.cs` 呼叫 `AddMesDataProtection`）：
+compose 設 `DATAPROTECTION_KEYS_DIR=/app/keys` 並掛 `dpkeys` volume，金鑰跨容器重建存活；`ApplicationName` 固定為 `SmartFactory.MES`。
+Linux 上沒設憑證時金鑰以**明文**落地（啟動日誌會警告），以憑證加密的步驟見 `public-overlay/INSTALL.md`〈登入金鑰加密〉。
 
 ### 7.7. 本機開發環境
 
-本機開發（`dotnet watch run`）時，直接使用 `docker compose up -d db` 啟動資料庫 container 即可，不需啟動 `app` container：
+本機開發（`dotnet watch run`）只需要資料庫。**不要用 `docker compose up -d db`**——app 的必填變數沒設，compose 會直接報錯。改直接起 PostgreSQL 容器（只綁本機）：
 
 ```bash
-# 只啟動資料庫，應用程式在本機跑
-docker compose up -d db
+docker run -d --name mes-db --restart unless-stopped \
+  -e POSTGRES_DB=ProjectZ -e POSTGRES_USER=dev -e POSTGRES_PASSWORD=Dev12345 \
+  -p 127.0.0.1:5432:5432 -v mes-dev-pgdata:/var/lib/postgresql/data postgres:16-alpine
 
 # 本機啟動應用程式（開發模式，熱重載）
 dotnet watch run --urls "http://localhost:5110;https://localhost:7054"
 ```
 
-此時 `appsettings.Development.json` 的連線字串指向 `localhost:5432`，docker-compose.yml 中的 `db` 服務需設定 `ports: ["5432:5432"]`（現有設定已包含）。
+此時 `appsettings.Development.json` 的連線字串指向 `localhost:5432`。
 
 ### 7.8. CI/CD 整合
 
-Docker 與 CI/CD 搭配時，生產環境的 `docker-compose.yml` 應從 Registry 拉取預建 Image，而非在 Server 上本機 build：
+本 repo 的 CI（`.github/workflows/ci.yml`）只做建置、測試與各項守門，**不建置也不推送映像**。
+顧問為客戶建立映像管線時，生產環境的 `docker-compose.yml` 改從 Registry 拉取預建 Image：
 
 ```yaml
 # 生產環境 docker-compose.yml（從 Registry 拉取）
 services:
   app:
-    image: ghcr.io/your-org/enterprise-acme:${APP_VERSION:-latest}
+    image: ghcr.io/<組織>/<客戶專案>:${APP_VERSION:?Set APP_VERSION}   # 明確指定版本，不要預設 latest
     # 移除 build: 區塊
 ```
 
-**CI/CD 完整更新流程：**
-
-```
-顧問推送 code → GitHub Actions 觸發
-    ↓
-① build:  docker build → 產生新 Image（含版本 tag，如 v1.2.3）
-② test:   dotnet test  → 執行自動化測試
-③ push:   docker push  → 推送至 Container Registry
-    ↓
-客戶 IT 在生產 Server 執行（2 行完成更新）：
-$ docker compose pull   ← 拉取新 Image
-$ docker compose up -d  ← 舊 container 停止，新 container 啟動
-```
-
-版本回滾只需指定舊 tag 重啟：
-```bash
-APP_VERSION=v1.1.0 docker compose up -d
-```
+- 版本 tag 一律明確指定（必要時以 digest 鎖定）：預設 `latest` 會讓「現在跑的是哪一版」無從得知，也無法可靠回滾。
+- 更新：**備份資料庫** → `docker compose pull app` → `docker compose up -d`。
+- 回滾：還原更新前的資料庫備份，再以舊版 tag 啟動（`APP_VERSION=v1.1.0 docker compose up -d`）。
+  只換 tag 不還原資料庫不是回滾——新版的 Migration 已經套用了。
 
 ### 7.9. Docker vs 直接部署比較
 
@@ -1228,135 +1213,89 @@ APP_VERSION=v1.1.0 docker compose up -d
 
 | | Docker Compose | 直接部署（裸機） |
 |--|---------------|----------------|
-| **更新方式** | `docker compose pull && up -d`（2 行） | 停服務 → 複製檔案 → 重啟（多步驟） |
-| **版本回滾** | 指定舊 Image tag，秒速回滾 | 需保留舊版本檔案手動替換 |
+| **更新方式** | 備份 DB → `pull` + `up -d`（原始碼建置：`up -d --build`） | 備份 DB → 停服務 → 複製檔案 → 重啟 |
+| **版本回滾** | 還原 DB 備份＋指定舊 Image tag | 還原 DB 備份＋換回舊版本檔案 |
 | **環境一致性** | Image 包含所有相依，開發 = 生產 | 需確保 Server 上 .NET Runtime 版本相符 |
-| **資料庫隔離** | PostgreSQL 不對外暴露 port | 需手動設定防火牆規則 |
-| **CI/CD 整合** | 原生支援，推送 Image 即完成 | 需額外設定 SSH 部署腳本 |
+| **資料庫隔離** | PostgreSQL 只綁本機 loopback | 需手動設定防火牆規則 |
+| **CI/CD 整合** | 推送 Image 即可（映像管線需另建，見 7.8） | 需額外設定 SSH 部署腳本 |
 | **IT 門檻** | 需了解 Docker 基本操作 | 熟悉傳統服務管理即可 |
 | **Security Anchor DLL** | ✓ 均支援 | ✓ 均支援 |
-| **環境指紋（License）** | ✓ 均支援 | ✓ 均支援（需確認為 Linux 環境） |
+| **授權** | 容器不綁主機，每 90 天由管理員確認一次 | 實體機綁主機板；虛擬機每 90 天確認。指紋只看錨定檔，與作業系統無關 |
 
-> **建議**：新部署優先採用 Docker，對於已有傳統維運習慣的客戶 IT 可採直接部署，兩者授權機制行為完全相同。
+> **直接部署同樣要設**：`AllowedHosts`（`appsettings.json` 預設 `*`）、`Security:KnownProxies`、`DATAPROTECTION_KEYS_DIR`；
+> Linux 上 DataProtection 金鑰預設是明文，設定方式見 CONSULTANT-ONBOARDING.md〈步驟 P7b　登入金鑰加密〉。
+
+> **建議**：新部署優先採用 Docker，對於已有傳統維運習慣的客戶 IT 可採直接部署。
 
 ---
 
-## 8. AI 輔助開發工具（ECC）
+## 8. AI 輔助開發工具（Claude Code）
 
-本專案採用 **Everything Claude Code（ECC）** 強化 Claude Code 的開發效率。ECC 是 Anthropic Hackathon 獲獎作品，提供 Agents、Slash Commands 和 Hooks 三層能力。
+### 8.1. 目前安裝的元件
 
-### 8.1. 安裝狀態
-
-目前已選擇性安裝與本專案相關的元件至 `~/.claude/`：
+`~/.claude/` 下選擇性安裝了第三方 **Everything Claude Code（ECC）** 的部分 agents／commands，另有本專案自用的指令：
 
 ```
 ~/.claude/
 ├── agents/
-│   ├── architect.md         ← 架構設計輔助
-│   ├── code-reviewer.md     ← 程式碼審查
-│   ├── planner.md           ← 任務規劃
-│   └── security-reviewer.md ← 安全性審查
+│   ├── code-reviewer.md     ← 程式碼審查（ECC）
+│   ├── planner.md           ← 任務規劃（ECC）
+│   └── security-reviewer.md ← 安全性審查（ECC）
 └── commands/
-    ├── plan.md              ← /plan
-    ├── code-review.md       ← /code-review
-    ├── tdd.md               ← /tdd
-    ├── quality-gate.md      ← /quality-gate
-    ├── save-session.md      ← /save-session
-    ├── resume-session.md    ← /resume-session
-    └── sessions.md          ← /sessions
+    ├── plan.md              ← /plan（ECC）
+    ├── tdd.md               ← /tdd（ECC）
+    ├── quality-gate.md      ← /quality-gate（ECC）
+    ├── save-session.md      ← /save-session（ECC）
+    ├── resume-session.md    ← /resume-session（ECC）
+    ├── sessions.md          ← /sessions（ECC）
+    ├── quick-review.md      ← /quick-review
+    └── wh-loc.md            ← /wh-loc（ProjectZ 倉庫＋儲位欄位規則）
 ```
 
-### 8.2. Slash Commands 使用方式
+> 原本列出的 `architect` agent 與 ECC 的 `/code-review` 指令已不在安裝清單中。程式碼審查改用 Claude Code **內建**的
+> `/code-review`、`/security-review`（審查目前分支的變更）。ECC 的 hooks plugin 目前**未安裝**。
+> 專案層級的產生規格（`/new-screen`、`/new-report`、`/webapp-testing`、`/xlsx`，ProjectZ 另有 `new-screen-projectz.md` 補充規格、`/new-job`、`/new-analytics`）在 repo 的 `.claude/commands/`，隨版控走。
 
-在 Claude Code 對話中直接輸入：
+### 8.2. Slash Commands 使用方式
 
 | 指令 | 用途 | 建議使用時機 |
 |------|------|-------------|
 | `/plan` | 開發前架構規劃 | 新增模組或重構前 |
-| `/code-review` | 程式碼審查 | PR 建立前、功能完成後 |
+| `/code-review`（內建） | 審查目前分支的變更 | PR 建立前、功能完成後 |
+| `/security-review`（內建） | 安全性審查目前分支的變更 | 動到登入、權限、輸入處理、加密時 |
 | `/tdd` | TDD 開發流程引導 | 建立新 Service 或複雜邏輯時 |
 | `/quality-gate` | 品質門檻檢查 | 提交前快速掃描 |
-| `/save-session` | 儲存目前對話進度 | 長時間開發 session 結束前 |
-| `/resume-session` | 還原上次對話進度 | 新對話開始時接續前次工作 |
-| `/sessions` | 查看所有已儲存的 session | 需要查閱歷史開發脈絡時 |
+| `/save-session`／`/resume-session`／`/sessions` | 儲存、還原、列出對話進度 | 長時間開發跨對話接續 |
 
-### 8.3. Agents 使用方式
+Agents 透過對話呼叫，例如「請用 security-reviewer agent 審查以下程式碼」。
 
-透過 Claude Code 的 Agent 呼叫機制：
+### 8.3. 第三方元件的供應鏈注意事項
+
+agents／commands 是會驅動 AI 讀寫檔案、執行指令的提示詞；hooks 更是**自動執行的程式碼**。
+它們等同程式相依套件，安裝與更新比照辦理：
+
+- 安裝前讀過內容；從**固定 commit** 取得，不要直接抓預設分支的最新版。
+- 更新時先看 diff 再覆蓋。
+- 不安裝會自動執行的 hooks plugin，除非逐支審閱過、且同樣鎖定版本。
+- **不建議全量安裝** ECC 的 140+ skills：會稀釋 context window，審閱成本也高。
+
+### 8.4. 跨對話工作流程
+
+結合 `/save-session`／`/resume-session`，解決長時間跨對話開發的 context 遺失問題：
 
 ```
-請用 architect agent 評估這個模組的設計...
-請用 security-reviewer agent 審查以下程式碼...
+開發 Session A：完成部分功能 → /save-session
+開發 Session B（新對話）：/resume-session → 繼續開發
 ```
 
-| Agent | 功能 |
-|-------|------|
-| `architect` | 系統架構設計、模組邊界規劃、技術選型建議 |
-| `code-reviewer` | 詳細程式碼審查，涵蓋可讀性、效能、安全性 |
-| `planner` | 將需求拆解為具體任務清單，支援多步驟規劃 |
-| `security-reviewer` | 安全漏洞掃描，對應 OWASP Top 10 |
-
-### 8.4. Hooks 安裝（選擇性）
-
-Hooks 需透過 Claude Code Plugin Marketplace 安裝，**安裝後自動觸發，無需手動呼叫**：
+### 8.5. 重新安裝（新機器）
 
 ```bash
-# 在終端機開啟 Claude Code 互動模式後執行
-/plugin marketplace add affaan-m/everything-claude-code
-/plugin install everything-claude-code@everything-claude-code
-```
-
-安裝後啟用的自動化行為：
-
-| Hook | 觸發時機 | 效果 |
-|------|---------|------|
-| `quality-gate`（PostToolUse） | 每次編輯 `.cs` 等檔案後 | 自動執行品質檢查（非同步，不阻塞） |
-| `pre-compact`（PreCompact） | Context 即將壓縮前 | 自動儲存開發進度 |
-| `session-end`（Stop） | 每次回應結束後 | 持久化 session 狀態，供 `/resume-session` 還原 |
-| `cost-tracker`（Stop） | 每次回應結束後 | 記錄 token 用量與費用 |
-| `git-push-reminder`（PreToolUse） | 執行 `git push` 前 | 提示確認推送內容 |
-
-> **注意**：TypeScript 相關 hooks（`post-edit-format`、`post-edit-typecheck`、`check-console-log`）對 .NET 專案無效，ECC 會自動略過。
-
-### 8.5. 跨對話工作流程
-
-結合 `save-session` / `resume-session`，解決長時間跨對話開發的 context 遺失問題：
-
-```
-開發 Session A：
-  → 完成部分功能
-  → /save-session          ← 儲存進度
-
-開發 Session B（新對話）：
-  → /resume-session        ← 還原 Session A 的進度與決策
-  → 繼續開發
-```
-
-### 8.6. 完整安裝（重新設定環境時）
-
-若需要在新機器重新安裝 ECC agents 和 commands：
-
-```bash
-git clone --depth=1 https://github.com/affaan-m/everything-claude-code /tmp/ecc
-
+git clone https://github.com/affaan-m/everything-claude-code ~/.cache/ecc
+git -C ~/.cache/ecc checkout <已審閱過的 commit SHA>     # 鎖定版本；勿直接用預設分支
 mkdir -p ~/.claude/agents ~/.claude/commands
-
-# Agents
-cp /tmp/ecc/agents/architect.md ~/.claude/agents/
-cp /tmp/ecc/agents/code-reviewer.md ~/.claude/agents/
-cp /tmp/ecc/agents/planner.md ~/.claude/agents/
-cp /tmp/ecc/agents/security-reviewer.md ~/.claude/agents/
-
-# Commands
-cp /tmp/ecc/commands/plan.md ~/.claude/commands/
-cp /tmp/ecc/commands/code-review.md ~/.claude/commands/
-cp /tmp/ecc/commands/tdd.md ~/.claude/commands/
-cp /tmp/ecc/commands/quality-gate.md ~/.claude/commands/
-cp /tmp/ecc/commands/save-session.md ~/.claude/commands/
-cp /tmp/ecc/commands/resume-session.md ~/.claude/commands/
-cp /tmp/ecc/commands/sessions.md ~/.claude/commands/
-
-rm -rf /tmp/ecc
+cp ~/.cache/ecc/agents/{code-reviewer,planner,security-reviewer}.md ~/.claude/agents/
+cp ~/.cache/ecc/commands/{plan,tdd,quality-gate,save-session,resume-session,sessions}.md ~/.claude/commands/
 ```
 
-> **不建議全量安裝** ECC 的 140+ skills，會稀釋 context window。本專案僅選用與 .NET 後端開發相關的元件。
+`quick-review.md`、`wh-loc.md` 不在上述清單，從現有開發機的 `~/.claude/commands/` 複製。

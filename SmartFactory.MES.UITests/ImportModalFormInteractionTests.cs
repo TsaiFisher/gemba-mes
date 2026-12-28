@@ -49,7 +49,7 @@ namespace SmartFactory.MES.UITests
         };
 
         // ── 匯入按鈕：點擊後對應 Modal 開啟，且面板全程無 JS error ─────────────────
-        [Theory]
+        [UiTheory]
         [MemberData(nameof(Screens))]
         public async Task ImportButton_OpensModal_NoJsError(ImportScreen s)
         {

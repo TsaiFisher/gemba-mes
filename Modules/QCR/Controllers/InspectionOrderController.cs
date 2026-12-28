@@ -205,7 +205,8 @@ public class InspectionOrderController : ModuleControllerBase
             {
                 "IQC_ALREADY_DONE" => _localizer["IqcAlreadyDone"].Value,
                 "INVALID_QTY"      => _localizer["IqcInvalidSampleQty"].Value,
-                _                  => _localizer["IqcMissingReceipt"].Value
+                "INVALID_REQUEST"  => _localizer["IqcMissingReceipt"].Value,
+                _                  => outcome.Message   // 查無收貨單明細、沒有放行目的地：服務已給依語系的原因
             };
             return JsonFail(message);
         }

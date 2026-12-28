@@ -1,4 +1,5 @@
 using SmartFactory.MES.Modules._Shared;
+using SmartFactory.MES.Modules._Shared.ReferenceValidation;
 ﻿using Microsoft.EntityFrameworkCore;
 using SmartFactory.MES.Data;
 using SmartFactory.MES.Modules.BAS.Services;
@@ -345,6 +346,7 @@ namespace SmartFactory.MES.Services
                     WhCode = v.WhCode,
                     LocationCode = v.LocationCode,
                     LotNo = v.LotNo,
+                    SupplierLotNo = NormalizeSupplierLot(v.SupplierLotNo),
                     Remarks = v.Remarks,
                 });
             }
@@ -682,8 +684,11 @@ namespace SmartFactory.MES.Services
                     setStockUom(l, uom);
         }
 
+        // 以下三支改寫來源單的累計量：先核對來源單屬本廠再碰它。只靠存檔時的檢查不夠——
+        // 超量訊息會寫出來源單的數量，收貨的在途預留轉換也會中途存檔。
         private async Task UpdatePrOrderedQtyAsync(List<PurchaseOrderLineVm> lines, CancellationToken ct)
         {
+            await ReferenceValidator.EnsureDocumentsAsync(_db, ReferenceMaster.PurchaseRequest, lines.Select(l => l.PurchaseRequestId), ct);
             foreach (var v in lines.Where(l => l.PurchaseRequestId != null && l.PrLineNo != null))
             {
                 var prLine = await _db.PurchaseRequestLines.FindAsync(
@@ -720,6 +725,7 @@ namespace SmartFactory.MES.Services
         /// </summary>
         private async Task UpdatePoReceivedQtyAsync(IEnumerable<GoodsReceiptLine> lines, CancellationToken ct)
         {
+            await ReferenceValidator.EnsureDocumentsAsync(_db, ReferenceMaster.PurchaseOrder, lines.Select(l => l.PurchaseOrderId), ct);
             foreach (var v in lines.Where(l => l.PurchaseOrderId != null && l.PoLineNo != null))
             {
                 var poLine = await _db.PurchaseOrderLines.FindAsync(
@@ -803,6 +809,9 @@ namespace SmartFactory.MES.Services
             }
         }
 
+        /// <summary>供應商批號：去頭尾空白、空白視為沒填（以「供應商＋供應商批號」查詢時才比對得到）。</summary>
+        internal static string? NormalizeSupplierLot(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+
         private async Task<List<GoodsReceiptLine>> CreateGoodsReceiptLinesAsync(
             string receiptId, GoodsReceiptFormVm vm, string userId, string plantId, CancellationToken ct)
         {
@@ -838,6 +847,7 @@ namespace SmartFactory.MES.Services
                     WhCode        = v.WhCode,
                     LocationCode  = v.LocationCode,
                     LotNo         = v.LotNo,
+                    SupplierLotNo = NormalizeSupplierLot(v.SupplierLotNo),
                     Remarks       = v.Remarks,
                     QtyGood       = v.QtyGood,
                     QtyRejected   = v.QtyRejected,
@@ -883,6 +893,7 @@ namespace SmartFactory.MES.Services
 
         private async Task UpdateGrReturnedQtyAsync(List<GoodsReturnLineVm> lines, CancellationToken ct)
         {
+            await ReferenceValidator.EnsureDocumentsAsync(_db, ReferenceMaster.GoodsReceipt, lines.Select(l => l.GoodsReceiptId), ct);
             foreach (var v in lines.Where(l => l.GoodsReceiptId != null && l.ReceiptLineNo != null))
             {
                 var grLine = await _db.GoodsReceiptLines.FindAsync([v.GoodsReceiptId, v.ReceiptLineNo], ct);

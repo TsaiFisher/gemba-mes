@@ -326,11 +326,58 @@ namespace SmartFactory.MES.IntegrationTests.Mobile
             Assert.True((a - expectedUtc).Duration() < Tolerance, $"預期約 {expectedUtc:O}，實際 {a:O}");
         }
 
-        private async Task<IActionResult> ReportAsync(decimal qtyOk, decimal qtyNg, string? clientId = null)
+        /// <summary>原因要放在資料裡，不能只接在成功訊息後面：畫面顯示的是自己的成功訊息，接在後面的會被丟掉。</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task 箱子不能裝_報工照記_原因另外回傳(bool complete)
+        {
+            var box = _ids.WoId.Replace("-WO-", "-BX-").ToUpperInvariant();
+            using (var seed = _factory.Services.CreateScope())
+            {
+                var db = seed.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                db.ContainerUnits.Add(new ContainerUnit { ContainerUnitId = box, ContainerCode = "ZZBOX", PlantId = Plant, IsActive = false });
+                await db.SaveChangesAsync();
+            }
+
+            using var scope = _factory.Services.CreateScope();
+            var c = MobileMfgTestKit.MakeController(scope, Plant);
+            var result = complete
+                ? await c.CompleteSession(SessionId, new SessionCompleteRequest(NewClientId(), DateTime.UtcNow, QtyOk: 5, ContainerId: box))
+                : await c.CreateReport(new ReportCreateRequest(SessionId, 5, 0, box, NewClientId(), DateTime.UtcNow));
+
+            var data = Assert.IsType<MobileOkResult>(Assert.IsType<OkObjectResult>(result).Value).Data!;
+            Assert.Contains(box, (string?)data.GetType().GetProperty("BoxWarning")!.GetValue(data));
+            Assert.Equal(5, Assert.Single((await LoadAsync()).Reports).QtyOk);
+        }
+
+        /// <summary>箱子還能用、只是種類事後停用：要照樣記下裝了多少，否則箱子綁了工單卻看起來是空的。</summary>
+        [Fact]
+        public async Task 箱子的種類事後停用_報工照樣裝箱並記數量()
+        {
+            var type = _ids.WoId.Replace("-WO-", "-CT-").ToUpperInvariant();
+            var box  = _ids.WoId.Replace("-WO-", "-BX-").ToUpperInvariant();
+            using (var seed = _factory.Services.CreateScope())
+            {
+                var db = seed.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                db.Containers.Add(new Container { ContainerCode = type, ContainerName = type, IsActive = false });
+                db.ContainerUnits.Add(new ContainerUnit { ContainerUnitId = box, ContainerCode = type, PlantId = Plant });
+                await db.SaveChangesAsync();
+            }
+
+            Assert.IsType<OkObjectResult>(await ReportAsync(5, 0, containerId: box));
+
+            using var scope = _factory.Services.CreateScope();
+            var loaded = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
+                .ProductionReportContainers.IgnoreQueryFilters().AsNoTracking().SingleAsync(c => c.ContainerUnitId == box);
+            Assert.Equal(5, loaded.ActualQty);
+        }
+
+        private async Task<IActionResult> ReportAsync(decimal qtyOk, decimal qtyNg, string? clientId = null, string? containerId = null)
         {
             using var scope = _factory.Services.CreateScope();
             return await MobileMfgTestKit.MakeController(scope, Plant).CreateReport(new ReportCreateRequest(
-                SessionId, qtyOk, qtyNg, ContainerId: null,
+                SessionId, qtyOk, qtyNg, ContainerId: containerId,
                 ClientId: clientId ?? NewClientId(), ClientTimestamp: DateTime.UtcNow));
         }
 

@@ -233,12 +233,10 @@
     var prevEntityCode = '';
     var _entityCodeSuppressed = false;
     setTimeout(() => { prevEntityCode = document.getElementById('WorkCenterCodeSelect')?.value ?? ''; }, 0);
-    var uomOptions = `@foreach(var u in uoms){
-@:<option value="@u.UomCode">@u.UomCode</option>
-}`;
-    var productOptions = `<option value="">-- @Localizer["SelectProduct"] --</option>@foreach(var p in products){
-@:<option value="@p.ProductCode">@p.ProductCode — @p.ProductName</option>
-}`;
+    var uomOptions = optionsHtml(@Json.Serialize(uoms.Select(u => new { value = u.UomCode })));
+    var productOptions = optionsHtml(
+        @Json.Serialize(products.Select(p => new { value = p.ProductCode, text = $"{p.ProductCode} — {p.ProductName}" })),
+        { placeholder: @Json.Serialize($"-- {Localizer["SelectProduct"].Value} --") });
     var transactionTypes = @Html.Raw(transactionTypesJson);
 
     async function onProductChange(e, inp) {
@@ -340,7 +338,7 @@
             <td class="source-col${srcHidden ? ' d-none' : ''}"><div class="input-group input-group-sm u-width-150px"><input name="Lines[${i}].SourceDocId" class="form-control form-control-sm line-source-id" readonly /><input type="hidden" name="Lines[${i}].SourceLineNo" class="line-source-line" /><button type="button" class="btn btn-outline-secondary btn-lookup-source" data-action="lookupSource" title="@Localizer["LookupSource"]" aria-label="@Localizer["LookupSource"]"><i class="bi bi-search"></i></button></div></td>
             <td><input name="Lines[${i}].Qty" type="number" value="1" class="form-control form-control-sm text-end line-qty u-width-90px" /></td>
             <td><select name="Lines[${i}].UomCode" class="form-select form-select-sm line-uom u-width-80px" data-action-change="onUomChange">${uomOptions}</select></td>
-            <td class="d-none"><input name="Lines[${i}].UnitPrice" type="number" step="@moneyStep" class="form-control form-control-sm text-end u-width-100px" /></td>
+            <td class="d-none"><input name="Lines[${i}].UnitPrice" type="number" step="${@Json.Serialize(moneyStep)}" class="form-control form-control-sm text-end u-width-100px" /></td>
             <td class="text-end text-muted small">0</td>
             <td><input name="Lines[${i}].Remarks" class="form-control form-control-sm" /></td>
             <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0" data-action="removeLine" title="@Localizer["RemoveLine"]" aria-label="@Localizer["RemoveLine"]"><i class="bi bi-x-lg"></i></button></td>`;

@@ -128,9 +128,11 @@ public sealed class {JobName}Service : BackgroundService
                                          CancellationToken ct)
     {
         // ⚠️ Global Query Filter 是針對 _userContext.PlantId，背景作業無使用者上下文
-        //    必須在每個查詢手動加 .Where(x => x.PlantId == plantId)，或用 .IgnoreQueryFilters()
+        //    必須解除過濾並手動加 .Where(x => x.PlantId == plantId)。
+        //    兩個具名過濾都要解（無使用者時資料權限也會濾掉幾乎所有列），且要寫明——
+        //    不帶引數的 IgnoreQueryFilters() 由一致性規則 R43 擋下。
         var pending = await db.Set<YourEntity>()
-            .IgnoreQueryFilters()
+            .IgnoreQueryFilters([QueryFilterNames.Plant, QueryFilterNames.DataAuth])
             .Where(x => x.PlantId == plantId && x.SomeFlag)
             .ToListAsync(ct);
 
@@ -275,9 +277,10 @@ var entity = new YourEntity
 
 ```csharp
 // Global Query Filter 依 _userContext.PlantId，背景作業中 PlantId 為空 → 永遠查不到資料
-// 必須用 IgnoreQueryFilters() 並手動加 PlantId 條件
+// 必須解除過濾並手動加 PlantId 條件。廠別與資料權限是兩個具名過濾（Data/QueryFilterNames.cs），
+// 背景作業兩個都要解；明寫名字——不帶引數的 IgnoreQueryFilters() 由 R43 擋下（只准減不准增）。
 var data = await db.Set<YourEntity>()
-    .IgnoreQueryFilters()
+    .IgnoreQueryFilters([QueryFilterNames.Plant, QueryFilterNames.DataAuth])
     .Where(x => x.PlantId == plantId)
     .ToListAsync(ct);
 ```
@@ -300,7 +303,7 @@ var data = await db.Set<YourEntity>()
 [ ] 用 IServiceScopeFactory 開 scope 取得 DbContext（不可直接注入 DbContext）
 [ ] 注入 ILogger<T> 並在 try/catch 內 LogError，避免一次例外導致整個服務退出
 [ ] Task.Delay 永遠傳 stoppingToken，OperationCanceledException 視為正常關機
-[ ] 多廠別資料：手動 .IgnoreQueryFilters() + .Where(x => x.PlantId == plantId)
+[ ] 多廠別資料：.IgnoreQueryFilters([QueryFilterNames.Plant, QueryFilterNames.DataAuth]) + .Where(x => x.PlantId == plantId)
 [ ] CreatedBy = "SYSTEM"、CreatedAt = IDateTimeService.UtcNow（不用 DateTime.UtcNow）
 [ ] 在 IAppModule.RegisterServices 用 services.AddHostedService<T>() 註冊（❌ 禁改 Program.cs）
 [ ] Hangfire Dashboard 必須加授權 filter（否則任何訪客可看 Job 內容）

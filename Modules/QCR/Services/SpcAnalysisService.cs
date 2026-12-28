@@ -8,7 +8,7 @@ namespace SmartFactory.MES.Modules.QCR.Services
     /// SPC 製程能力分析服務：撈取指定廠別/期間內、有量測值（MeasuredValue）的檢驗項目
     /// （InspectionItem ⨝ InspectionOrder），依（品號 × 特性名）分組，經 <see cref="SpcCalculator"/>
     /// 計算 Cp/Cpk/超規；當鎖定單一品號時，另組時間序管制圖序列。
-    /// 查詢以明確 plantId 過濾（InspectionOrder 帶 PlantId），不依賴 HTTP 環境廠別，便於整合測試。
+    /// 解除廠別過濾、改用明確的 plantId，不依賴 HTTP 環境廠別：沒有環境廠別的呼叫端否則會安靜地拿到空報表。
     /// </summary>
     public class SpcAnalysisService : ISpcAnalysisService
     {
@@ -28,7 +28,7 @@ namespace SmartFactory.MES.Modules.QCR.Services
 
             // 量測值 + 其檢驗單（時間/品號）。InspectionItem 無 InspectedAt，取自 Order。
             var q = from it in _db.InspectionItems.AsNoTracking()
-                    join o in _db.InspectionOrders.AsNoTracking()
+                    join o in _db.InspectionOrders.IgnorePlantFilter().AsNoTracking()
                         on it.InspectionOrderId equals o.InspectionOrderId
                     where o.PlantId == plantId
                        && it.MeasuredValue != null

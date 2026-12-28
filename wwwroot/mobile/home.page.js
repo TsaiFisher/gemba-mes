@@ -58,10 +58,10 @@
                 const i18nKey = 'module.' + m.moduleKey;
                 const label   = t(i18nKey) !== i18nKey ? t(i18nKey) : (m.displayName || m.moduleKey);
                 col.innerHTML = `
-                    <a href="/mobile/${m.moduleKey.toLowerCase()}/list.html"
+                    <a href="/mobile/${escHtml(m.moduleKey.toLowerCase())}/list.html"
                        class="card module-card shadow-sm p-3">
-                        <i class="bi ${m.iconClass} module-icon ${color}"></i>
-                        <span class="module-name">${label}</span>
+                        <i class="bi ${escHtml(m.iconClass)} module-icon ${color}"></i>
+                        <span class="module-name">${escHtml(label)}</span>
                     </a>`;
                 grid.appendChild(col);
             });
@@ -424,7 +424,7 @@
             const { mine: all, others } = await offlineQueue.getAllMine();
             const el  = document.getElementById('queueList');
             const othersHtml = others > 0
-                ? `<div class="text-muted small py-2">${esc(tf('home.q_others', others))}</div>`
+                ? `<div class="text-muted small py-2">${escHtml(tf('home.q_others', others))}</div>`
                 : '';
             if (!all.length) {
                 el.innerHTML = `<div class="text-muted text-center small py-3">${t('home.queue_empty')}</div>` + othersHtml;
@@ -440,26 +440,20 @@
                 <div class="border-bottom py-2">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="small">
-                            <span class="${CLS[r.status] ?? ''}">${STATUS[r.status] ?? r.status}</span>
-                            <span class="ms-2">${esc(r.label)}</span>
+                            <span class="${CLS[r.status] ?? ''}">${escHtml(STATUS[r.status] ?? r.status)}</span>
+                            <span class="ms-2">${escHtml(r.label)}</span>
                         </div>
                         <div class="d-flex gap-1">
-                            ${r.status === 'error' ? `<button class="btn btn-xs btn-outline-warning u-font-size-p75rem u-padding-1px-6px" data-action="retrySingle" data-client-id="${esc(r.clientId)}">${t('home.q_retry')}</button>` : ''}
-                            ${r.status === 'held' ? `<button class="btn btn-xs btn-outline-success u-font-size-p75rem u-padding-1px-6px" data-action="confirmHeld" data-client-id="${esc(r.clientId)}">${t('home.q_confirm_send')}</button>` : ''}
-                            ${r.status === 'held' || r.status === 'error' ? `<button class="btn btn-xs btn-outline-secondary u-font-size-p75rem u-padding-1px-6px" data-action="discardItem" data-client-id="${esc(r.clientId)}">${t('home.q_discard')}</button>` : ''}
+                            ${r.status === 'error' ? `<button class="btn btn-xs btn-outline-warning u-font-size-p75rem u-padding-1px-6px" data-action="retrySingle" data-client-id="${escHtml(r.clientId)}">${t('home.q_retry')}</button>` : ''}
+                            ${r.status === 'held' ? `<button class="btn btn-xs btn-outline-success u-font-size-p75rem u-padding-1px-6px" data-action="confirmHeld" data-client-id="${escHtml(r.clientId)}">${t('home.q_confirm_send')}</button>` : ''}
+                            ${r.status === 'held' || r.status === 'error' ? `<button class="btn btn-xs btn-outline-secondary u-font-size-p75rem u-padding-1px-6px" data-action="discardItem" data-client-id="${escHtml(r.clientId)}">${t('home.q_discard')}</button>` : ''}
                         </div>
                     </div>
-                    ${r.status === 'held' ? `<div class="text-danger u-font-size-p72rem">${esc(t('home.q_held_hint'))}</div>` : ''}
-                    ${r.errorMsg ? `<div class="text-danger u-font-size-p72rem">${esc(r.errorMsg)}</div>` : ''}
-                    ${r.warnMsg ? `<div class="text-warning u-font-size-p72rem">⚠️ ${esc(r.warnMsg)}</div>` : ''}
+                    ${r.status === 'held' ? `<div class="text-danger u-font-size-p72rem">${escHtml(t('home.q_held_hint'))}</div>` : ''}
+                    ${r.errorMsg ? `<div class="text-danger u-font-size-p72rem">${escHtml(r.errorMsg)}</div>` : ''}
+                    ${r.warnMsg ? `<div class="text-warning u-font-size-p72rem">⚠️ ${escHtml(r.warnMsg)}</div>` : ''}
                     <div class="text-muted u-font-size-p7rem">${new Date(r.enqueuedAt).toLocaleString(getLang())}</div>
                 </div>`).join('') + othersHtml;
-        }
-
-        // 說明與錯誤訊息來自佇列（本機可改）與伺服器回應，一律跳脫後才進 innerHTML。
-        function esc(s) {
-            return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
         async function syncNow() {

@@ -213,6 +213,23 @@ public interface IErpSyncEntity
 * **D2-A（逐工單維度）**：`ActualRateReestimationService` 的重估調整分錄改**逐工單拆行**、行帶 `SourceRef=工單號`（表頭 `SourceDocId` 仍為期間 ID）；`JournalLine.SourceRef`（MaxLength 50）供本稽核歸集，亦為未來成本中心維度的共用欄位。
 * **納入 `RunAllAsync`**（日常排程即檢，非僅關帳）。
 
+> §3.12–§3.15（應領未領、銷退入庫計價、退貨未回沖子帳、FIFO 成本層）與總帳存貨對明細帳（`INV_GL_*`）、孤兒過帳、客供料儲位，
+> 規則目前記在 `IDataAuditService` 的介面註解，尚未回寫本章（2026-12-21 查核時的既有落差）。新增檢核從 §3.16 起編號，避免撞號。
+
+### 3.16 批號追溯鍵漏填（`AuditTraceKeyMissingAsync` → `TRACE_KEY_MISSING`）【提示，不擋關帳；2026-12-21】
+* **來源規格**：`lot-traceability-a1.md` §6.3（第 5 步）。流程整合測試守程式路徑；本檢核守正式資料。
+* **範圍**：`StockMovement.CreatedAt ≥ trace_start_utc`（系統參數；不存在時不報）、類別為生產／重工／委外／採購／銷售。
+* **規則**（純函式 `Modules/INV/Services/LotTrace/TraceKeyRequirement.cs`，「預設要求、列舉豁免」）：
+  - `PartnerCode` 必填：採購、銷售、委外三類。
+  - `WorkOrderId` 必填：生產、重工、委外三類預設必填；豁免——來源是工單發退料單但沒有工單／委外採購單來源、
+    庫存委外發退料單沒有任何工單線索（派工單、工單號、委外採購單皆空）、INV 重工發退料單（D3 終點）。
+    採購類只有委外收回、以及來源是委外採購單的收貨要。報廢（NCR 條件式帶工單）不要求。
+  - 有工單線索卻沒寫進鍵（寫入端查不到或有歧義而留空）**照報**：追溯在那裡接不上，要讓人看到。
+* **不報**：起始前的異動（不回填）；起始前過帳、起始後作廢的沖回（同單同行同品號同批號、起始前有一筆反方向的）。
+* **彙總**：一張單一種缺鍵一筆（`TraceKeyMissingWorkOrder`／`TraceKeyMissingPartner`），`DifferenceAmount`＝缺鍵的異動筆數。
+* **嚴重度**：提示（`AuditSeverityRules.AdvisoryAuditTypes`）。帳本身完整，缺的是追溯品質；沒有畫面改得了鍵，擋關帳會變成死結。
+* **納入 `RunAllAsync`**，並掛進流程整合測試 `FlowTestBase.AssertLedgerInvariantsAsync`（排除 `FLOW-*` 假單號）。
+
 ---
 
 ## 4. C# 資料一致性診斷服務（DataAuditService）
@@ -866,6 +883,7 @@ PR.Status       → FullyReleased（全轉）/ PartiallyReleased（部分轉）
 | D3 | 泛型 MarkSynced（AR Pending→Synced／尾差超限拋例外）／AR 逾期查詢 | EP Mixed | ✅ 已覆蓋 | `FIN/ErpSyncServiceTests` |
 | §4.1 | 稽核異常擋關帳（停留 Closing）／通過即關帳／未注入稽核維持原行為／廠別範圍過濾 | 整合 | ✅ 已覆蓋 | `ACT/DataAuditServiceTests` |
 | §4.2 | 執行結果持久化／異常明細寫入／逾保留期清除 | EP Valid | ✅ 已覆蓋 | `ACT/DataAuditRunServiceTests` |
+| §3.16 | 起始後缺往來對象／缺工單揪出；起始前、帶鍵、無起始參數、起始前單起始後作廢的沖回不報；同單多行合一筆；工單來源豁免（無來源發退料單、無工單線索委外單、INV 重工單）與有線索未寫照報；不要求鍵的類別不報；提示不擋關帳 | EP Mixed | ✅ 已覆蓋 | `ACT/TraceKeyMissingAuditTests`、`INV/LotTrace/TraceKeyRequirementTests`、流程整合測試（`FlowTestBase`） |
 | P-7 | 容忍值參數覆寫生效（數量/金額/核銷/ERP 尾差）／不合法值退回預設／未設參數行為不變 | EP Mixed | ✅ 已覆蓋 | `ACT/DataAuditServiceTests`、`FIN/ErpSyncServiceTests`、`FIN/FinPaymentServiceAPTests` |
 
 ### 6.2 已知服務層缺陷（需後續 Sprint 補強）

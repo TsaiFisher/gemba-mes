@@ -98,6 +98,7 @@ Program.cs	"備料作業"
 Program.cs	"委外收料"
 Program.cs	"超量核准（超過容許上限仍可報工，桌機同）"
 Program.cs	"超量核准（委外超過容許上限仍可收貨，桌機同）"
+Program.cs	"批號追溯摘要（另需桌機批號追溯的讀取權）"
 Services/QuarantineWarehouseSeeder.cs	"待驗倉"
 Services/QuarantineWarehouseSeeder.cs	"待驗區"
 Services/RolePermissionSeeder.cs	"高階管理者"
@@ -218,9 +219,11 @@ Modules/ACT/Services/Jobs/PasswordHistoryRetentionJobService.cs	"PasswordHistory
 Modules/ACT/Services/Jobs/DailyDataAuditJobService.cs	"每日資料稽核"
 Modules/ACT/Services/Jobs/ApprovalHistoryRetentionJobService.cs	"簽核歷程保留期清理"
 Modules/RPT/Services/Jobs/ClientTelemetryRetentionJobService.cs	"現場遙測保留期清理"
+Modules/RPT/Services/Jobs/InferenceUsageRollupJobService.cs	"推論用量每日彙總"
 
 # LLM／Q&A：提示詞、報表工具說明（給模型看，刻意中文）
 Modules/QA/Services/QaPromptBuilder.cs	*
+Modules/QA/Services/PromptDataEncoder.cs	"…（截斷）"
 Modules/QA/QAModule.cs	"無法沿用主連線字串建立 QaDbContext。請設定 Features:QaAssistant:ConnectionString，"
 Modules/QA/QAModule.cs	"或關閉 "
 Modules/RPS/Contracts/IReportTool.cs	$"工具 {toolKey} 收到的請求型別是 {request.GetType().Name}，預期 {typeof(TRequest).Name}。"
@@ -349,3 +352,7 @@ wwwroot/mobile/js/i18n.modules.js	*
 # Service Worker 的後備文字：SW 讀不到 localStorage 的語系偏好，無法依使用者語系取字。
 # '新通知' 只在推播 payload 沒帶標題時出現（伺服器送的推播一律帶標題）；離線訊息只在斷網時由 SW 代答。
 wwwroot/mobile/sw.js	'新通知'
+
+# 模型允許清單（C7 D4）的狀態欄：比對 deploy/model-allowlist.md 表格裡的格式值，不是介面文字（安裝腳本也比對同樣兩個字）
+Modules/QA/Services/ModelAllowlist.cs	"允許"
+Modules/QA/Services/ModelAllowlist.cs	"禁止"

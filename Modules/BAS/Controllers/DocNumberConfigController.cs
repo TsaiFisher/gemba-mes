@@ -283,30 +283,34 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
         {
             if (!await _permissionService.CanDelete(MenuKey)) return Forbid();
             var rec = await _context.DocNumberConfigs.FindAsync(docType, scopeKey ?? "");
-            if (rec != null)
+            if (rec == null)
             {
-                if (rec.IsSystemType)
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["SystemRecordCannotDelete"].Value });
-                    return StatusCode(409);
-                }
-
-                // 已編過號（該 scope 的 DocNumberSequences 有紀錄）表示此規則已被實際使用：
-                // 刪除後該廠回退預設規則、序號 scope 易主，若指紋相近會重發舊號，故擋下。
-                if (await _context.DocNumberSequences.AnyAsync(s => s.DocType == docType && s.PlantId == DocNumberService.ScopeOf(rec)))
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["DocTypeInUseCannotDelete"].Value });
-                    return StatusCode(409);
-                }
-
-                _context.DocNumberConfigs.Remove(rec);
-                try { await _context.SaveChangesAsync(); }
-                catch (DbUpdateException)
-                {
-                    if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
-                    return StatusCode(500);
-                }
+                if (IsAjax) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                return NotFound();
             }
+
+            if (rec.IsSystemType)
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["SystemRecordCannotDelete"].Value });
+                return StatusCode(409);
+            }
+
+            // 已編過號（該 scope 的 DocNumberSequences 有紀錄）表示此規則已被實際使用：
+            // 刪除後該廠回退預設規則、序號 scope 易主，若指紋相近會重發舊號，故擋下。
+            if (await _context.DocNumberSequences.AnyAsync(s => s.DocType == docType && s.PlantId == DocNumberService.ScopeOf(rec)))
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["DocTypeInUseCannotDelete"].Value });
+                return StatusCode(409);
+            }
+
+            _context.DocNumberConfigs.Remove(rec);
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
+            {
+                if (IsAjax) return Json(new { success = false, message = _localizer["DeleteFailedReferenced"].Value });
+                return StatusCode(500);
+            }
+
             if (IsAjax) return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
             return RedirectToAction(nameof(Index), new { searched = true });
         }

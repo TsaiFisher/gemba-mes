@@ -60,36 +60,30 @@
             function operatorList(operators) {
                 if (!operators || operators.length === 0) return '';
                 const items = operators.map(o =>
-                    `<li>${escapeHtml(o.operatorName)}<span class="text-muted small ms-1">(${fmtElapsed(o.startAt)})</span></li>`
+                    `<li>${escHtml(o.operatorName)}<span class="text-muted small ms-1">(${fmtElapsed(o.startAt)})</span></li>`
                 ).join('');
                 return `<ul class="mb-2 ps-3">${items}</ul>`;
-            }
-
-            function escapeHtml(s) {
-                const div = document.createElement('div');
-                div.textContent = s ?? '';
-                return div.innerHTML;
             }
 
             function dispatchBlock(d) {
                 const pct = d.quantity > 0 ? Math.min(100, Math.round((d.qtyDone / d.quantity) * 100)) : 0;
                 const opHtml = d.activeOperators.length
-                    ? `<div class="small fw-semibold mt-2">${L.ActiveOperators}</div>${operatorList(d.activeOperators)}`
+                    ? `<div class="small fw-semibold mt-2">${escHtml(L.ActiveOperators)}</div>${operatorList(d.activeOperators)}`
                     : '';
                 const setupHtml = d.activeSetupOperators.length
-                    ? `<div class="small fw-semibold mt-2">${L.SettingUpOperators}</div>${operatorList(d.activeSetupOperators)}`
+                    ? `<div class="small fw-semibold mt-2">${escHtml(L.SettingUpOperators)}</div>${operatorList(d.activeSetupOperators)}`
                     : '';
                 return `
                     <div class="border rounded p-2 mb-2 bg-light">
                         <div class="d-flex justify-content-between">
-                            <span class="fw-semibold">${escapeHtml(d.workOrderId)}</span>
-                            <span class="text-muted small">${escapeHtml(d.productCode)}</span>
+                            <span class="fw-semibold">${escHtml(d.workOrderId)}</span>
+                            <span class="text-muted small">${escHtml(d.productCode)}</span>
                         </div>
                         <div class="progress u-height-6px my-1" role="progressbar"
                              aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
                             <div class="progress-bar js-progress-fill" data-pct="${pct}"></div>
                         </div>
-                        <div class="small text-muted">${d.qtyDone} / ${d.quantity}（${pct}%）</div>
+                        <div class="small text-muted">${escHtml(d.qtyDone)} / ${escHtml(d.quantity)}（${pct}%）</div>
                         ${opHtml}${setupHtml}
                     </div>`;
             }
@@ -108,7 +102,7 @@
                     .map(([lineCode, ds]) => {
                         const header = lineCode
                             ? `<div class="small fw-bold text-primary border-bottom mb-1">
-                                   <i class="bi bi-diagram-3 me-1"></i>${escapeHtml(lineCode)}</div>`
+                                   <i class="bi bi-diagram-3 me-1"></i>${escHtml(lineCode)}</div>`
                             : '';
                         return header + ds.map(dispatchBlock).join('');
                     }).join('');
@@ -118,17 +112,17 @@
                 const badge = stateBadge(line.lineState);
                 const body = line.activeDispatches.length
                     ? dispatchGroups(line.activeDispatches)
-                    : `<p class="text-muted small mb-0">${L.NoActiveDispatch}</p>`;
+                    : `<p class="text-muted small mb-0">${escHtml(L.NoActiveDispatch)}</p>`;
                 return `
                     <div class="col-md-4 col-lg-3">
                         <div class="card h-100">
                             <div class="card-body">
                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                     <div>
-                                        <div class="fw-bold">${escapeHtml(line.workCenterCode)}</div>
-                                        <div class="small text-muted">${escapeHtml(line.workCenterName)}</div>
+                                        <div class="fw-bold">${escHtml(line.workCenterCode)}</div>
+                                        <div class="small text-muted">${escHtml(line.workCenterName)}</div>
                                     </div>
-                                    <span class="badge ${badge.cls}">${badge.text}</span>
+                                    <span class="badge ${badge.cls}">${escHtml(badge.text)}</span>
                                 </div>
                                 ${body}
                             </div>
@@ -148,12 +142,12 @@
 
                     contentEl.innerHTML = json.data.lines.length
                         ? json.data.lines.map(lineCard).join('')
-                        : `<div class="col-12 text-muted">${L.NoActiveDispatch}</div>`;
+                        : `<div class="col-12 text-muted">${escHtml(L.NoActiveDispatch)}</div>`;
                     contentEl.querySelectorAll('.js-progress-fill').forEach(el => {
                         el.style.width = el.dataset.pct + '%';
                     });
                 } catch (err) {
-                    contentEl.innerHTML = `<div class="col-12"><div class="alert alert-danger">${escapeHtml(L.LoadFailed)}</div></div>`;
+                    contentEl.innerHTML = `<div class="col-12"><div class="alert alert-danger">${escHtml(L.LoadFailed)}</div></div>`;
                 } finally {
                     loadingEl.classList.add('d-none');
                 }

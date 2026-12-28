@@ -102,7 +102,18 @@ EXCLUDED = {
     # 導致單位成本偏低」——讀起來就是現行行為的權威描述，使用者無從得知這是一個
     # 還在討論、尚未裁決的議題。這正是 §10.11.1「原文比程式碼危險」的那一類。
     ".claude/specifications/reconciliation-decisions.md",
+    # 2026-12-22 補：2027–2030 的評估與規劃，整份是未來式（定案 #39），與 roadmap-fin-cst-sub 同一個理由。
+    # 檔頭本來就寫著「不得作為 LLM Q&A 的語料擷取來源」，但那只是給人看的——下方的檔頭標記檢查才把它變成程式。
+    ".claude/specifications/future-outlook-2027.md",
 }
+
+# 檔頭標記：尚未實作的設計規格（2026-12-22 補，定案 #39）。
+# 2026-12 一次寫了 19 份「設計規格、暫不實作」（A2–A6、B1–B7、C1–C7），內容全是未來的規則；
+# 收進語料，Q&A 就會把「規劃中」答成「已具備」。逐份列進 EXCLUDED 要靠人記得每寫一份就補一行
+# （本檔開頭說的「把唯一防線押在記性上」），所以改看檔頭：前幾行出現下列任一標記就拒收。
+# 實作完成、檔頭改寫成現況（例如 A1 的「實作規格」）之後自然不再命中，仍要走 §10.11.8 的判定。
+NOT_IMPLEMENTED_MARKERS = ("暫不實作", "不得作為 LLM Q&A 的語料擷取來源")
+NOT_IMPLEMENTED_HEADER_LINES = 15
 
 # ⚠️ 段落級強制排除：即使檔案可擷取，命中的段落一律不送進模型。
 # 目前只有一筆，但這個機制必須先在，否則 mfg-domain.md 沒辦法跑
@@ -705,6 +716,15 @@ def check_source_allowed(rel: str, root: Path | None = None) -> None:
         sys.exit(
             f"拒絕：{rel} 判定為不收（無終端使用者價值，或描述的不是現況）。\n"
             "若確有理由改判，請先改 §10.11.8 的判定表與本腳本的清單，不要繞過。"
+        )
+    head = "\n".join(
+        ((root or Path.cwd()) / rel).read_text(encoding="utf-8").splitlines()[:NOT_IMPLEMENTED_HEADER_LINES]
+    )
+    marker = next((m for m in NOT_IMPLEMENTED_MARKERS if m in head), None)
+    if marker:
+        sys.exit(
+            f"拒絕：{rel} 的檔頭標示「{marker}」——內容是尚未實作的設計或規劃（未來式），依定案 #39 不收。\n"
+            "實作完成、檔頭改寫成現況之後再走 §10.11.8 的判定。"
         )
 
 

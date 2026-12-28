@@ -71,7 +71,7 @@ namespace SmartFactory.MES.UITests.SYS
             Assert.True(rejected, $"{what}：唯讀角色的寫入請求沒有被擋下（HTTP {status}）：{body}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task 手動傳票_看得到列表_沒有新增鈕_直接送出也被擋()
         {
             var (context, page) = await SignInAsReadOnlyAsync();
@@ -94,7 +94,7 @@ namespace SmartFactory.MES.UITests.SYS
             }
         }
 
-        [Fact]
+        [UiFact]
         public async Task 折讓單_打得開草稿但沒有確認鈕_直接確認也被擋()
         {
             var (context, page) = await SignInAsReadOnlyAsync();
@@ -122,7 +122,7 @@ namespace SmartFactory.MES.UITests.SYS
             }
         }
 
-        [Fact]
+        [UiFact]
         public async Task 沒有權限的畫面進不去()
         {
             var (context, page) = await SignInAsReadOnlyAsync();

@@ -103,20 +103,20 @@
             <div class="card-body py-2 px-3">
                 <div class="d-flex justify-content-between align-items-start mb-1">
                     <div>
-                        <span class="fw-bold small">${d.workOrderId}</span>
-                        <span class="text-muted small ms-2">${t('ipqc.op_seq')} ${d.operationSeq ?? '—'}</span>
+                        <span class="fw-bold small">${escHtml(d.workOrderId)}</span>
+                        <span class="text-muted small ms-2">${t('ipqc.op_seq')} ${escHtml(d.operationSeq ?? '—')}</span>
                     </div>
-                    <span class="badge badge-status ${st.cls}">${st.text}</span>
+                    <span class="badge badge-status ${st.cls}">${escHtml(st.text)}</span>
                 </div>
                 <div class="small text-muted mb-1">
-                    <i class="bi bi-cpu me-1"></i>${d.machineCode || '—'}
+                    <i class="bi bi-cpu me-1"></i>${escHtml(d.machineCode || '—')}
                     <span class="ms-3"><i class="bi bi-calendar3 me-1"></i>${scheduledStart}</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <div class="progress flex-grow-1 u-height-6px">
                         <div class="progress-bar bg-success" data-pct-width="${pct}"></div>
                     </div>
-                    <small class="text-muted">${d.qtyDone ?? 0}/${d.quantity ?? 0}</small>
+                    <small class="text-muted">${escHtml(d.qtyDone ?? 0)}/${escHtml(d.quantity ?? 0)}</small>
                 </div>
             </div>`;
         col.addEventListener('click', () => goToSession(d));

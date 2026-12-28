@@ -55,10 +55,10 @@
         el.innerHTML = items.map((it, idx) => `
             <div class="card pending-item mb-2 px-3 py-2" data-action="selectItem" data-idx="${allItems.indexOf(it)}">
                 <div class="d-flex justify-content-between small">
-                    <span class="fw-semibold">${it.docNo}</span>
-                    <span class="badge bg-primary-subtle text-primary">${TYPE_LABELS[it.typeCode] ?? it.typeCode}</span>
+                    <span class="fw-semibold">${escHtml(it.docNo)}</span>
+                    <span class="badge bg-primary-subtle text-primary">${escHtml(TYPE_LABELS[it.typeCode] ?? it.typeCode)}</span>
                 </div>
-                <div class="small text-muted">${it.productCode} &nbsp;|&nbsp; ${t('putaway.pending_pre')}<strong class="text-primary">${it.pending ?? it.stockQty}</strong> ${it.stockUomCode}</div>
+                <div class="small text-muted">${escHtml(it.productCode)} &nbsp;|&nbsp; ${t('putaway.pending_pre')}<strong class="text-primary">${escHtml(it.pending ?? it.stockQty)}</strong> ${escHtml(it.stockUomCode)}</div>
             </div>`).join('');
     }
 
@@ -70,8 +70,15 @@
         document.getElementById('selPending').textContent = `${selected.pending ?? selected.stockQty} ${selected.stockUomCode}`;
         document.getElementById('selUom').textContent     = selected.stockUomCode;
         document.getElementById('putQty').value           = selected.pending ?? selected.stockQty;
+        // 供應商批號只有採購收貨有（委外收貨也是 OI，但帶 docType；其餘入庫單別沒有供應商批號）
+        document.getElementById('supplierLotGroup').classList.toggle('u-display-none', !isGoodsReceipt(selected));
+        document.getElementById('supplierLotNo').value = isGoodsReceipt(selected) ? (selected.supplierLotNo ?? '') : '';
         document.getElementById('stepDoc').style.display     = 'none';
         document.getElementById('stepPutAway').classList.remove('u-display-none');
+    }
+
+    function isGoodsReceipt(it) {
+        return !!it && !it.docType && (it.typeCode === 'PI' || it.typeCode === 'OI');
     }
 
     function resetStep() {
@@ -79,6 +86,8 @@
         document.getElementById('stepDoc').style.display     = 'block';
         document.getElementById('stepPutAway').classList.add('u-display-none');
         document.getElementById('locationCode').value        = '';
+        document.getElementById('supplierLotNo').value       = '';
+        document.getElementById('supplierLotGroup').classList.add('u-display-none');
     }
 
     async function submitPutAway() {
@@ -95,7 +104,8 @@
             lineNo:       selected.lineNo,
             locationCode: loc,
             qty,
-            containerUnitId: document.getElementById('boxId').value.trim() || null
+            containerUnitId: document.getElementById('boxId').value.trim() || null,
+            supplierLotNo: isGoodsReceipt(selected) ? (document.getElementById('supplierLotNo').value.trim() || null) : null
         };
 
         const btn = document.getElementById('btnPutAway');

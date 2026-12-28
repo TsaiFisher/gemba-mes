@@ -151,7 +151,7 @@ namespace SmartFactory.MES.UITests.Tutor
                 foreach (var v in a.EnumerateArray()) yield return v.GetString()!;
         }
 
-        [Fact]
+        [UiFact]
         public async Task 熱點選擇器仍指向截圖上的那顆控制項()
         {
             var cfg = Load("hotspot-selectors.json");

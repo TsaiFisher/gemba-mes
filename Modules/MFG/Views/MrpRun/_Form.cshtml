@@ -247,11 +247,11 @@
             var rows = rLines.map(function (l, i) {
                 return '<tr>' +
                     '<td>' + (i + 1) + '</td>' +
-                    '<td>' + l.ProductCode + '</td>' +
-                    '<td class="text-end">' + l.RequiredQty + '</td>' +
-                    '<td>' + (l.RequiredDate || '') + '</td>' +
-                    '<td>' + (l.SalesOrderId || '') + '</td>' +
-                    '<td><input type="number" class="form-control form-control-sm text-end" min="1" step="1" value="' + (l.Priority || 100) + '" data-action-change="setLinePriority" data-idx="' + i + '" /></td>' +
+                    '<td>' + escHtml(l.ProductCode) + '</td>' +
+                    '<td class="text-end">' + escHtml(l.RequiredQty) + '</td>' +
+                    '<td>' + escHtml(l.RequiredDate || '') + '</td>' +
+                    '<td>' + escHtml(l.SalesOrderId || '') + '</td>' +
+                    '<td><input type="number" class="form-control form-control-sm text-end" min="1" step="1" value="' + escHtml(l.Priority || 100) + '" data-action-change="setLinePriority" data-idx="' + i + '" /></td>' +
                     '<td><button type="button" class="btn btn-xs btn-outline-danger" data-action="deleteLine" data-idx="' + i + '"><i class="bi bi-trash"></i> @Localizer["Delete"]</button></td>' +
                     '</tr>';
             });

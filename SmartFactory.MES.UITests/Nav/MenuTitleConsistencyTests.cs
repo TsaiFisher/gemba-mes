@@ -42,7 +42,7 @@ namespace SmartFactory.MES.UITests.Nav
 
         private const int MinimumMenuLinks = 100;
 
-        [Theory]
+        [UiTheory]
         [InlineData("zh-TW")]
         [InlineData("en-US")]
         public async Task 選單名稱與畫面標題一致(string culture)

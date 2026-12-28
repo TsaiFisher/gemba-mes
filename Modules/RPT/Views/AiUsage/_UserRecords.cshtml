@@ -1,0 +1,76 @@
+@using SmartFactory.MES.Services
+@using SmartFactory.MES.Modules.RPT.Models
+@using SmartFactory.MES.Modules.RPT.Controllers
+@using SmartFactory.MES.Modules.RPT.Services.AiUsage
+@using Microsoft.AspNetCore.Mvc.Localization
+@inject IViewLocalizer Localizer
+@inject IDateTimeService DateTimeSvc
+@model AiUsageUserRecordsVm
+@*
+    指定使用者查詢的結果（B6 第 6 步、D7）。只由 AiUsageController.UserRecords 回傳，
+    那裡已經檢查過系統管理員並寫了稽核事件。只列時間、功能、結果與等待時間——紀錄表不存提問或答案。
+*@
+@{
+    Func<DateTime, string> local = utc => DateTimeSvc.ToLocalTime(utc).ToString("yyyy-MM-dd HH:mm");
+    Func<int?, string> sec = ms => ms is { } m ? (m / 1000d).ToString("N1") : "—";
+}
+<div id="userRecordsResult" data-total="@Model.Total" data-shown="@Model.Rows.Count">
+    <div class="d-flex flex-wrap gap-3 small mb-2">
+        <span><strong>@Localizer["Target"]</strong>
+            @if (Model.UserName is { } name)
+            {
+                <span data-field="target">@name</span>
+            }
+            else
+            {
+                <span data-field="target">@Model.UserId</span> <span class="text-muted">@Localizer["TargetDeleted"]</span>
+            }
+        </span>
+        <span><strong>@Localizer["Window"]</strong> @local(Model.WindowStartUtc) – @local(Model.WindowEndUtc)</span>
+        <span><strong>@Localizer["Total"]</strong> <span data-field="total">@Model.Total</span></span>
+    </div>
+    @if (Model.Truncated)
+    {
+        <div class="alert alert-info py-1 small" id="userRecordsTruncated">@string.Format(Localizer["Truncated"].Value, Model.Rows.Count, Model.Total)</div>
+    }
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="text-muted text-center py-3">@Localizer["NoRecords"]</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0" id="userRecordsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>@Localizer["Time"]</th>
+                        <th>@Localizer["Feature"]</th>
+                        <th>@Localizer["Stage"]</th>
+                        <th>@Localizer["Outcome"]</th>
+                        <th class="text-end">@Localizer["QueueWait"]</th>
+                        <th class="text-end">@Localizer["UserWait"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@r.StartedAtLocal.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>@AiFeatureCatalog.DisplayName(r.Feature)</td>
+                            <td>@AiUsageController.StageName(r.Stage)</td>
+                            <td>@AiUsageController.OutcomeName(r.Outcome)
+                                @if (!string.IsNullOrEmpty(r.ErrorCategory))
+                                {
+                                    <span class="text-muted small">(@r.ErrorCategory)</span>
+                                }
+                            </td>
+                            <td class="text-end">@sec(r.WaitMs)</td>
+                            <td class="text-end">@sec(r.UserWaitMs)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <div class="small text-muted mt-2">@string.Format(Localizer["Footnote"].Value, Model.DetailRetentionDays)</div>
+</div>

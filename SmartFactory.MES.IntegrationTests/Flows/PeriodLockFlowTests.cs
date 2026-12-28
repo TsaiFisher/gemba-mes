@@ -122,7 +122,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
             }
         }
 
-        public new void Dispose()
+        public override void Dispose()
         {
             using (var scope = NewScope(out var db))
                 db.AccountingPeriods.IgnoreQueryFilters().Where(p => p.PeriodId == Period).ExecuteDelete();

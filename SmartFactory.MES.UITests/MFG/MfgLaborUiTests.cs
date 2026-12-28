@@ -27,7 +27,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 一人多機：開工守門 × 工作中心開關 ─────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 別張派工還沒下工_開工被擋並指出派工_工作中心開放一人多機後_可開工()
         {
             await ResetFixtureAsync();
@@ -73,7 +73,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 報工報滿：先問尾數、派工結案、上工一併下工 ─────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 報工一次報滿_先問尾數_派工結案且上工一併下工並入帳()
         {
             await ResetFixtureAsync();
@@ -113,7 +113,7 @@ namespace SmartFactory.MES.UITests.MFG
 
         // ── 上工待確認 ─────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 上工待確認_列出自動收斂的上工_晚於現在被拒_填實際下工後轉已確認並補差額()
         {
             await ResetFixtureAsync();

@@ -17,7 +17,7 @@ namespace SmartFactory.MES.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -6992,6 +6992,10 @@ namespace SmartFactory.MES.Migrations
                     b.Property<DateOnly>("MovementDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("PartnerCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("PlantId")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -7044,13 +7048,25 @@ namespace SmartFactory.MES.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<string>("WorkOrderId")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.HasKey("MovementId");
 
+                    b.HasIndex("WorkOrderId")
+                        .HasFilter("\"WorkOrderId\" IS NOT NULL");
+
                     b.HasIndex("DocNo", "DocLineNo");
+
+                    b.HasIndex("PlantId", "LotNo")
+                        .HasFilter("\"LotNo\" <> ''");
 
                     b.HasIndex("PlantId", "MovementDate");
 
                     b.HasIndex("PlantId", "ProductCode");
+
+                    b.HasIndex("PlantId", "ProductCode", "LotNo");
 
                     b.ToTable("StockMovements");
                 });
@@ -7199,6 +7215,92 @@ namespace SmartFactory.MES.Migrations
                     b.HasKey("StockTransferId", "LineNo");
 
                     b.ToTable("StockTransferLines");
+                });
+
+            modelBuilder.Entity("SmartFactory.MES.Modules.MFG.Models.DeliveryWhatIfRun", b =>
+                {
+                    b.Property<long>("RunId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("RunId"));
+
+                    b.Property<bool>("AnyPlanMeetsDue")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("BaselineCompletion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("BaselineMeetsDue")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("BatchId")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("BestCompletion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("CalendarFingerprint")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("DataAsOf")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("DueBy")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ElapsedMs")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Evaluations")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Exhaustive")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("FreezeHours")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("OptionsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("PlanCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PlantId")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Rule")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("RunBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateOnly>("WindowFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("WindowTo")
+                        .HasColumnType("date");
+
+                    b.HasKey("RunId");
+
+                    b.HasIndex("PlantId", "CreatedAt");
+
+                    b.ToTable("DeliveryWhatIfRuns");
                 });
 
             modelBuilder.Entity("SmartFactory.MES.Modules.MFG.Models.DepartmentActualCost", b =>
@@ -10103,6 +10205,10 @@ namespace SmartFactory.MES.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<string>("SupplierLotNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<decimal>("TaxAmount")
                         .HasColumnType("decimal(18,4)");
 
@@ -10128,6 +10234,9 @@ namespace SmartFactory.MES.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("GoodsReceiptId", "LineNo");
+
+                    b.HasIndex("SupplierLotNo")
+                        .HasFilter("\"SupplierLotNo\" IS NOT NULL");
 
                     b.ToTable("GoodsReceiptLines");
                 });
@@ -10167,11 +10276,18 @@ namespace SmartFactory.MES.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("SupplierLotNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("WhCode")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SupplierLotNo")
+                        .HasFilter("\"SupplierLotNo\" IS NOT NULL");
 
                     b.HasIndex("GoodsReceiptId", "LineNo");
 
@@ -11503,6 +11619,183 @@ namespace SmartFactory.MES.Migrations
                     b.HasIndex("PlantId", "ReceivedAt");
 
                     b.ToTable("ClientTelemetryEvents");
+                });
+
+            modelBuilder.Entity("SmartFactory.MES.Modules.RPT.Models.InferenceUsageDaily", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AggregatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Calls")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<long>("EvalTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Feature")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Host")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("IncompleteCalls")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("InferenceMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("InputCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("LoadMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("PlantId")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<long>("PromptTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Questions")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("ServerTotalMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SlotMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<long>("WaitMs")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Day");
+
+                    b.ToTable("InferenceUsageDailies");
+                });
+
+            modelBuilder.Entity("SmartFactory.MES.Modules.RPT.Models.InferenceUsageRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CorrelationKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ErrorCategory")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<int?>("EvalMs")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EvalTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Feature")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Host")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("Incomplete")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("InputCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Lane")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<int?>("LoadMs")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("PlantId")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<int?>("PromptEvalMs")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PromptTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ServerTotalMs")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SlotMs")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<int?>("WaitMs")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartedAt");
+
+                    b.HasIndex("UserId", "StartedAt");
+
+                    b.ToTable("InferenceUsageRecords");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

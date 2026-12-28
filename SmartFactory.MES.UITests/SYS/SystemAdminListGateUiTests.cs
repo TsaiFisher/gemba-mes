@@ -40,7 +40,7 @@ namespace SmartFactory.MES.UITests.SYS
         /// <c>table thead th</c>，於是 <c>/Organization</c> 紅在「連表頭都沒渲染出來」，
         /// 而那是測試的假設錯了，不是畫面壞了。逐頁帶自己的選擇器就是為了記住這件事。</para>
         /// </param>
-        [Theory]
+        [UiTheory]
         [InlineData("/Role", "table thead th")]
         [InlineData("/User", "table thead th")]
         [InlineData("/Permission", "table thead th")]
@@ -84,7 +84,7 @@ namespace SmartFactory.MES.UITests.SYS
         /// 之所以還是要有這一支：上面那支若因為登入流程壞掉而每一頁都拿到重導，
         /// 「沒有資料列」這個斷言會**照樣通過**。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task 七頁對已登入的管理員都回二百而不是重導到登入頁()
         {
             var page = await _fixture.NewPageAsync();

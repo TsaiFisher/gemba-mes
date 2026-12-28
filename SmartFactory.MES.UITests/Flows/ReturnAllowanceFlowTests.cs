@@ -27,7 +27,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         // ── 進貨退出 ─────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 進貨退出_來源發票已付款_下架後開出折讓單草稿_確認後寫入發票折讓額與分錄()
         {
             await ResetFixtureAsync();
@@ -56,7 +56,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.Empty(JsErrors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 進貨退出_來源發票未付款_下架後直接沖減發票_不開折讓單()
         {
             await ResetFixtureAsync();
@@ -75,7 +75,7 @@ namespace SmartFactory.MES.UITests.Flows
 
         // ── 銷售退回 ─────────────────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task 銷售退回_來源發票已收款_上架後開出折讓單草稿_確認後寫入發票折讓額與分錄()
         {
             await ResetFixtureAsync();
@@ -104,7 +104,7 @@ namespace SmartFactory.MES.UITests.Flows
             Assert.Empty(JsErrors);
         }
 
-        [Fact]
+        [UiFact]
         public async Task 銷售退回_來源發票未收款_上架後直接沖減發票_不開折讓單()
         {
             await ResetFixtureAsync();

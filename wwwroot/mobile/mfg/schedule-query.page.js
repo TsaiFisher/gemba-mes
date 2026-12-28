@@ -21,10 +21,6 @@
         } catch { /* 靜默失敗，下拉保持空 */ }
     }
 
-    function esc(s) {
-        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
     function fmtTime(iso) {
         if (!iso) return '—';
         const d = new Date(iso);
@@ -71,27 +67,27 @@
             let flags = '';
             if (flagLate) flags += `<span class="badge bg-danger badge-sm me-1">${t('sched.badge_late')}</span>`;
             if (flagMat)  flags += `<span class="badge bg-warning text-dark badge-sm me-1">${t('sched.badge_mat')}</span>`;
-            if (r.toolingCode) flags += `<span class="badge bg-secondary badge-sm me-1"><i class="bi bi-tools me-1"></i>${esc(r.toolingCode)}</span>`;
+            if (r.toolingCode) flags += `<span class="badge bg-secondary badge-sm me-1"><i class="bi bi-tools me-1"></i>${escHtml(r.toolingCode)}</span>`;
 
             const card = document.createElement('div');
             card.className = `result-card ${stCls} ${flagCls}`;
             card.innerHTML = `
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <div class="fw-semibold">${esc(r.workOrderId)}</div>
-                        <div class="text-muted small">${esc(r.batchId || '')} · ${esc(r.productCode || '')}</div>
-                        <div class="text-muted small">${esc(r.operationSeq)} ${esc(r.operationName || '')}</div>
+                        <div class="fw-semibold">${escHtml(r.workOrderId)}</div>
+                        <div class="text-muted small">${escHtml(r.batchId || '')} · ${escHtml(r.productCode || '')}</div>
+                        <div class="text-muted small">${escHtml(r.operationSeq)} ${escHtml(r.operationName || '')}</div>
                     </div>
                     <div class="text-end ms-2 small">
-                        <div class="fw-semibold">${esc(r.machineCode || '—')}</div>
-                        <div class="text-muted">${esc(statusLabel(r.status))}</div>
+                        <div class="fw-semibold">${escHtml(r.machineCode || '—')}</div>
+                        <div class="text-muted">${escHtml(statusLabel(r.status))}</div>
                     </div>
                 </div>
                 <div class="time-range mt-1">${fmtTime(r.scheduledStart)} → ${fmtTime(r.scheduledEnd)}</div>
                 ${flags ? `<div class="mt-1 d-flex flex-wrap gap-1">${flags}</div>` : ''}
                 ${r.qty > 0 ? `
                 <div class="d-flex justify-content-between small text-muted mt-1">
-                    <span>${t('sched.done')} ${r.done}/${r.qty}</span><span>${progPct}%</span>
+                    <span>${t('sched.done')} ${escHtml(r.done)}/${escHtml(r.qty)}</span><span>${progPct}%</span>
                 </div>
                 <div class="prog-bar"><div class="prog-fill" data-pct-width="${progPct}"></div></div>` : ''}
             `;

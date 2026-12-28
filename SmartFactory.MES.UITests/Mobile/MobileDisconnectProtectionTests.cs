@@ -56,7 +56,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── W-2：斷線報工，恢復連線後自動補送，帶「按下的時間」──────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task W2_斷線送兩筆報工_恢復連線自動補送_各帶按下時間且不重複()
         {
             await using var h = await OpenAsync(ReportPage);
@@ -88,7 +88,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── W-3：手機有網路、伺服器連不到（Tunnel 回 502）也要暫存，恢復後 1 分鐘內自動送 ──
 
-        [Fact]
+        [UiFact]
         public async Task W3_網路正常但伺服器回502_暫存不丟_伺服器恢復後一分鐘內自動送出()
         {
             await using var h = await OpenAsync(ReportPage);
@@ -111,7 +111,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── W-4：排隊超過 30 分鐘不自動送，首頁標「待確認」，確認後才送 ──────────────
 
-        [Fact]
+        [UiFact]
         public async Task W4_排隊超過30分鐘_恢復連線也不自動送_首頁待確認_確認後才送出()
         {
             await using var h = await OpenAsync(ReportPage);
@@ -122,7 +122,7 @@ namespace SmartFactory.MES.UITests.Mobile
             await h.Context.SetOfflineAsync(false);
             await h.Page.Clock.RunForAsync(61_000);
             await WaitForStatusAsync(h, "held");
-            Assert.Empty(h.Posts.Where(p => p.Path == "/api/mobile/reports"));
+            Assert.DoesNotContain(h.Posts, p => p.Path == "/api/mobile/reports");
 
             await OpenQueuePanelAsync(h);
             var confirm = h.Page.Locator("#queueList [data-action='confirmHeld']");
@@ -140,7 +140,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
         // ── W-5：捨棄待確認的項目 ───────────────────────────────────────────────
 
-        [Fact]
+        [UiFact]
         public async Task W5_捨棄待確認項目_要先確認_確定後消失且從未送出()
         {
             await using var h = await OpenAsync(ReportPage);
@@ -163,7 +163,7 @@ namespace SmartFactory.MES.UITests.Mobile
 
             Assert.False(string.IsNullOrWhiteSpace(dialogText));                    // 跳了確認對話框
             Assert.Equal(0, await h.Page.Locator("#queueList [data-action='discardItem']").CountAsync());
-            Assert.Empty(h.Posts.Where(p => p.Path == "/api/mobile/reports"));     // 伺服器從未收到
+            Assert.DoesNotContain(h.Posts, p => p.Path == "/api/mobile/reports");     // 伺服器從未收到
             Assert.Empty(h.Errors);
         }
 

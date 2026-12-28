@@ -51,16 +51,16 @@ function render() {
     document.getElementById('matRows').innerHTML = rows.map(m => `
         <div class="mat-line">
             <div class="d-flex justify-content-between">
-                <span class="mat-product">${matEsc(m.productCode)}</span>
-                <span class="badge bg-light text-dark border">${matEsc(m.issueMethod)}</span>
+                <span class="mat-product">${escHtml(m.productCode)}</span>
+                <span class="badge bg-light text-dark border">${escHtml(m.issueMethod)}</span>
             </div>
-            <div class="small text-muted">${t('mreq.required')} ${m.requiredQty} · ${t('mreq.issued')} ${m.issuedQty} · ${t('mreq.returned')} ${m.returnedQty} ${matEsc(m.uomCode || '')}</div>
-            <div class="small fw-medium">${t(isRet ? 'mreq.returnable' : 'mreq.requestable')} ${limitOf(m)}</div>
+            <div class="small text-muted">${t('mreq.required')} ${escHtml(m.requiredQty)} · ${t('mreq.issued')} ${escHtml(m.issuedQty)} · ${t('mreq.returned')} ${escHtml(m.returnedQty)} ${escHtml(m.uomCode || '')}</div>
+            <div class="small fw-medium">${t(isRet ? 'mreq.returnable' : 'mreq.requestable')} ${escHtml(limitOf(m))}</div>
             <div class="d-flex align-items-center gap-2 mt-2">
                 <label class="small text-muted">${t(isRet ? 'mreq.qty_ret' : 'mreq.qty_req')}</label>
                 <input type="number" class="form-control form-control-sm qty-input" min="0" step="any" inputmode="decimal"
-                       max="${limitOf(m)}" value="${qtys[m.productCode] ?? ''}"
-                       data-action-change="onReqQty" data-product="${matEsc(m.productCode)}">
+                       max="${escHtml(limitOf(m))}" value="${qtys[m.productCode] ?? ''}"
+                       data-action-change="onReqQty" data-product="${escHtml(m.productCode)}">
             </div>
         </div>`).join('');
 }

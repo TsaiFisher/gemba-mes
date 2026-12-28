@@ -481,7 +481,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                     Assert.Equal(7m * Gross, n.TotalAmount);
                     var gl = await GlNetByAccountAsync(db, Plant);
                     Assert.Equal(-7m * Price, gl.GetValueOrDefault(StandardAccounts.SalesRevenueCode));
-                    Assert.Empty((await Svc<SmartFactory.MES.Modules.ACT.Services.IDataAuditService>(scope).AuditShipmentInvoiceGapAsync(Plant)).Where(f => f.DocId == gs));
+                    Assert.DoesNotContain(await Svc<SmartFactory.MES.Modules.ACT.Services.IDataAuditService>(scope).AuditShipmentInvoiceGapAsync(Plant), f => f.DocId == gs);
                 }
             }
             finally { await SetSimplifiedAsync(null); }

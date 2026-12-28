@@ -19,7 +19,7 @@ namespace SmartFactory.MES.UITests.Mobile
         private static async Task<int> CountAsync(string sql) =>
             int.TryParse(await SeedFixture.ScalarAsync<string>(sql), out var v) ? v : 0;
 
-        [Fact]
+        [UiFact]
         public async Task 頁面錯誤_慢API_斷線_都回報到伺服器_儀表板看得到這支手機()
         {
             var (ctx, page) = await MobileUi.SignInAsync(_fixture);

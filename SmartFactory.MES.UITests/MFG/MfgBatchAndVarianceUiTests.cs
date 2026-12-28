@@ -17,7 +17,7 @@ namespace SmartFactory.MES.UITests.MFG
     {
         public MfgBatchAndVarianceUiTests(UiTestFixture fixture) : base(fixture) { }
 
-        [Fact]
+        [UiFact]
         public async Task 生產批次_明細面板調整優先序_寫回批次()
         {
             await ResetFixtureAsync();
@@ -32,7 +32,7 @@ namespace SmartFactory.MES.UITests.MFG
             Assert.True(JsErrors.Count == 0, $"出現 JS 錯誤：\n{string.Join("\n", JsErrors)}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task 生產批次_整批投產_批內已規劃工單全部釋出()
         {
             await ResetFixtureAsync();
@@ -46,7 +46,7 @@ namespace SmartFactory.MES.UITests.MFG
             Assert.True(JsErrors.Count == 0, $"出現 JS 錯誤：\n{string.Join("\n", JsErrors)}{DescribeDialogs()}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task MRP差異決策_勾選結案_已無需求的請購明細結案退場_數量變動類略過維持未結()
         {
             await ResetFixtureAsync();
@@ -67,7 +67,7 @@ namespace SmartFactory.MES.UITests.MFG
             Assert.True(JsErrors.Count == 0, $"出現 JS 錯誤：\n{string.Join("\n", JsErrors)}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task MRP差異決策_勾選標記已處理_只結清差異不動請購單()
         {
             await ResetFixtureAsync();

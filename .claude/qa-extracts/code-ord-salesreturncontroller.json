@@ -1,6 +1,6 @@
 {
   "sourcePath": "Modules/ORD/Controllers/SalesReturnController.cs",
-  "sourceHash": "ec20a973505ed4d0e7922cad20a70429ff746d6236d448ee83fc247e67e50fe4",
+  "sourceHash": "3a2905cb073c07bb7c52e273d0cac3a1665288692a4fbbde4b22330de0e54f74",
   "entries": [
     {
       "slug": "code-ord-salesreturncontroller-8c4bd5d5",
@@ -9,14 +9,6 @@
       "text": "退貨後應收帳款自動調整規則｜只有與來源出貨單有連結的退回明細才會進行應收帳款的負向沖銷，且退貨數量和應收帳款開立時使用的銷售單位必須一致。如果某筆退回明細是手動新增或沒有連結到來源出貨單，則不會執行應收帳款的回沖作業。",
       "approved": true,
       "sourceSectionHash": "efdb3d498ed6c727fc846f45cf3d415bdc19f008ce2934fafded514037e18ce3"
-    },
-    {
-      "slug": "code-ord-salesreturncontroller-4adab35c",
-      "lang": "zh",
-      "headingPath": "訂單出貨 › 明細幣別可各自不同，",
-      "text": "明細幣別計算規則說明｜每筆明細的金額會根據其對應的幣別和系統的換算匯率進行計算，而表頭的總計金額則必須使用後端權威匯率重新計算一次。",
-      "approved": false,
-      "sourceSectionHash": "951acebba25bb333e7897915933d36e56a9a31fc7571146607bd1489bea63cba"
     },
     {
       "slug": "code-ord-salesreturncontroller-b8211315",
@@ -41,14 +33,6 @@
       "text": "庫存計算依系統標準單元與數量｜庫存的單位會依照品號主檔所設定的標準單位為準，而實際的庫存數量則會經過換算後再進行四捨五入。",
       "approved": false,
       "sourceSectionHash": "0221f1e253a2aee76d072c065c5062ad70e7314f60a9da86b1b638fbdcfb391e"
-    },
-    {
-      "slug": "code-ord-salesreturncontroller-9923d260",
-      "lang": "zh",
-      "headingPath": "訂單出貨 › 入庫成本取原出貨實際扣掉的單位成本，不是銷退單上的售價",
-      "text": "出貨成本取用規則說明｜系統計算的入庫成本會使用原先出貨時實際扣除的單位成本，而不是依據銷退單上的售價。若找不到來源資料，則回傳空值，屆時由過帳端以目前的單位成本進行入庫處理。",
-      "approved": true,
-      "sourceSectionHash": "e6381eb84004ed23935edb369cdd7144c1e691afadae77f05dedc4d76c3fe4b0"
     },
     {
       "slug": "code-ord-salesreturncontroller-156ee50f",

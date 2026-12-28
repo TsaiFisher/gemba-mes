@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Lot Traceability</value></data>
+  <data name="DocTitle" xml:space="preserve"><value>Lot Trace and Recall Scope</value></data>
+  <data name="Plant" xml:space="preserve"><value>Plant</value></data>
+  <data name="ProductCode" xml:space="preserve"><value>Item</value></data>
+  <data name="LotNo" xml:space="preserve"><value>Lot No.</value></data>
+  <data name="ContainerId" xml:space="preserve"><value>Box No.</value></data>
+  <data name="ContainerIdHint" xml:space="preserve"><value>Box No. alone is enough</value></data>
+  <data name="Direction" xml:space="preserve"><value>Direction</value></data>
+  <data name="Dir_Backward" xml:space="preserve"><value>Backward: where it came from (materials, suppliers)</value></data>
+  <data name="Dir_Forward" xml:space="preserve"><value>Forward: where it went (with recall scope)</value></data>
+  <data name="Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Print" xml:space="preserve"><value>Print</value></data>
+  <data name="ExportExcel" xml:space="preserve"><value>Export Excel</value></data>
+  <data name="SearchPrompt" xml:space="preserve"><value>Enter an item and lot number (or a box number), choose a direction and click Search</value></data>
+  <data name="Err_Criteria" xml:space="preserve"><value>Choose a plant and an item and enter a lot number, or enter a box number.</value></data>
+  <data name="Err_ContainerNotFound" xml:space="preserve"><value>Box not found, never filled, or in a plant you cannot access.</value></data>
+  <data name="Criteria" xml:space="preserve"><value>Criteria</value></data>
+  <data name="TraceStart" xml:space="preserve"><value>Trace start</value></data>
+  <data name="TraceStartUnset" xml:space="preserve"><value>Not set (all movements included)</value></data>
+  <data name="QueriedBy" xml:space="preserve"><value>Queried by</value></data>
+  <data name="QueriedAt" xml:space="preserve"><value>Queried at</value></data>
+  <data name="StartNote" xml:space="preserve"><value>Movements before the trace start are not included, so the result may be incomplete; quantities that existed before the start are marked "Before trace start".</value></data>
+  <data name="WorkOrderNote" xml:space="preserve"><value>Every input of a work order is linked to every output of it (work-order level); quantities are not apportioned, so in a recall all output of the work order is in scope.</value></data>
+  <data name="TruncatedNote" xml:space="preserve"><value>The depth limit of {0} levels was reached; some nodes were not expanded.</value></data>
+  <data name="TreeTitle_Backward" xml:space="preserve"><value>Trace tree (sources)</value></data>
+  <data name="TreeTitle_Forward" xml:space="preserve"><value>Trace tree (destinations)</value></data>
+  <data name="Node" xml:space="preserve"><value>Node</value></data>
+  <data name="Relation" xml:space="preserve"><value>Relation</value></data>
+  <data name="Qty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Docs" xml:space="preserve"><value>Documents</value></data>
+  <data name="LotLabel" xml:space="preserve"><value>Lot</value></data>
+  <data name="Processors" xml:space="preserve"><value>Subcontractors</value></data>
+  <data name="AlreadyShown" xml:space="preserve"><value>See above (already expanded)</value></data>
+  <data name="UnlinkedFlow" xml:space="preserve"><value>Unlinked movement</value></data>
+  <data name="NodeKind_Lot" xml:space="preserve"><value>Lot</value></data>
+  <data name="NodeKind_WorkOrder" xml:space="preserve"><value>Work order</value></data>
+  <data name="NodeKind_Supplier" xml:space="preserve"><value>Supplier</value></data>
+  <data name="NodeKind_Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="NodeKind_Scrap" xml:space="preserve"><value>Scrap</value></data>
+  <data name="NodeKind_InTransit" xml:space="preserve"><value>In transit (not yet received)</value></data>
+  <data name="NodeKind_OtherPlant" xml:space="preserve"><value>Other plant (no access)</value></data>
+  <data name="EdgeKind_WorkOrderInput" xml:space="preserve"><value>Work order net input</value></data>
+  <data name="EdgeKind_WorkOrderOutput" xml:space="preserve"><value>Work order net output</value></data>
+  <data name="EdgeKind_PartnerInflow" xml:space="preserve"><value>Net received</value></data>
+  <data name="EdgeKind_PartnerOutflow" xml:space="preserve"><value>Net sent out</value></data>
+  <data name="EdgeKind_LotChange" xml:space="preserve"><value>Lot change</value></data>
+  <data name="EdgeKind_CrossPlant" xml:space="preserve"><value>Cross-plant transfer</value></data>
+  <data name="EdgeKind_Scrap" xml:space="preserve"><value>Scrap</value></data>
+  <data name="EdgeKind_InTransit" xml:space="preserve"><value>Cross-plant shipment</value></data>
+  <data name="Flag_NotLotControlled" xml:space="preserve"><value>Not lot-controlled, not expanded</value></data>
+  <data name="Flag_BeforeTraceStart" xml:space="preserve"><value>Before trace start</value></data>
+  <data name="Flag_Truncated" xml:space="preserve"><value>Truncated</value></data>
+  <data name="Flag_NoOutputYet" xml:space="preserve"><value>No output yet</value></data>
+  <data name="RecallTitle" xml:space="preserve"><value>Recall scope</value></data>
+  <data name="Sec_Header" xml:space="preserve"><value>Header</value></data>
+  <data name="Sec_Tree" xml:space="preserve"><value>Trace tree</value></data>
+  <data name="Sec_Shipped" xml:space="preserve"><value>Shipped</value></data>
+  <data name="Sec_InStock" xml:space="preserve"><value>In stock</value></data>
+  <data name="Sec_InProcess" xml:space="preserve"><value>In process</value></data>
+  <data name="Sec_Departed" xml:space="preserve"><value>Left the company</value></data>
+  <data name="Sec_Other" xml:space="preserve"><value>Listed separately</value></data>
+  <data name="Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="DocNo" xml:space="preserve"><value>Document No.</value></data>
+  <data name="SalesOrder" xml:space="preserve"><value>Sales order</value></data>
+  <data name="Date" xml:space="preserve"><value>Date</value></data>
+  <data name="SalesReturn" xml:space="preserve"><value>Sales return</value></data>
+  <data name="Shipment" xml:space="preserve"><value>Shipment</value></data>
+  <data name="Warehouse" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Location" xml:space="preserve"><value>Location</value></data>
+  <data name="QtyOnHand" xml:space="preserve"><value>On hand</value></data>
+  <data name="WorkOrder" xml:space="preserve"><value>Work order</value></data>
+  <data name="Status" xml:space="preserve"><value>Status</value></data>
+  <data name="NetInput" xml:space="preserve"><value>Net input</value></data>
+  <data name="OutputSoFar" xml:space="preserve"><value>Output so far</value></data>
+  <data name="WoUnknown" xml:space="preserve"><value>Work order not found</value></data>
+  <data name="WoStatus_Planned" xml:space="preserve"><value>Planned</value></data>
+  <data name="WoStatus_Released" xml:space="preserve"><value>Released</value></data>
+  <data name="WoStatus_InProgress" xml:space="preserve"><value>In progress</value></data>
+  <data name="WoStatus_Completed" xml:space="preserve"><value>Completed, awaiting put-away</value></data>
+  <data name="WoStatus_Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="WoStatus_Void" xml:space="preserve"><value>Void</value></data>
+  <data name="Kind" xml:space="preserve"><value>Type</value></data>
+  <data name="PartnerOrWorkOrder" xml:space="preserve"><value>Partner / work order</value></data>
+  <data name="Departed_Scrap" xml:space="preserve"><value>Scrapped</value></data>
+  <data name="Departed_ReturnedToSupplier" xml:space="preserve"><value>Returned to supplier</value></data>
+  <data name="Departed_ReworkLoss" xml:space="preserve"><value>Rework loss (rework order closed with no output)</value></data>
+  <data name="Departed_ClosedWithoutOutput" xml:space="preserve"><value>Work order closed with no output</value></data>
+  <data name="Other_NotLotControlled" xml:space="preserve"><value>Not lot-controlled: scope cannot be determined exactly</value></data>
+  <data name="Other_BeforeTraceStart" xml:space="preserve"><value>Before trace start</value></data>
+  <data name="Other_OtherPlant" xml:space="preserve"><value>Other plant without access</value></data>
+  <data name="Other_InTransit" xml:space="preserve"><value>In transit (not yet received)</value></data>
+  <data name="Other_Unlinked" xml:space="preserve"><value>Destination outside the trace</value></data>
+  <data name="Other_Truncated" xml:space="preserve"><value>Truncated (not expanded)</value></data>
+  <data name="OtherNote" xml:space="preserve"><value>The system cannot pin down where the quantities in this section went; check them manually.</value></data>
+  <data name="None" xml:space="preserve"><value>None</value></data>
+  <data name="Ex_Headers" xml:space="preserve"><value>Section|Plant|Warehouse|Location|Item|Item name|Lot No.|Box No.|Partner|Work order|Document No.|Sales order|Date|Qty|Note</value></data>
+  <data name="SupplierCode" xml:space="preserve"><value>Supplier</value></data>
+  <data name="SupplierLotNo" xml:space="preserve"><value>Supplier Lot</value></data>
+  <data name="SupplierLotHint" xml:space="preserve"><value>Or search by "Supplier + Supplier Lot": finds our lots received under that supplier lot, traces them forward, and merges everything into one recall scope (Product, Lot and Direction are not needed).</value></data>
+  <data name="Err_SupplierCriteria" xml:space="preserve"><value>To search by supplier lot, Plant, Supplier and Supplier Lot are all required.</value></data>
+  <data name="Err_SupplierLotNotFound" xml:space="preserve"><value>No posted goods receipt from this supplier with this supplier lot was found in this plant (or you have no access to that plant).</value></data>
+  <data name="SupplierLotsLabel" xml:space="preserve"><value>Supplier lot</value></data>
+  <data name="SupplierLotMatched" xml:space="preserve"><value>matched {0} of our lots</value></data>
+</root>

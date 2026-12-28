@@ -431,11 +431,11 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
         {
             if (!await _permissionService.CanDelete(MenuKey)) return Forbid();
             var rec = await _context.CompanyContacts.FindAsync(id);
-            if (rec != null)
-            {
-                _context.CompanyContacts.Remove(rec);
-                await _context.SaveChangesAsync();
-            }
+            if (rec == null) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+
+            _context.CompanyContacts.Remove(rec);
+            await _context.SaveChangesAsync();
+
             return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
         }
 

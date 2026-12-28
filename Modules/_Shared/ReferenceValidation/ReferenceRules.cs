@@ -50,6 +50,10 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
     [ReferenceExempt(typeof(ProductionSession), nameof(ProductionSession.OperatorId), "系統填入目前登入者")]
     [ReferenceExempt(typeof(ProductionSetup), nameof(ProductionSetup.OperatorId), "系統填入目前登入者")]
 
+    // 報工容器：檢查在 ReportContainers，不在存檔時（container-tracking.md §9.4）
+    [ReferenceExempt(typeof(ProductionReport), nameof(ProductionReport.ContainerCode), "桌機報工時已檢查容器種類；手機掃到的可能是箱標籤上的批號或不能裝的箱號，只留紀錄、報工照收")]
+    [ReferenceExempt(typeof(ProductionReportContainer), nameof(ProductionReportContainer.ContainerCode), "由 ReportContainers 檢查種類啟用；裝進箱子時沿用箱子的種類，不因事後停用而失敗")]
+
     // 主從父鍵（批 2）
     [ReferenceExempt(typeof(CompanyContact), nameof(CompanyContact.CompanyCode), "父鍵（聯絡人隨往來廠商建立）")]
 
@@ -103,6 +107,71 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
     [ReferenceExempt(typeof(InventoryNrvAssessment), nameof(InventoryNrvAssessment.PeriodId), "月結淨變現價值評估結果")]
     [ReferenceExempt(typeof(InventoryNrvAssessment), nameof(InventoryNrvAssessment.ProductCode), "月結淨變現價值評估結果")]
     [ReferenceExempt(typeof(DataAuditFinding), nameof(DataAuditFinding.ProductCode), "資料稽核發現（記錄的正是可能有問題的值）")]
+    // 引用來源單（R52）：值取自已載入的本廠單據，或由系統產生
+    [ReferenceExempt(typeof(APInvoice), nameof(APInvoice.SourceDocId), "由收貨單／出貨單產生，手動發票不收來源單號")]
+    [ReferenceExempt(typeof(ARInvoice), nameof(ARInvoice.SourceDocId), "由收貨單／出貨單產生，手動發票不收來源單號")]
+    [ReferenceExempt(typeof(APDebitNote), nameof(APDebitNote.SourceDocId), "由退貨單與它對應的發票產生")]
+    [ReferenceExempt(typeof(APDebitNoteLine), nameof(APDebitNoteLine.APInvoiceId), "由退貨單與它對應的發票產生")]
+    [ReferenceExempt(typeof(ARCreditNote), nameof(ARCreditNote.SourceDocId), "由銷退單與它對應的發票產生")]
+    [ReferenceExempt(typeof(ARCreditNoteLine), nameof(ARCreditNoteLine.ARInvoiceId), "由銷退單與它對應的發票產生")]
+    [ReferenceExempt(typeof(APPaymentAllocation), nameof(APPaymentAllocation.APPaymentId), "核銷明細所屬的付款單，由付款單自己寫入")]
+    [ReferenceExempt(typeof(ARReceiptAllocation), nameof(ARReceiptAllocation.ARReceiptId), "核銷明細所屬的收款單，由收款單自己寫入")]
+    [ReferenceExempt(typeof(FxRevaluationEntry), nameof(FxRevaluationEntry.DocId), "月結外幣重評結果")]
+    [ReferenceExempt(typeof(JournalEntry), nameof(JournalEntry.SourceDocId), "自動過帳寫入的來源單號；手動傳票不收")]
+    [ReferenceExempt(typeof(DataAuditFinding), nameof(DataAuditFinding.DocId), "資料稽核發現（記錄的正是可能有問題的單號）")]
+    [ReferenceExempt(typeof(InventoryCostLayer), nameof(InventoryCostLayer.SourceDocNo), "成本層，由過帳產生")]
+    [ReferenceExempt(typeof(InventoryCostLayerConsumption), nameof(InventoryCostLayerConsumption.DocNo), "成本層，由過帳產生")]
+    [ReferenceExempt(typeof(StockMovement), nameof(StockMovement.DocNo), "異動帳，由過帳產生")]
+    [ReferenceExempt(typeof(StockMovement), nameof(StockMovement.SourceDocNo), "異動帳，由過帳產生")]
+    [ReferenceExempt(typeof(StockMovement), nameof(StockMovement.WorkOrderId), "異動帳，由過帳產生")]
+    [ReferenceExempt(typeof(InventoryReservation), nameof(InventoryReservation.SourceDocId), "預留，由 MRP／投產／備料產生")]
+    [ReferenceExempt(typeof(InventoryReservation), nameof(InventoryReservation.SupplyDocId), "預留，由 MRP／投產／備料產生")]
+    [ReferenceExempt(typeof(InventoryCountSheet), nameof(InventoryCountSheet.AdjustmentDocId), "盤點過帳時產生的調整單號")]
+    [ReferenceExempt(typeof(ContainerUnit), nameof(ContainerUnit.BoundDocNo), "裝箱時沿用本廠的入庫單或工單，由系統綁定")]
+    [ReferenceExempt(typeof(ContainerUnit), nameof(ContainerUnit.WorkOrderId), "裝箱時沿用本廠的入庫單或工單，由系統綁定")]
+    [ReferenceExempt(typeof(ContainerUnitHistory), nameof(ContainerUnitHistory.ContainerUnitId), "歷程，由系統產生")]
+    [ReferenceExempt(typeof(ContainerUnitHistory), nameof(ContainerUnitHistory.DocNo), "歷程，由系統產生")]
+    [ReferenceExempt(typeof(ContainerUnitHistory), nameof(ContainerUnitHistory.WorkOrderId), "歷程，由系統產生")]
+    [ReferenceExempt(typeof(Dispatch), nameof(Dispatch.PrevDispatchId), "拆分派工時沿用原派工")]
+    [ReferenceExempt(typeof(Dispatch), nameof(Dispatch.SplitGroupId), "拆分派工時沿用原派工")]
+    [ReferenceExempt(typeof(WorkOrder), nameof(WorkOrder.OutsourcePurchaseOrderId), "由 MRP 展開、投產或重工開立時寫入")]
+    [ReferenceExempt(typeof(WorkOrder), nameof(WorkOrder.ParentWorkOrderId), "由 MRP 展開、投產或重工開立時寫入")]
+    [ReferenceExempt(typeof(WorkOrder), nameof(WorkOrder.ReworkFromWorkOrderId), "由 MRP 展開、投產或重工開立時寫入")]
+    [ReferenceExempt(typeof(WorkOrder), nameof(WorkOrder.SourceMrpRunId), "由 MRP 展開、投產或重工開立時寫入")]
+    [ReferenceExempt(typeof(WorkOrderMaterial), nameof(WorkOrderMaterial.ChildWorkOrderId), "由 MRP 展開寫入")]
+    [ReferenceExempt(typeof(MrpRunLine), nameof(MrpRunLine.ProductionBatchId), "由 MRP 展開寫入")]
+    [ReferenceExempt(typeof(ProductionBatch), nameof(ProductionBatch.MrpRunId), "由 MRP 展開寫入")]
+    [ReferenceExempt(typeof(MrpPurchaseVarianceRecord), nameof(MrpPurchaseVarianceRecord.MrpRunId), "MRP 重跑的比對結果")]
+    [ReferenceExempt(typeof(MrpPurchaseVarianceRecord), nameof(MrpPurchaseVarianceRecord.PurchaseRequestId), "MRP 重跑的比對結果")]
+    [ReferenceExempt(typeof(OutsourceDemand), nameof(OutsourceDemand.DispatchId), "由投產或轉委外時的本廠工單產生")]
+    [ReferenceExempt(typeof(OutsourceDemand), nameof(OutsourceDemand.MrpRunId), "由投產或轉委外時的本廠工單產生")]
+    [ReferenceExempt(typeof(OutsourceDemand), nameof(OutsourceDemand.WorkOrderId), "由投產或轉委外時的本廠工單產生")]
+    [ReferenceExempt(typeof(OutsourcePurchaseOrderLine), nameof(OutsourcePurchaseOrderLine.DemandId), "轉委外時只取得到本廠的需求與工單")]
+    [ReferenceExempt(typeof(OutsourcePurchaseOrderLine), nameof(OutsourcePurchaseOrderLine.SourceWorkOrderId), "轉委外時只取得到本廠的需求與工單")]
+    [ReferenceExempt(typeof(ProductionSetup), nameof(ProductionSetup.DispatchId), "取自已載入的本廠派工")]
+    [ReferenceExempt(typeof(ProductionSetup), nameof(ProductionSetup.WorkOrderId), "取自已載入的本廠派工")]
+    [ReferenceExempt(typeof(ProductionSession), nameof(ProductionSession.DispatchId), "取自已載入的本廠派工")]
+    [ReferenceExempt(typeof(ProductionSession), nameof(ProductionSession.WorkOrderId), "取自已載入的本廠派工")]
+    [ReferenceExempt(typeof(ProductionReport), nameof(ProductionReport.DispatchId), "取自已載入的本廠派工與載具")]
+    [ReferenceExempt(typeof(ProductionReport), nameof(ProductionReport.WorkOrderId), "取自已載入的本廠派工與載具")]
+    [ReferenceExempt(typeof(ProductionReportContainer), nameof(ProductionReportContainer.ContainerUnitId), "取自已載入的本廠派工與載具")]
+    [ReferenceExempt(typeof(ScheduleRunChange), nameof(ScheduleRunChange.DispatchId), "排程紀錄，由系統產生")]
+    [ReferenceExempt(typeof(ScheduleRunChange), nameof(ScheduleRunChange.WorkOrderId), "排程紀錄，由系統產生")]
+    [ReferenceExempt(typeof(WipSnapshot), nameof(WipSnapshot.WorkOrderId), "月結在製快照")]
+    [ReferenceExempt(typeof(DeliveryWhatIfRun), nameof(DeliveryWhatIfRun.BatchId), "一次試算的編號，不是單號")]
+    [ReferenceExempt(typeof(MachineStatusOrderLine), nameof(MachineStatusOrderLine.SourceDocId), "自由輸入的備註；唯一會照著查的是模具代號，以本廠模具主檔查")]
+    [ReferenceExempt(typeof(PurchaseRequestLine), nameof(PurchaseRequestLine.SourceMrpRunId), "由 MRP 產生請購時寫入")]
+    [ReferenceExempt(typeof(InspectionOrder), nameof(InspectionOrder.SourceDocId), "IqcInspectionService 先在本廠查到收貨單明細才寫入；製程檢驗取自已載入的派工")]
+    [ReferenceExempt(typeof(MobileIqcRecord), nameof(MobileIqcRecord.GoodsReceiptId), "IqcInspectionService 先在本廠查到收貨單明細才寫入；製程檢驗取自已載入的派工")]
+    [ReferenceExempt(typeof(InspectionSpecSamplingCounter), nameof(InspectionSpecSamplingCounter.SpecId), "抽樣計數，由系統產生")]
+    [ReferenceExempt(typeof(NonConformanceReport), nameof(NonConformanceReport.GoodsReturnId), "處置時產生的單號，不接受請求帶入")]
+    [ReferenceExempt(typeof(NonConformanceReport), nameof(NonConformanceReport.OutsourceReworkId), "處置時產生的單號，不接受請求帶入")]
+    [ReferenceExempt(typeof(NonConformanceReport), nameof(NonConformanceReport.ReworkWorkOrderId), "處置時產生的單號，不接受請求帶入")]
+    [ReferenceExempt(typeof(NonConformanceReport), nameof(NonConformanceReport.ScrapDocId), "處置時產生的單號，不接受請求帶入")]
+    [ReferenceExempt(typeof(ApprovalLog), nameof(ApprovalLog.RequestId), "簽核流程寫入")]
+    [ReferenceExempt(typeof(ApprovalRequest), nameof(ApprovalRequest.CurrentStepId), "簽核流程寫入")]
+    [ReferenceExempt(typeof(ApprovalRequest), nameof(ApprovalRequest.DocumentId), "簽核流程寫入")]
+    [ReferenceExempt(typeof(AuditLog), nameof(AuditLog.EntityId), "稽核紀錄")]
     public static class ReferenceRules
     {
         public static readonly IReadOnlyList<ReferenceRule> Rules = new List<ReferenceRule>
@@ -125,9 +194,7 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
             new(typeof(Dispatch), nameof(Dispatch.MachineCode), M.MachineOrLine),
             new(typeof(ProductionSession), nameof(ProductionSession.MachineCode), M.MachineOrLine),
             new(typeof(ProductionSession), nameof(ProductionSession.ToolingCode), M.Tooling),
-            new(typeof(ProductionReport), nameof(ProductionReport.ContainerCode), M.Container),
             new(typeof(ProductionReport), nameof(ProductionReport.NgReasonCode), M.CodeEntry, Category: "ng_reason"),
-            new(typeof(ProductionReportContainer), nameof(ProductionReportContainer.ContainerCode), M.Container),
             // 廢棄機台不接受狀態事件：否則對廢棄機台送「修復完成」會把它改回可用＝復活
             new(typeof(MachineStatusOrderLine), nameof(MachineStatusOrderLine.MachineCode), M.Machine),
 
@@ -402,6 +469,41 @@ namespace SmartFactory.MES.Modules._Shared.ReferenceValidation
             // ── Core 實體（規則登錄在這裡即生效，Core 檔案不必改）────────────────
             // 角色可指派到多個廠（RolePlantAssignment），所屬部門不比本廠
             new(typeof(ApplicationRole), nameof(ApplicationRole.OrganizationUnitId), M.Organization, CheckPlant: false),
+
+            // ── 引用來源單（R52）：單號由請求帶入，存檔時會改寫來源單的數量或沿用它的內容 ──
+            new(typeof(PurchaseRequest), nameof(PurchaseRequest.SourceMrpRunId), M.MrpRun),
+            new(typeof(PurchaseOrderLine), nameof(PurchaseOrderLine.PurchaseRequestId), M.PurchaseRequest),
+            new(typeof(GoodsReceipt), nameof(GoodsReceipt.SourceDocId), M.SourceDocument, TypeProperty: nameof(GoodsReceipt.SourceDocType)),
+            new(typeof(GoodsReceiptLine), nameof(GoodsReceiptLine.PurchaseOrderId), M.PurchaseOrder),
+            new(typeof(GoodsReturnLine), nameof(GoodsReturnLine.GoodsReceiptId), M.GoodsReceipt),
+            new(typeof(OutsourceReceipt), nameof(OutsourceReceipt.OutsourcePurchaseOrderId), M.OutsourcePurchaseOrder),
+            new(typeof(OutsourceRework), nameof(OutsourceRework.OriginalDispatchId), M.Dispatch),
+            new(typeof(OutsourceRework), nameof(OutsourceRework.OutsourcePurchaseOrderId), M.OutsourcePurchaseOrder),
+            new(typeof(OutsourceRework), nameof(OutsourceRework.SourceNcrId), M.NonConformanceReport),
+            new(typeof(GoodsShipment), nameof(GoodsShipment.SalesOrderId), M.SalesOrder),
+            new(typeof(GoodsShipmentLine), nameof(GoodsShipmentLine.SalesOrderId), M.SalesOrder),
+            new(typeof(SalesReturn), nameof(SalesReturn.GoodsShipmentId), M.GoodsShipment),
+            new(typeof(SalesReturnLine), nameof(SalesReturnLine.GoodsShipmentId), M.GoodsShipment),
+            new(typeof(OutsourceMaterialDoc), nameof(OutsourceMaterialDoc.DispatchId), M.Dispatch),
+            new(typeof(OutsourceMaterialDoc), nameof(OutsourceMaterialDoc.OutsourcePurchaseOrderId), M.OutsourcePurchaseOrder),
+            new(typeof(LoanDocLine), nameof(LoanDocLine.SourceDocId), M.InventorySource),
+            new(typeof(SampleDocLine), nameof(SampleDocLine.SourceDocId), M.InventorySource),
+            new(typeof(ScrapDocLine), nameof(ScrapDocLine.SourceDocId), M.InventorySource),
+            new(typeof(StockAdjustmentLine), nameof(StockAdjustmentLine.SourceDocId), M.InventorySource),
+            new(typeof(StockTransferLine), nameof(StockTransferLine.SourceDocId), M.InventorySource),
+            new(typeof(OutsourceMaterialDocLine), nameof(OutsourceMaterialDocLine.SourceDocId), M.InventorySource),
+            new(typeof(ReworkMaterialDocLine), nameof(ReworkMaterialDocLine.SourceDocId), M.InventorySource),
+            new(typeof(LandedCostAllocationLine), nameof(LandedCostAllocationLine.GoodsReceiptId), M.GoodsReceipt),
+            new(typeof(MaterialStagingOrder), nameof(MaterialStagingOrder.SourceId), M.SourceDocument, TypeProperty: nameof(MaterialStagingOrder.SourceType)),
+            new(typeof(MaterialStagingLine), nameof(MaterialStagingLine.SourceWorkOrderId), M.WorkOrder),
+            new(typeof(MaterialStagingLine), nameof(MaterialStagingLine.SourceDispatchId), M.Dispatch),
+            new(typeof(MaterialSlip), nameof(MaterialSlip.SourceDocId), M.SourceDocument, TypeProperty: nameof(MaterialSlip.SourceDocType)),
+            new(typeof(MrpRunLine), nameof(MrpRunLine.SalesOrderId), M.SalesOrInternalOrder),
+            new(typeof(NonConformanceReport), nameof(NonConformanceReport.SourceId), M.SourceDocument, TypeProperty: nameof(NonConformanceReport.SourceType)),
+            new(typeof(APPaymentAllocation), nameof(APPaymentAllocation.APInvoiceId), M.APInvoice),
+            new(typeof(ARReceiptAllocation), nameof(ARReceiptAllocation.ARInvoiceId), M.ARInvoice),
+            // 送審時照這個範本找簽核人：指到別廠的範本，單據會送到別廠的人手上
+            new(typeof(DocumentApprovalConfig), nameof(DocumentApprovalConfig.ApprovalTemplateId), M.ApprovalTemplate),
         };
 
         /// <summary>豁免清單，取自類別上的 <see cref="ReferenceExemptAttribute"/>。</summary>

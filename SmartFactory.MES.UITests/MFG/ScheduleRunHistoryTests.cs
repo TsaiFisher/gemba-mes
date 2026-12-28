@@ -33,7 +33,7 @@ namespace SmartFactory.MES.UITests.MFG
             (text.Contains("style-src", StringComparison.Ordinal) && text.Contains("Applying inline style", StringComparison.Ordinal))
             || text.Contains("Cannot read properties of null (reading 'domain')", StringComparison.Ordinal);
 
-        [Fact]
+        [UiFact]
         public async Task RunHistoryTab_RendersRowsOrEmptyState_AndOpensChanges()
         {
             var page = await _fx.NewLoggedInPageAsync();
@@ -74,7 +74,7 @@ namespace SmartFactory.MES.UITests.MFG
             Assert.True(real.Count == 0, $"排程紀錄頁籤有 JS／主控台錯誤：\n  {string.Join("\n  ", real)}");
         }
 
-        [Fact]
+        [UiFact]
         public async Task RunHistoryEndpoint_ReturnsJsonForOwnPlant()
         {
             var page = await _fx.NewLoggedInPageAsync();
@@ -89,7 +89,7 @@ namespace SmartFactory.MES.UITests.MFG
             Assert.Equal(JsonValueKind.Array, doc.RootElement.GetProperty("rows").ValueKind);
         }
 
-        [Fact]
+        [UiFact]
         public async Task SystemParam_ShowsAutoScheduleRuleAndFreezeWindow()
         {
             var page = await _fx.NewLoggedInPageAsync();

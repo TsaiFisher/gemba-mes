@@ -16,6 +16,8 @@ namespace SmartFactory.MES.Modules.QA.Contracts;
 /// Ollama 回報的 <c>total_duration</c>（含載入模型）。**不是牆鐘時間**——
 /// 開發機實測 client 端牆鐘 23.5 秒而此值 4.1 秒，差距是首次載入 9.6 GB 模型的時間。
 /// 拿它當效能指標會低估使用者實際等待。
+/// （2026-12-23 以 Ollama 0.32.14 重測，冷啟動的載入時間整段在 <c>total_duration</c> 裡、牆鐘只多 13 ms——
+/// 上面那個差距沒有重現；但它仍不含排隊時間。使用者等待時間看 B6 用量紀錄的等候＋名額內牆鐘。）
 /// </param>
 public readonly record struct LlmAnswer(
     string Text,

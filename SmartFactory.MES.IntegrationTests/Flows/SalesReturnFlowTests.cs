@@ -163,7 +163,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
                 await Svc<IInventoryPostingService>(scope).PostDocSimplifiedAsync(new PostDocSimplifiedRequest
                 {
                     PlantId = Plant, DocNo = gs, MovementDate = ShipDate,
-                    TypeCode = "GS", TypeCategory = "Sales", CreatedBy = UserId,
+                    TypeCode = "GS", TypeCategory = "Sales", CreatedBy = UserId, PartnerCode = Customer,
                     Lines = new List<SimplifiedPostLine>
                     {
                         new()
@@ -215,7 +215,7 @@ namespace SmartFactory.MES.IntegrationTests.Flows
             await Svc<IInventoryPostingService>(scope).PostDocSimplifiedAsync(new PostDocSimplifiedRequest
             {
                 PlantId = Plant, DocNo = srId, MovementDate = ReturnDate,
-                TypeCode = "GR", TypeCategory = "Sales", CreatedBy = UserId,
+                TypeCode = "GR", TypeCategory = "Sales", CreatedBy = UserId, PartnerCode = Customer,
                 Lines = new List<SimplifiedPostLine>
                 {
                     new()

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SmartFactory.MES.Data;
 using SmartFactory.MES.Models;
+using SmartFactory.MES.Modules._Shared.ReferenceValidation;
 using SmartFactory.MES.Modules.INV.Models;
 
 namespace SmartFactory.MES.Modules.INV.Services
@@ -25,6 +26,9 @@ namespace SmartFactory.MES.Modules.INV.Services
             string? excludeReturnDocId = null,
             CancellationToken ct = default)
         {
+            // 先核對來源單屬本廠：呼叫端的超量訊息會寫出剩餘可沖銷量，不能等到存檔才擋
+            await ReferenceValidator.EnsureInventorySourceAsync(context, sourceTypeCategory, sourceDocId, ct);
+
             switch (sourceTypeCategory)
             {
                 case "Loan":

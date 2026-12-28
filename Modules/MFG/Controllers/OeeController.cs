@@ -58,7 +58,8 @@ public class OeeController : ModuleControllerBase
         ViewBag.DateTo      = to;
         ViewBag.CanPrint    = await _permissionService.CanPrint(MenuKey);
         ViewBag.MachineOptions = await _context.WorkCenterMachines
-            .AsNoTracking().OrderBy(m => m.MachineCode)
+            .AsNoTracking().Where(m => m.WorkCenter!.PlantId == _userContext.PlantId)   // 機台沒有廠別欄位
+            .OrderBy(m => m.MachineCode)
             .Select(m => new { m.MachineCode, m.MachineName })
             .Distinct()
             .ToListAsync();

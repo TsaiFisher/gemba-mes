@@ -38,6 +38,7 @@
     <a href="../osp/outsource-quotation.html" class="nav-link"><span lang="zh">委外報價主檔</span><span lang="en">Outsource Quotation</span></a>
     <a href="schedule.html" class="nav-link"><span lang="zh">生產排程</span><span lang="en">Production Schedule</span></a>
     <a href="schedule-query.html" class="nav-link"><span lang="zh">排程查詢</span><span lang="en">Schedule Query</span></a>
+    <a href="delivery-what-if.html" class="nav-link"><span lang="zh">交期試算</span><span lang="en">Delivery What-if</span></a>
     <a href="preparation-board.html" class="nav-link"><span lang="zh">生產準備看板</span><span lang="en">Preparation Board</span></a>
     <a href="line-status.html" class="nav-link"><span lang="zh">產線即時看板</span><span lang="en">Production Line Status</span></a>
     <a href="dispatch.html" class="nav-link"><span lang="zh">派工作業</span><span lang="en">Dispatch Operations</span></a>
@@ -88,13 +89,21 @@
         <tr><td><span lang="zh">日期</span><span lang="en">Date</span></td><td><span class="badge bg-danger"><span lang="zh">必填</span><span lang="en">Required</span></span> <span lang="zh">此筆日曆設定所屬的日期</span><span lang="en">Date this calendar entry applies to</span></td></tr>
         <tr><td><span lang="zh">班制</span><span lang="en">Shift pattern</span></td><td><span lang="zh">展開此日曆的來源班別群組；由班別群組批次展開時自動帶入</span><span lang="en">Shift group the calendar was generated from; filled in automatically when a shift group is expanded in bulk</span></td></tr>
         <tr><td><span lang="zh">工作中心</span><span lang="en">Work Center</span></td><td><span lang="zh">設定適用的工作中心；留空表示廠級通用設定</span><span lang="en">Work center the setting applies to; leave blank for a plant-wide setting</span></td></tr>
-        <tr><td><span lang="zh">機台代碼</span><span lang="en">Machine</span></td><td><span lang="zh">設定適用的特定機台。廠別／工作中心／機台三層由細至粗 fallback，最細者優先</span><span lang="en">The specific machine the setting applies to. Plant, work center and machine form three levels from fine to coarse, and the most specific one wins</span></td></tr>
+        <tr><td><span lang="zh">機台代碼</span><span lang="en">Machine</span></td><td><span lang="zh">設定適用的特定機台。廠別／工作中心／機台三層由細至粗 fallback，最細者優先。<strong>填了機台時，工作中心會依機台主檔自動帶出</strong>（新增、編輯與批次產生都一樣）；機台屬於多個工作中心時請選一個；本廠查無此機台、或機台不屬於所選的工作中心時不能存檔。排程只認工作中心與機台都相符的機台層日曆</span><span lang="en">The specific machine the setting applies to. Plant, work center and machine form three levels from fine to coarse, and the most specific one wins. <strong>When you enter a machine, its work center is filled in from the machine master</strong> (on Add, Edit and Batch Generate alike); if the machine belongs to several work centers, choose one. The entry cannot be saved if the machine is not found in this plant or does not belong to the selected work center. Scheduling only uses a machine-level calendar whose work center and machine both match</span></td></tr>
         <tr><td><span lang="zh">開班 / 收班</span><span lang="en">Shift start / Shift end</span></td><td><span lang="zh">正班的起訖時刻。留空表示全天 24 小時；收班時刻小於開班時刻代表跨午夜班</span><span lang="en">Start and end time of the regular shift. Leave blank for a full 24 hours; an end time earlier than the start time means the shift runs past midnight</span></td></tr>
         <tr><td><span lang="zh">正班工時</span><span lang="en">Regular hours</span></td><td><span lang="zh">該日可用的正常班別工時（小時）。排程可用產能與 OEE 的計畫時間都以正班＋加班為分母</span><span lang="en">Regular shift hours available that day. Scheduling capacity and the planned time in OEE both use regular plus overtime as their denominator</span></td></tr>
         <tr><td><span lang="zh">加班工時</span><span lang="en">Overtime hours</span></td><td><span lang="zh">該日額外可動用的加班工時（小時）。<strong>排程會把作業排進加班</strong>，加班時段接在當日正班的最後一段之後，甘特圖上以較深的顏色畫出。<strong>當日沒有正班班別時（假日、週末）不會產生加班時段</strong>，即使此欄有值也一樣——沒有正班可接的加班沒有起點</span><span lang="en">Extra overtime hours available that day. <strong>The scheduler does place work into overtime</strong>; the overtime block follows the last regular segment of the day and is drawn in a darker shade on the Gantt chart. <strong>No overtime is produced on a day with no regular shift</strong> (holidays and weekends), even when this field has a value — overtime with no regular time to follow has no starting point</span></td></tr>
         <tr><td><span lang="zh">備註</span><span lang="en">Notes</span></td><td><span lang="zh">如國定假日、歲修等說明</span><span lang="en">Notes such as public holidays or the annual overhaul</span></td></tr>
       </tbody>
     </table>
+
+<h2 id="machine-scope"><i class="bi bi-wrench me-2 text-primary"></i><span lang="zh">只填機台、沒填工作中心的舊資料</span><span lang="en">Older rows with a machine but no work center</span></h2>
+    <p><span lang="zh">2026 年 12 月以前，機台層日曆可以只填機台、不填工作中心。排程讀不到這種列（包括其中調整過的加班），那台機台會改照工作中心層或全廠的日曆排，而且不會有任何錯誤訊息。畫面上方若出現黃色提示，就是本廠還有這樣的資料，並逐台列出日期範圍與筆數：</span><span lang="en">Before December 2026, a machine-level calendar row could be saved with a machine but no work center. Scheduling cannot read such rows (including any overtime adjusted in them), so that machine is scheduled on the work-center or plant calendar instead, with no error message. A yellow notice at the top of the screen means this plant still has such rows; it lists each machine with its date range and row counts:</span></p>
+    <ul>
+      <li><span lang="zh"><strong>機台只屬於一個工作中心</strong>：按「補上工作中心」，系統依機台主檔把這些列補上工作中心，並依各列原本的加班重建當月可用時段。同一天在該工作中心已經有同一台機台的日曆時，只填機台的那一列不會動，請自行比對後刪除。</span><span lang="en"><strong>Machine belongs to one work center</strong>: click "Fill in work center". The system fills in the work center from the machine master and rebuilds that month's available time using each row's own overtime. Where the same date already has a calendar for that machine under that work center, the machine-only row is left unchanged; compare the two and delete the one you do not need.</span></li>
+      <li><span lang="zh"><strong>機台屬於多個工作中心，或本廠查無此機台</strong>：系統無法判斷，請逐筆編輯指定工作中心，或刪除不再需要的列。</span><span lang="en"><strong>Machine belongs to several work centers, or is not found in this plant</strong>: the system cannot decide; edit each row to choose a work center, or delete rows you no longer need.</span></li>
+    </ul>
+    <p><span lang="zh">同樣的資料也會出現在<a href="../rpt/data-audit.html">資料稽核</a>的「工作日曆只填機台」，只提示、不擋月結關帳。</span><span lang="en">The same rows also appear on <a href="../rpt/data-audit.html">Data Audit</a> as "Work calendar without work center"; it is advisory only and does not block the month-end close.</span></p>
 
 <h2 id="related-screens"><i class="bi bi-link-45deg me-2 text-primary"></i><span lang="zh">相關畫面</span><span lang="en">Related screens</span></h2>
     <p><a href="schedule.html"><span lang="zh">生產排程</span><span lang="en">Production Schedule</span></a>、<a href="oee.html"><span lang="zh">OEE 設備綜合效率</span><span lang="en">OEE overall equipment effectiveness</span></a></p>
@@ -104,10 +113,10 @@
 
     <div class="note-box"><i class="bi bi-info-circle-fill me-1 text-warning"></i>
       <span lang="zh"><strong>改了加班時數之後，排程要看得到它，得先重建當月的可用時段。</strong>
-      在本畫面直接編輯某一日的加班時數（或搬動它的日期、班制、工作中心、機台）時，系統會自動重建，存檔即生效，不必再做別的事。
+      在本畫面直接編輯某一日的加班時數（或搬動它的日期、班制、工作中心、機台）時，系統會自動重建，存檔即生效，不必再做別的事；新增某一日時也會自動建好那一天的可用時段。
       但<strong>本功能啟用前就已經產生的日曆，可用時段仍是舊的、只含正班</strong>——請對該年月按一次「批次產生」，不勾「重產即覆蓋既有資料」也會重建可用時段，
       已經存在的日曆列與你調整過的加班時數都會原樣保留，不會被班制的預設值蓋回去。</span><span lang="en"><strong>After changing overtime hours, the available time for that month has to be rebuilt before the scheduler can see them.</strong>
-      When you edit a day's overtime here (or move its date, shift pattern, work center or machine), the rebuild happens automatically and takes effect on save; nothing else is needed.
+      When you edit a day's overtime here (or move its date, shift pattern, work center or machine), the rebuild happens automatically and takes effect on save; nothing else is needed. Adding a single day also builds that day's available time automatically.
       However, <strong>calendars generated before this feature existed still carry the old regular-time-only segments</strong> — run Batch Generate once for that year and month. Even without ticking "Overwrite existing on regenerate" the available time is rebuilt,
       while the existing calendar rows and any overtime you adjusted are kept exactly as they are and are never reset to the shift pattern's defaults.</span>
     </div>

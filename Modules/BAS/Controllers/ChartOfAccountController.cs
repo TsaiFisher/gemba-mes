@@ -192,8 +192,8 @@ namespace SmartFactory.MES.Modules.BAS.Controllers
             var rec = await _context.Set<ChartOfAccount>().FindAsync(id);
             if (rec == null)
             {
-                if (IsAjax) return Json(new { success = true, message = _localizer["DeleteSuccess"].Value });
-                return RedirectToAction(nameof(Index), new { searched = true });
+                if (IsAjax) return Json(new { success = false, message = _localizer["RecordNotFound"].Value });
+                return NotFound();
             }
 
             // 系統科目不可刪：自動分錄隨時會用到它，刪掉之後下一筆過帳產生的傳票

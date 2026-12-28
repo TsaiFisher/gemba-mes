@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using SmartFactory.MES.Models;
+using SmartFactory.MES.Modules.BAS.Models;
 using SmartFactory.MES.Modules.BAS.Services;
 using SmartFactory.MES.Modules.INV.Controllers;
 using SmartFactory.MES.Modules.INV.Models;
 using SmartFactory.MES.Modules.INV.Services;
 using SmartFactory.MES.Modules.INV.ViewModels;
+using SmartFactory.MES.Modules._Shared;
 using SmartFactory.MES.Services;
 using Xunit;
 using SmartFactory.MES;
@@ -402,5 +404,87 @@ public class CrossPlantTransferControllerTests : TestBase
         var result = await ctrl.Delete("XF2026051401");
         var json = Assert.IsType<JsonResult>(result);
         Assert.False((bool)json.Value!.GetType().GetProperty("success")!.GetValue(json.Value)!);
+    }
+
+    // ── 客供倉與其他倉庫之間不可調撥（2026-12-28 裁決）─────────────────────
+
+    /// <summary>兩廠各一個一般倉（S-01／D-01）與一個客供倉（SC-01／DC-01）。</summary>
+    private void SeedWarehouses()
+    {
+        foreach (var (plant, wh, type, loc) in new[]
+        {
+            (PlantId, "SWH", WarehouseType.Raw, "S-01"), (PlantId, "SCS", WarehouseType.CustomerSupplied, "SC-01"),
+            (ToPlantId, "DWH", WarehouseType.Raw, "D-01"), (ToPlantId, "DCS", WarehouseType.CustomerSupplied, "DC-01"),
+        })
+        {
+            _context.Warehouses.Add(new Warehouse { WhCode = wh, WhName = wh, PlantId = plant, WarehouseType = type });
+            _context.StorageLocations.Add(new StorageLocation { WhCode = wh, LocationCode = loc, LocationName = loc });
+        }
+        _context.SaveChanges();
+    }
+
+    private void SeedDocWithLocations(DocStatus status, string from, string to)
+    {
+        var line = SeedDoc("XF2026051401", status, DocumentApprovalStatus.Approved).Lines.Single();
+        (line.FromLocationCode, line.ToLocationCode) = (from, to);
+        _context.SaveChanges();
+    }
+
+    private Task<DocStatus> StatusAsync()
+        => _context.CrossPlantTransfers.IgnoreQueryFilters().AsNoTracking().Select(d => d.Status).SingleAsync();
+
+    [Theory]
+    [InlineData("SC-01", "D-01", false)]
+    [InlineData("S-01", "DC-01", false)]
+    [InlineData("SC-01", "DC-01", true)]
+    [InlineData("S-01", "D-01", true)]
+    [InlineData("SC-01", null, true)]   // 目的儲位還沒決定：發出時再查
+    public async Task Save_只擋客供倉與其他倉庫互調(string from, string? to, bool allowed)
+    {
+        SeedWarehouses();
+        var ctrl = BuildController();
+        var result = await ctrl.Save(new CrossPlantTransferFormVm
+        {
+            TransferDate = new DateOnly(2026, 5, 14), ToPlantId = ToPlantId,
+            Lines = [new() { LineNo = 1, ProductCode = "MAT001", Qty = 5, UomCode = "PC", FromLocationCode = from, ToLocationCode = to }],
+        });
+
+        Assert.Equal(allowed ? typeof(ContentResult) : typeof(PartialViewResult), result.GetType());
+        Assert.Equal(allowed ? 1 : 0, await _context.CrossPlantTransfers.CountAsync());
+        if (!allowed)
+            Assert.Equal(PzText.Get("Inv_CustomerSuppliedTransferBlockedFmt", "MAT001", from, to!),
+                Assert.Single(ctrl.ModelState[""]!.Errors).ErrorMessage);
+    }
+
+    [Theory]
+    [InlineData("SC-01", "D-01", false)]
+    [InlineData("S-01", "DC-01", false)]
+    [InlineData("SC-01", "DC-01", true)]
+    public async Task Confirm_發出時再查一次(string from, string to, bool allowed)
+    {
+        SeedWarehouses();
+        SeedDocWithLocations(DocStatus.Draft, from, to);
+
+        var result = await BuildController().Confirm("XF2026051401");
+
+        Assert.Equal(allowed ? typeof(OkObjectResult) : typeof(BadRequestObjectResult), result.GetType());
+        Assert.Equal(allowed ? DocStatus.InTransit : DocStatus.Draft, await StatusAsync());
+    }
+
+    /// <summary>規則上線前已經發出的單，或在途中倉庫改了類型：收貨時擋下，單據留在途中由來源廠撤回發出。</summary>
+    [Theory]
+    [InlineData("SC-01", "D-01", false)]
+    [InlineData("S-01", "DC-01", false)]
+    [InlineData("SC-01", "DC-01", true)]
+    public async Task Receive_收貨時再查一次(string from, string to, bool allowed)
+    {
+        SeedWarehouses();
+        SeedDocWithLocations(DocStatus.InTransit, from, to);
+        _mockUser.Setup(u => u.PlantId).Returns(ToPlantId);
+
+        var result = await BuildController().Receive("XF2026051401");
+
+        Assert.Equal(allowed ? typeof(OkObjectResult) : typeof(BadRequestObjectResult), result.GetType());
+        Assert.Equal(allowed ? DocStatus.Posted : DocStatus.InTransit, await StatusAsync());
     }
 }

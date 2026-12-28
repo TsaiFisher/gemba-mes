@@ -207,6 +207,8 @@ public class NcrController : ModuleControllerBase
 
         await PrepareFormDropdowns();
         ViewBag.IsReadOnly = true;
+        // 「追溯此批號」連結（lot-traceability-a1.md F4）：批號追溯畫面有自己的權限項目，沒有權限就不顯示
+        ViewBag.CanTraceLot = await Permissions.CanRead("LotTrace");
         return IsAjax ? PartialView("_Form", ncr) : View("_Form", ncr);
     }
 
@@ -410,6 +412,19 @@ public class NcrController : ModuleControllerBase
         Db.ScrapDocs.Add(scrap);
         await Db.SaveChangesAsync();
 
+        // 追溯鍵（lot-traceability-a1 §D3）：製程檢驗（來源單號是派工單）開出的報廢，記下是哪張工單的不良；
+        // 進料檢驗（來源是收貨單）與其他來源不填。派工單查不到時 TraceKeyLookup 回 null，不猜。
+        string? scrapWorkOrderId = null;
+        if (ncr.SourceType == "InspectionOrder" && !string.IsNullOrWhiteSpace(ncr.SourceId))
+        {
+            var order = await Db.InspectionOrders.AsNoTracking()
+                .Where(o => o.InspectionOrderId == ncr.SourceId)
+                .Select(o => new { o.InspectionType, o.SourceDocId })
+                .FirstOrDefaultAsync();
+            if (order != null && order.InspectionType != "IQC")
+                scrapWorkOrderId = await TraceKeyLookup.WorkOrderOfDispatchAsync(Db, order.SourceDocId);
+        }
+
         // 過帳至庫存（IJ 方向 -1，扣減在手量）
         await _invPosting.PostDocSimplifiedAsync(new PostDocSimplifiedRequest
         {
@@ -419,6 +434,7 @@ public class NcrController : ModuleControllerBase
             TypeCode     = "IJ",
             TypeCategory = "Scrap",
             CreatedBy    = userId,
+            WorkOrderId  = scrapWorkOrderId,
             // 已過帳＝Posted。原本設成 Confirmed（待倉庫作業）：庫存與分錄都已入帳，報廢單卻停在「已確認」，
             // 作廢要求 Posted 而永遠作廢不了、取消確認又因已上架量擋下——NCR 開出的報廢單沒有任何回沖途徑（2026-10-15）。
             SetDocPosted = () => scrap.Status = DocStatus.Posted,

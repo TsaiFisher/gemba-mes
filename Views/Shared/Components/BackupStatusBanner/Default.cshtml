@@ -1,0 +1,24 @@
+@model SmartFactory.MES.Services.Jobs.BackupStatus
+@using SmartFactory.MES.Services.Jobs
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SmartFactory.MES.ProjectZSharedResource> SL
+@inject SmartFactory.MES.Services.IDateTimeService Clock
+@{
+    // 手冊中英同頁，英文介面要帶 ?lang=en（同 HelpDocResolver 的「?」連結）
+    var helpUrl = "/docs/user/sys/index.html"
+        + (System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("en") ? "?lang=en" : "")
+        + "#backup-monitor";
+    var serious = Model.Health is BackupHealth.NeverSucceeded or BackupHealth.Stale or BackupHealth.LastRunFailed;
+    string Local(DateTime? utc) => utc is { } u ? Clock.ToLocalTime(u).ToString("yyyy-MM-dd HH:mm") : "-";
+    var text = Model.Health switch
+    {
+        BackupHealth.NeverSucceeded => SL["BackupBanner_Never"].Value,
+        BackupHealth.Stale          => SL["BackupBanner_Stale", Model.StaleAfterHours, Local(Model.LastSuccessUtc)].Value,
+        BackupHealth.LastRunFailed  => SL["BackupBanner_LastFailed", Local(Model.LastFailureUtc), Model.LastError ?? "-"].Value,
+        _                           => SL["BackupBanner_Unprotected", Local(Model.LastSuccessUtc)].Value,
+    };
+}
+<div class="alert @(serious ? "alert-danger" : "alert-warning") d-flex align-items-center mb-3" role="alert">
+    <i class="bi bi-database-exclamation me-2"></i>
+    <div class="flex-grow-1">@text</div>
+    <a class="alert-link ms-3" href="@helpUrl" target="_blank">@SL["BackupBanner_HowTo"]</a>
+</div>

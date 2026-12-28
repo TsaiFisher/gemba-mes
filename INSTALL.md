@@ -125,13 +125,22 @@ gh release download <版本tag> --repo TsaiFisher/gemba-mes -D Security
 
 ## 4. 資料庫
 
-用隨附的 compose（先在同目錄建立 `.env`，填 `DB_PASSWORD=<強密碼>`）：
+用 Docker 起一個 PostgreSQL（只綁本機 `127.0.0.1:5432`）：
 
 ```bash
-docker compose up -d db
+read -rsp 'DB 密碼：' DBPW; echo
+docker run -d --name mes-db --restart unless-stopped \
+  -e POSTGRES_DB=SmartFactoryMES -e POSTGRES_USER=dev -e POSTGRES_PASSWORD="$DBPW" \
+  -p 127.0.0.1:5432:5432 -v mes-pgdata:/var/lib/postgresql/data \
+  postgres:16-alpine
+unset DBPW
 ```
 
-它會建立資料庫 `SmartFactoryMES`、帳號 `dev`，只綁本機 `127.0.0.1:5432`。
+它會建立資料庫 `SmartFactoryMES`、帳號 `dev`。
+
+> 不要用隨附 compose 的 `docker compose up -d db`：那份 compose 是整套容器部署用，
+> `ALLOWED_HOSTS`、`TRUSTED_PROXY_IP`、`DB_ENCRYPTED` 沒設時 compose 會先解析整份檔案而直接報錯
+> （`required variable … is missing a value`），即使只啟動 `db` 也一樣。
 
 或自備 PostgreSQL（15 以上），建立一個空資料庫即可——schema 由應用程式在首次啟動時建立。
 以 Ubuntu／WSL 為例：
@@ -254,6 +263,14 @@ scripts/setup-qa-assistant.sh --check             # 只檢查、不下載
   腳本偵測到嵌入模型的版本變了會提醒。
 - Ollama 預設沒有認證，只能綁 `127.0.0.1`，不可設成 `0.0.0.0`。
 
+**模型允許清單**：可以用的模型列在 [deploy/model-allowlist.md](deploy/model-allowlist.md)（來源、授權、選用依據）。
+腳本在下載之前先比對：清單外的模型要加 `--allow-unlisted` 才會安裝（並印出警告）；
+中國大陸來源的模型一律不安裝，`--allow-unlisted` 也無效。系統啟動後，健康檢查（`/health` 的 `qa-model-allowlist` 項目）
+也會比對目前設定的模型，清單外只顯示警告，AI 功能照常運作。只想知道某顆模型的結果：`scripts/setup-qa-assistant.sh --classify <模型>`。
+
+**推論主機不能連外**：在可連網的機器下載後打包搬進來，再以 digest 核對，程序見
+[deploy/remote-inference-host.md](deploy/remote-inference-host.md)〈離線匯入模型〉。
+
 ---
 
 ## 7. 正式環境
@@ -262,6 +279,33 @@ scripts/setup-qa-assistant.sh --check             # 只檢查、不下載
 - **檔案權限**：`appsettings*.json`（含連線字串）與錨定檔都要收緊。
 - **備份三樣東西**：資料庫、`license.json`、**機器錨定檔**。
   只備份資料庫的話，機器重灌後系統起不來。
+  資料庫用 `scripts/backup-db.sh` 每日排程（crontab 範例在腳本檔頭），並設定加密（`BACKUP_GPG_RECIPIENT`）
+  或異地（`BACKUP_RCLONE_REMOTE`）至少一項。超過 36 小時沒有成功備份、最近一次失敗、或備份明文落單機時，
+  管理員每一頁頂端都會出現警示（說明見使用手冊「系統管理 → 資料庫備份警示」）。
+- **登入金鑰加密（Linux／容器建議）**：登入 cookie 與表單防偽 token 的金鑰（DataProtection）
+  在 Windows 會自動以 DPAPI 加密；**Linux 與容器預設是明文**，拿到金鑰檔（或它的備份）就能偽造登入。
+  啟動日誌出現「DataProtection 金鑰以明文存於…」就是這種情況。改用憑證加密：
+
+  ```bash
+  mkdir -p secrets && chmod 700 secrets
+  openssl rand -base64 32 > secrets/dp-cert.password
+  openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj "/CN=SmartFactory DataProtection" \
+    -keyout secrets/dp-key.pem -out secrets/dp-cert.pem
+  openssl pkcs12 -export -inkey secrets/dp-key.pem -in secrets/dp-cert.pem \
+    -out secrets/dp-cert.pfx -passout file:secrets/dp-cert.password
+  rm secrets/dp-key.pem secrets/dp-cert.pem && chmod 600 secrets/*
+  ```
+
+  - 直接執行：服務的環境變數加 `DATAPROTECTION_CERT_PATH=<…>/secrets/dp-cert.pfx` 與
+    `DATAPROTECTION_CERT_PASSWORD_FILE=<…>/secrets/dp-cert.password`。
+  - Docker Compose：取消 `docker-compose.yml` 裡這兩個變數與 `secrets` 區段的註解，並把兩個檔的擁有者改成
+    容器內的 appuser：`sudo chown 1000:1000 secrets/dp-cert.pfx secrets/dp-cert.password`。
+    compose（非 Swarm）的 secrets 以原檔權限掛進容器，UID 1000 讀不到就會中止啟動。
+  - 設了卻載不起來（路徑、密碼錯、沒有私鑰）會**直接中止啟動**，不會默默退回明文。
+  - 憑證**另外**保管，不要跟金鑰目錄放在同一份備份裡——放在一起就失去意義。
+    弄丟憑證的後果是所有人要重新登入一次，不會遺失資料。
+  - 啟用前已產生的明文金鑰仍留在金鑰目錄，到期（約 90 天）才汰換。要立即收斂：停服務、刪掉金鑰目錄裡的
+    `key-*.xml`、再啟動（所有人重新登入一次）。
 - **不要用 `ASPNETCORE_ENVIRONMENT=Development` 跑正式環境**——
   它會開啟詳細錯誤頁與開發用的寬鬆設定。
 - **管理員帳號**：`admin`／`Dev12345` 只在開發模式自動建立，正式環境不會有。
@@ -277,9 +321,13 @@ scripts/setup-qa-assistant.sh --check             # 只檢查、不下載
     並另備一個密封保管密碼與救援碼的緊急帳號（做法見使用手冊「系統管理 → 使用者管理」）。
   - 管理員全部進不來時（忘記密碼、遺失驗證器、被取消角色），對既有帳號執行同一個指令即可救回：
     它會重設密碼、解除鎖定、重置兩階段驗證、補回 Admin 角色，並在稽核日誌留下紀錄。
-- **防火牆放行**：系統每天讀一次 `raw.githubusercontent.com`（`TsaiFisher/smartfactory-licensing` 的終止聲明，
-  只讀不送資料）；申請授權與虛擬機／容器每 90 天的確認，由管理員的**瀏覽器**連
-  `license.gemba-mes.workers.dev`，伺服器本身不必對它放行。會送出什麼見 [LICENSING.md](LICENSING.md)。
+- **防火牆放行**：系統全部的對外連線（連到哪裡、埠、送出什麼、預設開關、怎麼關）列在
+  [deploy/outbound-connections.md](deploy/outbound-connections.md)，照那份設定即可。重點：
+  - 每天讀一次 `raw.githubusercontent.com`（終止聲明，只讀不送資料）；申請授權與虛擬機／容器每 90 天的確認，
+    由管理員的**瀏覽器**連 `license.gemba-mes.workers.dev`，伺服器本身不必對它放行（細節見 [LICENSING.md](LICENSING.md)）。
+  - **手機推播**一定經過瀏覽器廠商的推播服務（Google、Mozilla、Apple、Microsoft），應用程式主機要能直接連它們的 443 埠，
+    **不支援經代理**。無法連外、或規定對外一律經代理的廠區收不到推播，待辦事項請看各自的清單（例如「待我簽核」），其他功能都正常。
+  - 選用的 AI 推論只連你設定的推論主機；模型只在安裝或換模型時下載，無法連外時可離線匯入（見 [deploy/remote-inference-host.md](deploy/remote-inference-host.md)〈離線匯入模型〉）。
 
 ---
 
@@ -330,3 +378,57 @@ dotnet ef database update      # 若該版有新 migration
 
 其他問題請開 [Issue](https://github.com/TsaiFisher/gemba-mes/issues)，
 資安問題請走 [SECURITY.md](SECURITY.md) 的私密管道。
+
+---
+
+## 10. 要停止使用本系統時
+
+你的資料一直都在你自己的 PostgreSQL 資料庫裡，停止使用不需要經過本專案，也不需要任何匯出功能。
+這一節說明怎麼把它完整帶走。
+
+### 10.1 完整匯出
+
+停止服務後，用 PostgreSQL 的標準工具匯出（連線參數同 `scripts/backup-db.sh`：`PGHOST`、`PGDATABASE`、`PGUSER`，密碼建議放 `~/.pgpass`）：
+
+```bash
+pg_dump -Fc --no-owner -f mes-final.dump                 # 完整備份，可用 pg_restore 還原到任何 PostgreSQL
+pg_dump -Fp --no-owner -f mes-final.sql                  # 純文字 SQL，不需要 PostgreSQL 也讀得懂
+
+# 每張資料表一個 CSV（含表頭），方便匯入其他系統或試算表
+psql -At -c "select format('%I.%I', schemaname, tablename) from pg_tables
+             where schemaname not in ('pg_catalog','information_schema') order by 1" \
+| while read -r t; do psql -q -c "\copy $t to '${t//\"/}.csv' with (format csv, header)"; done
+```
+
+匯出物包含系統的全部資料：主檔、單據、庫存與帳務、簽核與稽核日誌、使用者帳號（密碼只存雜湊值；兩階段驗證的金鑰也在裡面）、系統參數。
+資料庫以外還有兩個目錄要一起帶走（見 `deploy/file-backup.md`）：
+
+- 上傳檔（公司 logo 等），預設在 `wwwroot/uploads`。
+- 排程報表的檔案，在組態 `Reports:StoragePath` 指定的目錄。
+
+匯出物含個人資料與營運機密，請依貴公司的資料保存規定保管或銷毀。
+手冊 Q&A 的檢索索引也在資料庫裡，它可以由手冊重新產生，不帶走也不會遺失資訊。
+
+### 10.2 資料表的意義去哪裡查
+
+- 各模組的規格文件（`.claude/specifications/`）說明業務流程與欄位用途。
+- 程式裡的資料模型（`Models/`、`Modules/*/Models/`），類別與欄位大多附有說明註解。
+  資料表與程式的對應在 `Data/ApplicationDbContext.cs` 與 `Data/ApplicationDbContextExtensions.cs`（每個 `DbSet` 一張表）。
+- 資料庫結構的完整歷程在 `Migrations/`（手冊 Q&A 的資料表在 `Modules/QA/Data/Migrations/`）。
+
+### 10.3 只是換機器、不是停止使用
+
+這些東西綁在機器上，搬家時要重做，不是複製過去：
+
+| 項目 | 怎麼做 |
+|---|---|
+| 授權檔 | 實體機的授權綁主機板，換機器要用新機器的申請碼重新申請（§3） |
+| 加密連線字串 | 金鑰由授權編號與主機導出，在新機器重新加密（§5、`deploy/encrypted-connection-string.md`） |
+| 機器錨定檔 | 在新機器重新產生（§3.1），不要從舊機器複製 |
+| 登入金鑰（DataProtection） | 不搬的話，所有人重新登入一次即可，不會遺失資料（§7） |
+| 資料庫與檔案目錄 | 依 `deploy/disaster-recovery.md` 的還原程序 |
+
+### 10.4 本專案停止維護時
+
+作者承諾發布終止聲明，讓既有部署永久解除授權檢查。生效方式與離線部署的做法見
+[LICENSING.md](LICENSING.md)〈停止維護時會怎樣〉，這裡不重複。

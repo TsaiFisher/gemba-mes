@@ -216,6 +216,33 @@ public class PurchaseServiceTests : TestBase
         Assert.Equal(1050m, result.TotalAmount);
     }
 
+    /// <summary>供應商批號（lot-traceability-a1.md F5）：去頭尾空白、空白存 null（部分索引只收有值的）。</summary>
+    [Theory]
+    [InlineData(" SL-9 ", "SL-9")]
+    [InlineData("   ", null)]
+    [InlineData(null, null)]
+    public async Task CreateGoodsReceipt_SupplierLotNo_IsTrimmed_BlankStoredAsNull(string? input, string? expected)
+    {
+        _mockDocNo.Setup(d => d.NextAsync("GoodsReceipt", PlantId, It.IsAny<DateOnly?>(), default))
+                  .ReturnsAsync("PE2025000010");
+        var vm = new GoodsReceiptFormVm
+        {
+            ReceiptDate = new DateOnly(2025, 3, 27), CreatedBy = UserId, SupplierCode = "SUP001",
+            Lines = new List<GoodsReceiptLineVm>
+            {
+                new()
+                {
+                    LineNo = 1, ProductCode = "P001", ReceiptQty = 10, UomCode = "PC", StockQty = 10, StockUomCode = "PC",
+                    UnitPrice = 100, CurrencyCode = "TWD", ExchangeRate = 1, SupplierLotNo = input,
+                }
+            }
+        };
+
+        var result = await _service.CreateGoodsReceiptAsync(vm, UserId, PlantId);
+
+        Assert.Equal(expected, result.Lines.Single().SupplierLotNo);
+    }
+
     [Fact]
     public async Task CreateGoodsReceipt_AgainstPo_ConvertsSupplyPegToOnHand()
     {

@@ -80,10 +80,14 @@ namespace SmartFactory.MES.Modules.QCR.Services
                 .ToListAsync(ct);
 
             var rows = new List<IqcPendingLine>();
+            var grExempt = await ExemptProductsAsync(receipts.SelectMany(g => g.Lines).Select(l => l.ProductCode), ct);
             foreach (var g in receipts)
             foreach (var l in g.Lines.Where(l => !doneSet.Contains($"{g.GoodsReceiptId}|{l.LineNo}")))
             {
-                if (g.Status == DocStatus.Posted && !grInQuarantine.Contains($"{g.GoodsReceiptId}|{l.LineNo}")) continue;
+                // 免驗品不必檢驗。但已經放在待驗倉的一律要列：收貨之後才改成免驗的話，貨還是只能靠檢驗合格
+                // 自動轉進一般倉，不列出來就卡在那裡沒有入口（委外收回品同一條規則，2026-12-28）
+                if (!grInQuarantine.Contains($"{g.GoodsReceiptId}|{l.LineNo}")
+                    && (g.Status == DocStatus.Posted || grExempt.Contains(l.ProductCode))) continue;
 
                 // 套用抽樣計畫（VL 切換 + 跳批）
                 var decision = await _sampling.GetDecisionAsync(
@@ -105,7 +109,7 @@ namespace SmartFactory.MES.Modules.QCR.Services
             }
 
             // ── 委外收貨（2026-10-12）：委外收回品一樣要先品檢才可進一般倉（使用者流程：收貨 → 品檢 → 入庫 → 領出）。
-            // 待檢＝已確認（待上架）或已上架到待驗倉、尚未檢驗、且品號非免驗。簡化模式確認即過帳到一般倉，
+            // 待檢＝已確認（待上架、品號非免驗）或已上架到待驗倉，且尚未檢驗。簡化模式確認即過帳到一般倉，
             // 不經待驗倉（與一般進貨的簡化模式一致），所以不會出現在這裡。
             var quarantineWh = await _db.Warehouses.AsNoTracking()
                 .Where(w => w.WarehouseType == WarehouseType.Quarantine).Select(w => w.WhCode).ToListAsync(ct);
@@ -118,16 +122,13 @@ namespace SmartFactory.MES.Modules.QCR.Services
                     .Where(d => osrIds.Contains(d.OutsourceReceiptId) && quarantineWh.Contains(d.WhCode))
                     .Select(d => new { d.OutsourceReceiptId, d.LineNo }).ToListAsync(ct))
                 .Select(k => $"{k.OutsourceReceiptId}|{k.LineNo}").ToHashSet();
-            var codes = osr.SelectMany(r => r.Lines).Select(l => l.ProductCode).Distinct().ToList();
-            var exempt = (await _db.Products.AsNoTracking()
-                    .Where(p => codes.Contains(p.ProductCode) && p.IqcExempt).Select(p => p.ProductCode).ToListAsync(ct))
-                .ToHashSet();
+            var exempt = await ExemptProductsAsync(osr.SelectMany(r => r.Lines).Select(l => l.ProductCode), ct);
             foreach (var r in osr)
             foreach (var l in r.Lines)
             {
                 var key = $"{r.OutsourceReceiptId}|{l.LineNo}";
-                if (doneSet.Contains(key) || exempt.Contains(l.ProductCode)) continue;
-                if (r.Status != DocStatus.Confirmed && !inQuarantine.Contains(key)) continue;
+                if (doneSet.Contains(key)) continue;
+                if (!inQuarantine.Contains(key) && (r.Status != DocStatus.Confirmed || exempt.Contains(l.ProductCode))) continue;
 
                 var decision = await _sampling.GetDecisionAsync(
                     l.ProductCode, r.SupplierCode, "IQC", l.StockQty, plantId, ct: ct);
@@ -150,12 +151,26 @@ namespace SmartFactory.MES.Modules.QCR.Services
             return rows;
         }
 
+        private async Task<HashSet<string>> ExemptProductsAsync(IEnumerable<string> productCodes, CancellationToken ct)
+        {
+            var codes = productCodes.Distinct().ToList();
+            return (await _db.Products.AsNoTracking().Where(p => codes.Contains(p.ProductCode) && p.IqcExempt)
+                .Select(p => p.ProductCode).ToListAsync(ct)).ToHashSet();
+        }
+
         public async Task<IqcSubmitOutcome> SubmitAsync(IqcSubmitInput input, string plantId, CancellationToken ct = default)
         {
             if (string.IsNullOrEmpty(input.GoodsReceiptId))
                 return new IqcSubmitOutcome(false, "INVALID_REQUEST", PzText.Get("Qcr_ReceiptIdRequired"));
             if (input.SampleQty <= 0)
                 return new IqcSubmitOutcome(false, "INVALID_QTY", PzText.Get("Qcr_SampleQtyPositive"));
+
+            // 收貨單明細要在本廠查得到：單號與行號是請求帶來的。原本不核對，A 廠的人可以替 B 廠的收貨單記一筆合格，
+            // 而上架的品檢閘門只看有沒有合格紀錄——B 廠沒驗過的貨就直接進一般倉（2026-12-28）。
+            // 品號與批量也以收貨單為準：抽樣的加嚴／減量按品號累計，應抽數按批量計算，都不能由請求決定。
+            if (await ReceiptLineAsync(input.GoodsReceiptId, input.LineNo, ct) is not { } receiptLine)
+                return new IqcSubmitOutcome(false, "RECEIPT_NOT_FOUND", PzText.Get("Qcr_ReceiptLineNotFound"));
+            input = input with { ProductCode = receiptLine.ProductCode, LotSize = receiptLine.StockQty };
 
             // 重複檢查
             var existing = await _db.MobileIqcRecords.FirstOrDefaultAsync(
@@ -250,6 +265,15 @@ namespace SmartFactory.MES.Modules.QCR.Services
                 FailQty:           failQty,
                 VerificationLevel: (int)vl);
         }
+
+        /// <summary>本廠的收貨單明細（一般進貨或委外收貨）；別廠的單、不存在的單或行都回 null。</summary>
+        private async Task<ReceiptLine?> ReceiptLineAsync(string receiptId, int lineNo, CancellationToken ct)
+            => await _db.GoodsReceipts.Where(r => r.GoodsReceiptId == receiptId).SelectMany(r => r.Lines)
+                   .Where(l => l.LineNo == lineNo).Select(l => new ReceiptLine(l.ProductCode, l.StockQty)).FirstOrDefaultAsync(ct)
+               ?? await _db.OutsourceReceipts.Where(r => r.OutsourceReceiptId == receiptId).SelectMany(r => r.Lines)
+                   .Where(l => l.LineNo == lineNo).Select(l => new ReceiptLine(l.ProductCode, l.StockQty)).FirstOrDefaultAsync(ct);
+
+        private sealed record ReceiptLine(string ProductCode, decimal StockQty);
 
         /// <summary>
         /// 委外收貨的品質隔離放行（2026-10-12）：待驗倉的量轉到收貨明細記錄的一般倉／儲位，

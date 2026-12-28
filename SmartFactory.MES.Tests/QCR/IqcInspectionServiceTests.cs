@@ -85,6 +85,42 @@ public class IqcInspectionServiceTests : TestBase
         Assert.Empty(await svc.GetPendingLinesAsync(PlantId));
     }
 
+    /// <summary>
+    /// 免驗品不列入待檢；但貨已經在待驗倉的一定要列——收貨之後才把品號改成免驗的話，
+    /// 那批貨還是只能靠檢驗合格自動轉進一般倉。進貨與委外收回同一條規則。
+    /// </summary>
+    [Theory]
+    [InlineData(false, DocStatus.Confirmed, false, true)]
+    [InlineData(false, DocStatus.Posted, false, false)]
+    [InlineData(false, DocStatus.Posted, true, true)]
+    [InlineData(true, DocStatus.Confirmed, false, false)]
+    [InlineData(true, DocStatus.Confirmed, true, true)]
+    [InlineData(true, DocStatus.Posted, true, true)]
+    public async Task GetPendingLines_免驗品只列已經在待驗倉的(bool exempt, DocStatus status, bool inQuarantine, bool listed)
+    {
+        _context.Products.Add(new Product { ProductCode = "MAT001", ProductName = "料", IqcExempt = exempt });
+        _context.Warehouses.Add(new Warehouse { WhCode = "QC", WhName = "待驗倉", PlantId = PlantId, WarehouseType = WarehouseType.Quarantine });
+        _context.GoodsReceipts.Single().Status = status;
+        var osr = new OutsourceReceipt
+        {
+            OutsourceReceiptId = "OI-1", ReceiptDate = new DateOnly(2026, 7, 1), SupplierCode = "SUP001", PlantId = PlantId,
+            TypeCode = "OI", Status = status, ApprovalStatus = DocumentApprovalStatus.Approved,
+        };
+        osr.Lines.Add(new OutsourceReceiptLine
+        { OutsourceReceiptId = "OI-1", LineNo = 1, ProductCode = "MAT001", ReceiptQty = 8, UomCode = "PC", StockQty = 8, StockUomCode = "PC" });
+        _context.OutsourceReceipts.Add(osr);
+        if (inQuarantine)
+        {
+            _context.Add(new GoodsReceiptLocationDetail { GoodsReceiptId = GoodsReceiptId, LineNo = 1, WhCode = "QC", LocationCode = "Q1", Qty = 40 });
+            _context.Add(new OutsourceReceiptLocationDetail { OutsourceReceiptId = "OI-1", LineNo = 1, WhCode = "QC", LocationCode = "Q1", Qty = 8 });
+        }
+        await _context.SaveChangesAsync();
+
+        var ids = (await BuildService().GetPendingLinesAsync(PlantId)).Select(r => r.GoodsReceiptId).Order();
+
+        Assert.Equal(listed ? ["OI-1", GoodsReceiptId] : [], ids);
+    }
+
     [Fact]
     public async Task Submit_Twice_SecondIsRejectedAsAlreadyDone()
     {

@@ -99,12 +99,12 @@
         document.getElementById('dispatchStatus').className = `badge ${STATUS_BADGE[d.status] || 'bg-secondary'}`;
         const pct = d.quantity > 0 ? Math.min(100, Math.round((d.qtyDone / d.quantity) * 100)) : 0;
         document.getElementById('dispatchInfo').innerHTML = `
-            <div class="info-row"><span class="text-muted small">${t('session.work_order')}</span><span class="fw-semibold">${d.workOrderId}</span></div>
-            <div class="info-row"><span class="text-muted small">${t('session.operation')}</span><span>${d.operationSeq ?? '—'}</span></div>
-            <div class="info-row"><span class="text-muted small">${t('session.machine')}</span><span>${d.machineCode || '—'}</span></div>
+            <div class="info-row"><span class="text-muted small">${t('session.work_order')}</span><span class="fw-semibold">${escHtml(d.workOrderId)}</span></div>
+            <div class="info-row"><span class="text-muted small">${t('session.operation')}</span><span>${escHtml(d.operationSeq ?? '—')}</span></div>
+            <div class="info-row"><span class="text-muted small">${t('session.machine')}</span><span>${escHtml(d.machineCode || '—')}</span></div>
             <div class="info-row">
                 <span class="text-muted small">${t('session.progress')}</span>
-                <span>${d.qtyDone ?? 0} / ${d.quantity ?? 0}（${pct}%）</span>
+                <span>${escHtml(d.qtyDone ?? 0)} / ${escHtml(d.quantity ?? 0)}（${pct}%）</span>
             </div>`;
     }
 
@@ -158,14 +158,14 @@
         let html = '';
         if (orders.length) {
             html += orders.map(o =>
-                `<div>${t('session.staging_order')} <span class="fw-semibold">${o.stagingId}</span>
-                 <span class="badge bg-secondary">${o.status}</span>
-                 ${o.stagingWhCode ? '→ ' + o.stagingWhCode : ''}</div>`).join('');
+                `<div>${t('session.staging_order')} <span class="fw-semibold">${escHtml(o.stagingId)}</span>
+                 <span class="badge bg-secondary">${escHtml(o.status)}</span>
+                 ${escHtml(o.stagingWhCode ? '→ ' + o.stagingWhCode : '')}</div>`).join('');
         }
         if (pending.length) {
             html += `<div class="text-warning mt-1">${tf('session.staging_pending', pending.length)}</div>`;
             html += pending.map(p =>
-                `<div class="small">${p.productCode} × ${p.requiredQty} ${p.uomCode || ''}</div>`).join('');
+                `<div class="small">${escHtml(p.productCode)} × ${escHtml(p.requiredQty)} ${escHtml(p.uomCode || '')}</div>`).join('');
         } else if (!orders.length) {
             html += `<div class="text-success">${t('session.staging_ok')}</div>`;
         }
@@ -242,9 +242,15 @@
         dispatchData.status = 'InProgress';
         renderDispatchInfo();
         startTimer();
-        // 機台狀態閘口為 Warning 時照常上工，但要讓現場知道機台狀態可能沒更新
+        // 機台狀態閘口為 Warning 時照常上工，但要讓現場知道機台狀態可能沒更新；
+        // 物料閘口為 Warning 或主管已缺料放行時同樣照常上工並提醒（與桌機開工一致，2026-12-10）
+        const warns = [];
+        const mat = result.data?.materialWarning;
+        if (mat === 'Overridden') warns.push(t('session.material_overridden'));
+        else if (mat === 'Shortage') warns.push(t('session.material_warn'));
         const warn = result.data?.machineWarning;
-        if (warn) showToast(tf('session.machine_warn', t('machine.status.' + warn.toLowerCase())), 'warning');
+        if (warn) warns.push(tf('session.machine_warn', t('machine.status.' + warn.toLowerCase())));
+        if (warns.length) showToast(warns.join(' '), 'warning');
         else showToast(t('session.started_ok'), 'success');
     }
 

@@ -28,9 +28,17 @@ namespace SmartFactory.MES.UITests
 
         private static readonly ConcurrentDictionary<string, bool> _failed = new();
         private static volatile CurrentTest? _current;
+        private static string? _timedOut;
 
         /// <summary><see cref="TrackedCollection"/> 內正在執行的測試；尚未開始時為 null。</summary>
         public static CurrentTest? Current => _current;
+
+        /// <summary>
+        /// 取出並清除「上次檢查以來逾時被放棄的測試」名稱；沒有則回傳 null。
+        /// 逾時代表 Playwright driver 可能已卡死（見 <see cref="UiTestTimeout"/>），
+        /// <see cref="UiTestFixture.RecoverIfTimedOutAsync"/> 據此整組重建。
+        /// </summary>
+        public static string? TakeTimedOut() => Interlocked.Exchange(ref _timedOut, null);
 
         /// <summary>已結束的測試是否失敗；尚無結果時回傳 null。</summary>
         public static bool? Failed(string key) => _failed.TryGetValue(key, out var f) ? f : null;
@@ -44,6 +52,8 @@ namespace SmartFactory.MES.UITests
                     break;
                 case ITestFailed m when IsTracked(m):
                     _failed[KeyOf(m.Test)] = true;
+                    if (m.ExceptionTypes.Any(t => t == typeof(TestTimeoutException).FullName))
+                        Volatile.Write(ref _timedOut, m.Test.DisplayName);
                     break;
                 case ITestPassed m when IsTracked(m):
                     _failed[KeyOf(m.Test)] = false;

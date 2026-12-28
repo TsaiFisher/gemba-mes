@@ -1,15 +1,7 @@
 {
   "sourcePath": "Modules/MFG/Services/SchedulingEngine.cs",
-  "sourceHash": "f2f18eb6c070fcc5b89d3fc8d832cb1773287fa69fc9950c04a2326fe20d8b50",
+  "sourceHash": "b2a1accc1c44649ceaf56bf46645a6d2ba67f93dac19679e84210d406dbe3f0b",
   "entries": [
-    {
-      "slug": "code-mfg-schedulingengine-f426775b",
-      "lang": "zh",
-      "headingPath": "生產製造 › ，否則「全部都在生產中」的廠別按重新排程等於沒反應",
-      "text": "重排程時需計算未完成量｜當一個廠別的所有派工計畫都已結束，即使沒有待處理的作業單，系統仍會根據尚未完成的數量重新計算一次。",
-      "approved": true,
-      "sourceSectionHash": "ad7eed38b31f02f2b24b8810bb7a71beeac13d1eac3355bee23c012d737e1dcd"
-    },
     {
       "slug": "code-mfg-schedulingengine-0c04ef14",
       "lang": "zh",
@@ -19,92 +11,12 @@
       "sourceSectionHash": "2531bd4b86e50ac1c467c25ec9fc500593df332312d4463f16f2bbe999ecac26"
     },
     {
-      "slug": "code-mfg-schedulingengine-c84a5b06",
-      "lang": "zh",
-      "headingPath": "生產製造 › 不再從「今天」裸起算，否則連跑兩次排程會雙重預約同一時段",
-      "text": "機台可用時間計算規則｜系統計算機台最早可用的時間點，是取當前時間和該機台目前凍結的派工結束時間兩者中較晚的時間。這樣設計可以避免在執行排程時，因為重複運行而導致同一時段被多次預約。",
-      "approved": true,
-      "sourceSectionHash": "0e80a84fef676bae19584578dcd57e555ec8b291973abe1a074be5eeea535a5f"
-    },
-    {
-      "slug": "code-mfg-schedulingengine-d1e65485",
-      "lang": "zh",
-      "headingPath": "生產製造 › 凍結派工：時段不移動，但「計畫結束」要依未完成量重算——",
-      "text": "計畫結束時間依未完成量重算｜當生產進度落後或超時時，系統會將預計的計畫結束時間延到實際可完成的時間點；若進度超前，則會提前計算計畫結束時間，讓後續工序可以提早排程。",
-      "approved": true,
-      "sourceSectionHash": "a0d7470118fe50ace0207d8cd7baaac115ff43ea917f0e183ea80cac5494debe"
-    },
-    {
-      "slug": "code-mfg-schedulingengine-cd014a6f",
-      "lang": "zh",
-      "headingPath": "生產製造 › 的工單都要撈，深度才算得出來",
-      "text": "工單計算需依 BOM 結構判斷｜因為父工單不一定會自己有凍結派工，所以必須將同生產批次的全部工單都撈出來，才能正確計算出深度。",
-      "approved": false,
-      "sourceSectionHash": "d6614cf56fdbdc1da5b173bc730c5f337b87a16c41396bdbe08b720291290ded"
-    },
-    {
-      "slug": "code-mfg-schedulingengine-323f1943",
-      "lang": "zh",
-      "headingPath": "生產製造 › 重算後的計畫時段：供接力給後續工序、寫回資料庫",
-      "text": "計畫時段的計算與寫入規則｜重新計算後的計畫時段會用來供後續工序接力，並且資料會寫回資料庫。如果只重算結束時間，則甘特圖上的長條左邊仍是舊的資訊，右邊才是新的估算結果。",
-      "approved": true,
-      "sourceSectionHash": "a8cca19f9d1ef8c231c27868b747fa3a007b9e47b36b7dad1eecea191ce116bb"
-    },
-    {
-      "slug": "code-mfg-schedulingengine-b20cae52",
-      "lang": "zh",
-      "headingPath": "生產製造 › 把重算後的計畫時段套進本次排程的記憶體圖",
-      "text": "計畫時段更新規則｜如果系統有重新計算出的計畫時段，後續工序會使用這些重算後的完成時刻作為依據。否則，後續工序仍會讀取到投產前以整批量計算的舊排程結束時間。",
-      "approved": true,
-      "sourceSectionHash": "7d046d69d6f83d9b8a9a4cebec352dfb6812fbcd7e2292986cbb13ceb03039db"
-    },
-    {
       "slug": "code-mfg-schedulingengine-0d4df2c4",
       "lang": "zh",
       "headingPath": "生產製造 › §24.7：料況確認已上移至投產，排程不再重查料況",
       "text": "資料檢查點變更與影響範圍｜當材料狀況確認已進入投產階段後，系統將不會再對此進行重度檢查，且相關的排程規劃也不會再修改此處的料況資訊。",
       "approved": true,
       "sourceSectionHash": "a95024c4c5f5dd3cf8a3217a4f4568cc4db48f760274610119b2578a51284934"
-    },
-    {
-      "slug": "code-mfg-schedulingengine-e51bad68",
-      "lang": "zh",
-      "headingPath": "生產製造 › 依規則排序生產批",
-      "text": "排序生產批次順序的規則說明｜如果系統設定為校準模式，則生產批次的先後順序會維持在機台上原本排定的順序，不會根據任何規則重新排列。",
-      "approved": false,
-      "sourceSectionHash": "6a613b18021d6bc0ea6b5f61a852adf4ccb1aeada2cf49c68764fb1222c62842"
-    },
-    {
-      "slug": "code-mfg-schedulingengine-1964c9ff",
-      "lang": "zh",
-      "headingPath": "生產製造 › 後序工序需等所有兄弟中最晚者",
-      "text": "後續工序等待時間的計算規則｜後續工序的開始時間，必須等到所有與其相關的同級工序（派工）都完成的最晚那個時間點才能開始。",
-      "approved": true,
-      "sourceSectionHash": "4f2207fafc64886b9e0ebcfb9adef2767bfbb85c9eec4135d73f6e8a9c2930a2"
-    },
-    {
-      "slug": "code-mfg-schedulingengine-39a252a8",
-      "lang": "zh",
-      "headingPath": "生產製造 › 人指定的機台只排在那台",
-      "text": "機台選擇的限制與預設行為｜當系統需要指定某一台機台時，只能排在該指定的這台機台；只有當這台機台無法使用時，才會退回讓使用者從一般選項中挑選。此外，若進入校準模式，則會維持目前所使用的機台。",
-      "approved": false,
-      "sourceSectionHash": "2054b3edef11b5f54f53a41a8cb81c02b5bcb0c17cf7b2512ef1251805a33579"
-    },
-    {
-      "slug": "code-mfg-schedulingengine-aaa9371c",
-      "lang": "zh",
-      "headingPath": "生產製造 › 這段不佔機台，但會延後下一道工序最早可開工時刻",
-      "text": "工序間等待時間影響後續排程｜此等工序之間的移轉或等待時間，會使下一道工序最早可開工的時間點往後推遲。這使得每道工序的總歷時計算方式為機台佔用時間加上這個間隔時間，與物料需求規劃中的操作分鐘數計算口徑一致。",
-      "approved": true,
-      "sourceSectionHash": "ed9d24e2c56fd392f5dda91ff3ff58c7799eb0c6cdc165629c7f4be7e6ae3f05"
-    },
-    {
-      "slug": "code-mfg-schedulingengine-87ec9426",
-      "lang": "zh",
-      "headingPath": "生產製造 › 交棒給下一道工序",
-      "text": "交接工序的處理方式說明｜委外工序在交給下一道工序時，是以整批次的方式進行處理，並且下一道工序會退回至「前一個工序必須完成後才能開始作業」的規則。",
-      "approved": true,
-      "sourceSectionHash": "275f5acc5447d72389d6667f4b3acf24a8f03741b8af0e191adf139a98cfd38e"
     },
     {
       "slug": "code-mfg-schedulingengine-93e244b4",
@@ -211,14 +123,6 @@
       "sourceSectionHash": "251cf4bf4ace7654c7a4b19fedc16fc33c0dd5f29c1a0d9bd18b964a7dc42423"
     },
     {
-      "slug": "code-mfg-schedulingengine-2dd7277d",
-      "lang": "zh",
-      "headingPath": "生產製造 › 單張派工時段配置",
-      "text": "派工時段的計算規則說明｜委外作業會以前一個結束時間和當天為起點，並依據預設的工作日間隔進行排程；若生產線未指定具體機台，則以整個工作中心層級來判斷可用的時段。",
-      "approved": true,
-      "sourceSectionHash": "120108af803397856fb6558104165a3010fbc15eb7cc52e0fc74684abb37774c"
-    },
-    {
       "slug": "code-mfg-schedulingengine-4a2d1350",
       "lang": "zh",
       "headingPath": "生產製造 › 移轉方式取自「前工序」——決定它如何把半成品交給本工序：",
@@ -241,14 +145,6 @@
       "text": "無法計算工時的起始時間｜系統在計算工作時間時，僅扣除已知的停機時間，不會考慮到計劃上的停機時間。",
       "approved": true,
       "sourceSectionHash": "7fb80a78e1a87e6778814c48772c5640a85cc9c18206959b4b94839b400bf1cd"
-    },
-    {
-      "slug": "code-mfg-schedulingengine-19a10a5e",
-      "lang": "zh",
-      "headingPath": "生產製造 › 排程起點 = ，再校正到下一個真正有產能的時刻",
-      "text": "排程時間點需符合工作時段｜系統計算出的開始時間點，如果落在非上班時段，則無法準確反映與實際產能的關係，因此需要額外校正。",
-      "approved": true,
-      "sourceSectionHash": "bd9df06a8df0d20249808475617ec029b3483303cc8f98781f489bbafb0bdb49"
     }
   ]
 }

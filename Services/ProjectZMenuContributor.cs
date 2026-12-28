@@ -65,6 +65,7 @@ namespace SmartFactory.MES.Services
                         new MenuItem { Title = _localizer["BatchRelease"], Controller = "BatchRelease", Action = "Index", Icon = "bi-box-arrow-up", MenuKey = "BatchRelease" },
                         new MenuItem { Title = _localizer["Schedule"],          Controller = "Schedule",          Action = "Index", Icon = "bi-bar-chart-steps", MenuKey = "Schedule"          },
                         new MenuItem { Title = _localizer["ScheduleQuery"],      Controller = "ScheduleQuery",      Action = "Index", Icon = "bi-search",             MenuKey = "ScheduleQuery"      },
+                        new MenuItem { Title = _localizer["DeliveryWhatIf"],     Controller = "DeliveryWhatIf",     Action = "Index", Icon = "bi-calculator",         MenuKey = "DeliveryWhatIf"     },
                         new MenuItem { Title = _localizer["PreparationBoard"],   Controller = "PreparationBoard",   Action = "Index", Icon = "bi-list-check",         MenuKey = "PreparationBoard"   },
                         new MenuItem { Title = _localizer["Dispatch"],            Controller = "Dispatch",            Action = "Index", Icon = "bi-person-check",         MenuKey = "Dispatch"            },
                         new MenuItem { Title = _localizer["LineStatus"],          Controller = "LineStatus",          Action = "Index", Icon = "bi-broadcast",            MenuKey = "LineStatus"          },
@@ -173,6 +174,7 @@ namespace SmartFactory.MES.Services
                         new MenuItem { Title = _localizer["InventoryBalance"], Controller = "InventoryBalance", Action = "Index", Icon = "bi-clipboard-data",    MenuKey = "InventoryBalance" },
                         new MenuItem { Title = _localizer["StockMovement"],    Controller = "StockMovement",    Action = "Index", Icon = "bi-arrow-left-right",  MenuKey = "StockMovement"    },
                         new MenuItem { Title = _localizer["StockLedger"],      Controller = "StockLedger",      Action = "Index", Icon = "bi-journal-text",      MenuKey = "StockLedger"      },
+                        new MenuItem { Title = _localizer["LotTrace"],         Controller = "LotTrace",         Action = "Index", Icon = "bi-diagram-3",         MenuKey = "LotTrace"         },
                         new MenuItem { Title = _localizer["WarehouseOps"],     Controller = "WarehouseOps",     Action = "Index", Icon = "bi-box-arrow-in-down", MenuKey = "WarehouseOps"     },
                         new MenuItem { Title = _localizer["MaterialStaging"],   Controller = "MaterialStaging",   Action = "Index", Icon = "bi-box2-heart",          MenuKey = "MaterialStaging"   },
                         new MenuItem { Title = _localizer["ScrapDoc"],          Controller = "ScrapDoc",          Action = "Index", Icon = "bi-trash3",             MenuKey = "ScrapDoc"          },
@@ -267,6 +269,11 @@ namespace SmartFactory.MES.Services
                         // 唯一的編輯入口「廠別管理 → 參數設定」與「系統參數」都在管理系統下，放在一起才找得到。
                         // 能掛進 Core 的群組，是因為 MenuService 會把同 MenuKey 的群組合併成一個。
                         new MenuItem { Title = _localizer["PlantParamOverview"], Controller = "PlantParamOverview", Action = "Index", Icon = "bi-diagram-3", MenuKey = "PlantParamOverview" },
+                        // AI 用量（ai-usage-b6.md D6，2026-12-23）：推論主機的容量與用量，系統管理員看的維運畫面。
+                        // **不隨 AI 開關隱藏**：關閉後歷史資料仍在（明細 90 天、彙總 3 年），畫面另顯示「未啟用」說明。
+                        // 權限預設只給 Admin（RolePermissionSeeder.AdminOnlyByDefault）。Print＝Excel 匯出（只有彙總）。
+                        new MenuItem { Title = _localizer["AiUsage"], Controller = "AiUsage", Action = "Index", Icon = "bi-cpu", MenuKey = "AiUsage",
+                                       SupportedActions = new List<string> { "Read", "Print" } },
                         // ⚠️ TwoFactorAdmin **不可**再放這裡：Core 已於 2026-09-01 把同一筆加進
                         // CoreMenuContributor 自己的 AdminManagement 群組，同鍵群組合併後會在側邊欄與
                         // 權限矩陣各出現兩筆（R39 會擋）。QA 開啟時另以 items.First(MenuKey == "AdminManagement")
@@ -400,6 +407,7 @@ namespace SmartFactory.MES.Services
                 ["SalesTrend"]              = ["Read", "Print"],
                 ["SlowMovingInventory"]     = ["Read", "Print"],
                 ["SpcAnalysis"]             = ["Read", "Print"],
+                ["LotTrace"]                = ["Read", "Print"],
                 ["StockLedger"]             = ["Read", "Print"],
                 ["StockMovement"]           = ["Read", "Print"],
                 ["StockShortage"]           = ["Read", "Print"],
@@ -412,6 +420,7 @@ namespace SmartFactory.MES.Services
 
                 // 純唯讀（沒有匯出動作）
                 ["Dashboard"]           = ["Read"],
+                ["DeliveryWhatIf"]      = ["Read"],   // 交期試算：試算只寫自己的紀錄，不改業務資料（B3 §9 #3）
                 ["FieldTelemetry"]      = ["Read"],
                 ["LineStatus"]          = ["Read"],
                 ["OrderChangeDecision"] = ["Read"],

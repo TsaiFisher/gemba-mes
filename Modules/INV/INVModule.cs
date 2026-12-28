@@ -19,6 +19,9 @@ namespace SmartFactory.MES.Modules.INV
             services.AddScoped<IInventoryReservationService, InventoryReservationService>();
             services.AddScoped<IMaterialStagingService, MaterialStagingService>();
             services.AddScoped<ILandedCostService, LandedCostService>();
+            // 批號追溯（lot-traceability-a1.md）：走訪本體是純函式，這裡只註冊接資料庫與權限的那一層
+            services.AddScoped<Services.LotTrace.ILotTraceService, Services.LotTrace.LotTraceService>();
+            services.AddScoped<Services.LotTrace.ILotTraceReportService, Services.LotTrace.LotTraceReportService>();
 
             // 簽核中央同步擴充點（v1.2+）
             services.AddScoped<IApprovalSyncContributor, StockTransferApprovalSync>();

@@ -38,6 +38,7 @@
     <a href="../bas/plant-param-overview.html" class="nav-link"><span lang="zh">各廠參數覆寫一覽</span><span lang="en">Plant Parameter Overview</span></a>
     <a href="user-settings.html" class="nav-link"><span lang="zh">個人設定</span><span lang="en">Personal Settings</span></a>
     <a href="qa-assistant.html" class="nav-link"><span lang="zh">手冊問答</span><span lang="en">Ask the Manual</span></a>
+    <a href="ai-usage.html" class="nav-link"><span lang="zh">AI 用量</span><span lang="en">AI Usage</span></a>
     <div class="sidebar-heading"><span lang="zh">相關模組</span><span lang="en">Related modules</span></div>
     <a href="../apr/index.html" class="nav-link"><span lang="zh">簽核管理（APR）</span><span lang="en">Approval Management (APR)</span></a>
     <a href="../bas/index.html" class="nav-link"><span lang="zh">基本資料（BAS）</span><span lang="en">Master Data (BAS)</span></a>
@@ -195,11 +196,46 @@
           </div>
         </a>
       </div>
+      <div class="col-md-6">
+        <a href="ai-usage.html" class="text-decoration-none">
+          <div class="card card-screen h-100">
+            <div class="card-body">
+              <h2 id="ai-usage" class="h6 fw-bold mt-0"><i class="bi bi-cpu me-2 text-primary"></i><span lang="zh">AI 用量</span><span lang="en">AI Usage</span></h2>
+              <p class="small text-muted mb-0"><span lang="zh">AI 功能用了多少推論時間、有沒有人因忙碌被拒、什麼時段最忙；只有彙總，不依人排名。</span><span lang="en">How much inference time the AI features use, whether anyone was turned away as busy, and which hours are busiest; totals only, no ranking by person.</span></p>
+            </div>
+          </div>
+        </a>
+      </div>
     </div>
 
     <div class="tip-box mt-4"><i class="bi bi-info-circle-fill me-1 text-primary"></i>
       <span lang="zh">簽核相關的設定（簽核模板、作業類型簽核設定）另見</span><span lang="en">The approval settings — templates and document types — are covered separately under </span><a href="../apr/index.html"><span lang="zh">簽核管理（APR）</span><span lang="en">Approval Management (APR)</span></a><span lang="zh">。</span><span lang="en">.</span>
     </div>
+
+    <h2 id="backup-monitor" class="h5 fw-bold mt-5"><i class="bi bi-database-exclamation me-2 text-primary"></i><span lang="zh">資料庫備份警示</span><span lang="en">Database Backup Warning</span></h2>
+    <p><span lang="zh">備份腳本（<code>scripts/backup-db.sh</code>）每次執行完會留下一筆紀錄，系統據此在<strong>管理員</strong>的每一頁頂端顯示警示。一般使用者看不到。</span><span lang="en">The backup script (<code>scripts/backup-db.sh</code>) leaves a record each time it runs, and the system uses it to show a warning at the top of every page for <strong>administrators</strong>. Other users do not see it.</span></p>
+    <table class="table table-sm table-bordered">
+      <thead><tr><th><span lang="zh">警示</span><span lang="en">Warning</span></th><th><span lang="zh">意思與處理</span><span lang="en">Meaning and what to do</span></th></tr></thead>
+      <tbody>
+        <tr><td><span lang="zh">尚無任何成功的備份紀錄</span><span lang="en">No successful backup recorded</span></td><td><span lang="zh">備份排程還沒設定或從沒成功過。請依安裝說明（INSTALL.md）設定每日排程（crontab 或 systemd timer），並手動執行一次確認。</span><span lang="en">The backup schedule has not been set up or has never succeeded. Set up a daily schedule (crontab or systemd timer) as described in INSTALL.md and run it once by hand to confirm.</span></td></tr>
+        <tr><td><span lang="zh">超過 36 小時沒有成功備份</span><span lang="en">No successful backup for more than 36 hours</span></td><td><span lang="zh">排程停了（主機重開後沒啟動、排程被刪）或一直失敗。查備份日誌與排程狀態。</span><span lang="en">The schedule has stopped (not started after a reboot, or removed) or keeps failing. Check the backup log and the schedule.</span></td></tr>
+        <tr><td><span lang="zh">最近一次備份失敗</span><span lang="en">The last backup failed</span></td><td><span lang="zh">訊息裡的 <code>stage</code> 指出失敗在哪一步：<code>pg_dump</code>（連不上或權限不足）、<code>verify</code>（備份檔損毀）、<code>encrypt</code>（GPG 金鑰）、<code>offsite</code>（異地同步）、<code>retention</code>（清除舊檔）。下一次成功後警示自動消失。</span><span lang="en">The <code>stage</code> in the message tells you which step failed: <code>pg_dump</code> (cannot connect, or no permission), <code>verify</code> (damaged dump), <code>encrypt</code> (GPG key), <code>offsite</code> (off-site copy) or <code>retention</code> (removing old files). The warning clears after the next successful run.</span></td></tr>
+        <tr><td><span lang="zh">備份既未加密也未異地保存</span><span lang="en">Backup neither encrypted nor off-site</span></td><td><span lang="zh">只在正式環境提醒。主機遺失或損毀時備份會一起不見，也可能被直接讀取。設定 <code>BACKUP_GPG_RECIPIENT</code>（加密）或 <code>BACKUP_RCLONE_REMOTE</code>（異地），至少擇一。</span><span lang="en">Shown in production only. The backup is lost together with the server and can be read as is. Set <code>BACKUP_GPG_RECIPIENT</code> (encryption) or <code>BACKUP_RCLONE_REMOTE</code> (off-site copy) — at least one of them.</span></td></tr>
+      </tbody>
+    </table>
+    <p class="small text-muted"><span lang="zh">門檻時數可用設定 <code>Backup:StaleAfterHours</code> 調整（預設 36）。開發環境要等出現過備份紀錄才開始提醒；<code>Backup:Monitor</code> 設 <code>on</code>／<code>off</code> 可強制開關。</span><span lang="en">The threshold can be changed with the <code>Backup:StaleAfterHours</code> setting (default 36). In a development environment the warning starts only once a backup has been recorded; set <code>Backup:Monitor</code> to <code>on</code> or <code>off</code> to force it.</span></p>
+
+    <h2 id="outbound-and-models" class="h5 fw-bold mt-5"><i class="bi bi-hdd-network me-2 text-primary"></i><span lang="zh">對外連線與 AI 模型檢查</span><span lang="en">Outbound Connections and AI Model Check</span></h2>
+    <p><span lang="zh">系統會連到哪些外部服務、送出什麼、怎麼關閉，全部列在部署文件 <code>deploy/outbound-connections.md</code>（給 IT 設定防火牆用）。這些連線都是輔助功能：AI 推論、手機推播、資安警示任何一個斷線，生產、庫存、採購、銷售、帳務都照常運作。</span><span lang="en">Every external service the system connects to — where, what is sent and how to turn it off — is listed in the deployment document <code>deploy/outbound-connections.md</code> (for IT to set up the firewall). All of them are auxiliary: if AI inference, mobile push or the security alert webhook is down, production, inventory, purchasing, sales and accounting keep working.</span></p>
+    <p><span lang="zh">開啟手冊問答時，系統的健康檢查（登入後開網址 <code>/health</code>）多一個項目 <code>qa-model-allowlist</code>，比對目前設定的 AI 模型是否在模型允許清單（<code>deploy/model-allowlist.md</code>）內：</span><span lang="en">When Ask the Manual is enabled, the system health check (sign in and open <code>/health</code>) has an extra item, <code>qa-model-allowlist</code>, which checks whether the configured AI models are on the model allowlist (<code>deploy/model-allowlist.md</code>):</span></p>
+    <table class="table table-sm table-bordered">
+      <thead><tr><th><span lang="zh">狀態</span><span lang="en">Status</span></th><th><span lang="zh">意思與處理</span><span lang="en">Meaning and what to do</span></th></tr></thead>
+      <tbody>
+        <tr><td><code>Healthy</code></td><td><span lang="zh">設定的生成模型與嵌入模型都在允許清單內。</span><span lang="en">Both the generation model and the embedding model are on the allowlist.</span></td></tr>
+        <tr><td><code>Degraded</code></td><td><span lang="zh">有模型不在清單內，或屬於禁止使用的模型（中國大陸來源）；說明裡寫出是哪一顆。<strong>AI 功能照常運作、系統照常啟動</strong>，只是提醒你這顆模型沒有經過題庫驗證或不符合來源限制。請改回清單內的模型（安裝腳本 <code>scripts/setup-qa-assistant.sh</code>），或先過題庫再把它加進清單。啟動日誌也會記一筆同樣的警告。</span><span lang="en">A model is not on the list, or is on the forbidden list (developed in mainland China); the description names it. <strong>AI features keep working and the system starts as usual</strong> — this only tells you the model has not been validated against the test sets or does not meet the sourcing rule. Switch back to a listed model (install script <code>scripts/setup-qa-assistant.sh</code>), or validate it against the test sets first and then add it to the list. The startup log records the same warning.</span></td></tr>
+      </tbody>
+    </table>
+    <p class="small text-muted"><span lang="zh"><code>Degraded</code> 不會讓 <code>/health</code> 回錯誤碼（仍是 HTTP 200），負載平衡的探測不會因此把主機拿掉。未登入時 <code>/health</code> 只顯示總體狀態。手冊問答關閉時沒有這個項目。</span><span lang="en"><code>Degraded</code> does not make <code>/health</code> return an error code (it is still HTTP 200), so load-balancer probes do not take the server out. When not signed in, <code>/health</code> shows only the overall status. The item is absent when Ask the Manual is disabled.</span></p>
   </main>
 </div>
 </body>

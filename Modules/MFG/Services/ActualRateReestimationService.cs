@@ -53,8 +53,13 @@ namespace SmartFactory.MES.Modules.MFG.Services
             _issuedMaterial = issuedMaterial;
         }
 
-        public async Task<ActualRateReestimationResult> RunAsync(
-            string periodId, string plantId, CancellationToken ct = default)
+        // 成本回刷與調整分錄是兩次存檔，必須同一筆交易：只留下回刷的話，重跑時差額（新值 − 現值）已是 0，
+        // 那筆調整分錄永遠不會再產生
+        public Task<ActualRateReestimationResult> RunAsync(string periodId, string plantId, CancellationToken ct = default)
+            => AmbientTransaction.RunAsync(_db, () => RunCoreAsync(periodId, plantId, ct), ct);
+
+        private async Task<ActualRateReestimationResult> RunCoreAsync(
+            string periodId, string plantId, CancellationToken ct)
         {
             var period = await _periods.GetByIdAsync(periodId, plantId, ct)
                 ?? throw new InvalidOperationException(PzText.Get("Act_AccountingPeriodNotFoundFmt", plantId, periodId));
@@ -143,7 +148,7 @@ namespace SmartFactory.MES.Modules.MFG.Services
                 }
             }
             foreach (var (wo, wc, list) in lineIntervals.Values)
-                Add(overheadHours, wo, wc, UnionHours(list));
+                Add(overheadHours, wo, wc, SmartFactory.MES.Services.IntervalUnion.Hours(list));
             foreach (var s in setups)
             {
                 if (!dispatchMap.TryGetValue(s.DispatchId, out var d)) continue;
@@ -321,23 +326,6 @@ namespace SmartFactory.MES.Modules.MFG.Services
         // 材料腿的實作已抽到 IWorkOrderIssuedMaterialCostReader —— 在製品報表畫面要用同一份，
         // 兩邊各留一份的下場見人工驗收紀錄 W2-F7。
 
-        /// <summary>區間聯集的總時數（重疊只算一次）。</summary>
-        internal static decimal UnionHours(IEnumerable<(DateTime S, DateTime E)> intervals)
-        {
-            var total = 0m;
-            DateTime? curS = null, curE = null;
-            foreach (var (s, e) in intervals.Where(x => x.E > x.S).OrderBy(x => x.S))
-            {
-                if (curE is { } ce && s <= ce)
-                {
-                    if (e > ce) curE = e;
-                    continue;
-                }
-                if (curS is { } cs) total += (decimal)(curE!.Value - cs).TotalHours;
-                curS = s; curE = e;
-            }
-            if (curS is { } last) total += (decimal)(curE!.Value - last).TotalHours;
-            return total;
-        }
+        // 區間聯集已抽成共用純函式 IntervalUnion（B6 佔用率、A2 能源、B5 稼動共用，2026-12-23）。
     }
 }

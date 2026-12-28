@@ -478,8 +478,10 @@ namespace SmartFactory.MES.Modules.PUR.Controllers
         public async Task<IActionResult> GetOpoLines(string opoId)
         {
             if (!await _permissionService.CanRead(MenuKey)) return Forbid();
-            var lines = await _context.OutsourcePurchaseOrderLines
-                .Where(l => l.OutsourcePurchaseOrderId == opoId)
+            // 明細沒有廠別欄位：經單頭（有廠別過濾）取，別廠的單號查不到（單價是議價資訊）
+            var lines = await _context.OutsourcePurchaseOrders
+                .Where(o => o.OutsourcePurchaseOrderId == opoId)
+                .SelectMany(o => o.Lines)
                 // 單價必須帶出來：這是委外報價 → OPO 一路談好的加工費，
                 // 回 null 的話畫面預設 0，作業員不自己翻單重打就是應付 0、成品吸收 0 加工費，
                 // 而且沒有任何提示（見 W2-F9）。

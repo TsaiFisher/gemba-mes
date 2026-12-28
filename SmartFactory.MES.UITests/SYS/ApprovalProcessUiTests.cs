@@ -29,7 +29,7 @@ namespace SmartFactory.MES.UITests.SYS
 
         // 簽核單 ApprovalRequests.Status：Pending=0 Approved=1 Rejected=2 ReturnedForRevision=4
         // 單據 ApprovalStatus：Draft=0 PendingApproval=1 Approved=2 Rejected=3
-        [Theory]
+        [UiTheory]
         [InlineData("1", 1, 2)]   // 核准 → 單據已核准
         [InlineData("4", 4, 0)]   // 退回修改 → 單據回草稿，可修改後重送
         [InlineData("2", 2, 3)]   // 駁回 → 單據已退回
@@ -101,7 +101,7 @@ namespace SmartFactory.MES.UITests.SYS
 
         // ── 撤回：送審中的單據面板有「撤回」，按下去簽核單變已撤回、單據回草稿、可再送審 ─────
 
-        [Fact]
+        [UiFact]
         public async Task Withdraw_PendingDocument_ReturnsToDraft_AndLeavesPendingList()
         {
             string? prevConfig = await SeedFixture.ScalarAsync<string>(
@@ -163,7 +163,7 @@ namespace SmartFactory.MES.UITests.SYS
 
         // ── 手機「待我簽核」：卡片 → 查看並簽核 → 核准／駁回，意見一起送出 ───────────────
 
-        [Theory]
+        [UiTheory]
         [InlineData("approveApproval", 1, 2)]
         [InlineData("rejectApproval", 2, 3)]
         public async Task MobileList_Decide_DrivesRequestAndDocumentStatus(string button, int requestStatus, int docStatus)

@@ -121,6 +121,11 @@ namespace SmartFactory.MES.UITests.Acceptance
         /// 只刪庫存列不刪異動的話，月結的 INV_ROLLFORWARD 稽核會擋下別支測試的關帳。
         /// </summary>
         protected static string CleanupSql(string id) => $"""
+            {JournalsBySourceSql($"""
+                SELECT "APInvoiceId" FROM "APInvoices" WHERE "SourceDocId" IN (SELECT "OutsourceReceiptId" FROM "OutsourceReceipts" WHERE "OutsourcePurchaseOrderId"='{id}-OPO')
+                UNION SELECT "OutsourceReceiptId" FROM "OutsourceReceipts" WHERE "OutsourcePurchaseOrderId"='{id}-OPO'
+                UNION SELECT '{id}-WO'
+                """)}
             DELETE FROM "APInvoiceLines" WHERE "APInvoiceId" IN (SELECT "APInvoiceId" FROM "APInvoices" WHERE "SourceDocId" IN (SELECT "OutsourceReceiptId" FROM "OutsourceReceipts" WHERE "OutsourcePurchaseOrderId"='{id}-OPO'));
             DELETE FROM "APInvoices" WHERE "SourceDocId" IN (SELECT "OutsourceReceiptId" FROM "OutsourceReceipts" WHERE "OutsourcePurchaseOrderId"='{id}-OPO');
             DELETE FROM "OutsourceReceiptLocationDetails" WHERE "OutsourceReceiptId" IN (SELECT "OutsourceReceiptId" FROM "OutsourceReceipts" WHERE "OutsourcePurchaseOrderId"='{id}-OPO');
@@ -133,6 +138,17 @@ namespace SmartFactory.MES.UITests.Acceptance
             DELETE FROM "WorkOrderMaterials" WHERE "WorkOrderId"='{id}-WO';
             DELETE FROM "WorkOrders" WHERE "WorkOrderId"='{id}-WO';
             DELETE FROM "ProductionBatches" WHERE "BatchId"='{id}-B';
+            """;
+
+        /// <summary>
+        /// 刪掉以這些單據為來源的傳票（先刪明細）。<b>必須排在刪來源單據之前</b>：
+        /// 只刪應付發票／委外收貨／工單而留下傳票，月結步驟 10 的關帳前稽核會報 ORPHAN_JOURNAL_ENTRY，
+        /// 擋下排在後面的 <see cref="ACT.PeriodCloseUiTests"/>（稽核不分期間、整廠掃描）。
+        /// 12/6 nightly 就是測試類別順序換了、委外驗收先跑才爆出來。
+        /// </summary>
+        protected static string JournalsBySourceSql(string sourceIdsSql) => $"""
+            DELETE FROM "JournalLines" WHERE "JournalId" IN (SELECT "JournalId" FROM "JournalEntries" WHERE "SourceDocId" IN ({sourceIdsSql}));
+            DELETE FROM "JournalEntries" WHERE "SourceDocId" IN ({sourceIdsSql});
             """;
 
         protected static string CleanupStockSql(string product) => $"""

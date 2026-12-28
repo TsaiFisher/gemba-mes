@@ -223,7 +223,7 @@ namespace SmartFactory.MES.Controllers
             if (config == null)
             {
                 if (IsAjax) return Json(new { success = false, message = CoreText.Get("Msg_SettingNotFound") });
-                return RedirectToAction(nameof(Index), new { searched = true });
+                return NotFound();
             }
 
             // ── 使用中檢查：是否有進行中的簽核流程屬於此作業類型 ──

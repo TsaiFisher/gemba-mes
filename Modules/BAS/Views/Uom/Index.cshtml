@@ -384,8 +384,8 @@
                 html += `<tr>
                     <td>${scope}</td>
                     <td class="fw-medium">${escHtml(c.toUomCode)}</td>
-                    <td>${c.numerator}</td>
-                    <td>${c.denominator}</td>
+                    <td>${escHtml(c.numerator)}</td>
+                    <td>${escHtml(c.denominator)}</td>
                     <td class="text-end">
                         <button class="btn btn-sm btn-outline-secondary me-1" data-action="showConversionForm" data-row="${escHtml(JSON.stringify(c))}"><i class="bi bi-pencil"></i> @Localizer["Edit"]</button>
                         <button class="btn btn-sm btn-outline-danger" data-action="deleteConversion" data-product-code="${escHtml(c.productCode)}" data-from-uom-code="${escHtml(c.fromUomCode)}" data-to-uom-code="${escHtml(c.toUomCode)}"><i class="bi bi-trash"></i> @Localizer["Delete"]</button>
@@ -431,11 +431,11 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small fw-semibold">@Localizer["Numerator"]</label>
-                    <input type="number" id="convNumerator" class="form-control form-control-sm" step="0.000001" value="${numerator}" />
+                    <input type="number" id="convNumerator" class="form-control form-control-sm" step="0.000001" value="${escHtml(numerator)}" />
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small fw-semibold">@Localizer["Denominator"]</label>
-                    <input type="number" id="convDenominator" class="form-control form-control-sm" step="0.000001" value="${denominator}" />
+                    <input type="number" id="convDenominator" class="form-control form-control-sm" step="0.000001" value="${escHtml(denominator)}" />
                 </div>
                 <div class="col-md-3 d-flex gap-1">
                     <button class="btn btn-sm btn-primary" data-action="saveConversion"><i class="bi bi-check-lg"></i> @Localizer["Save"]</button>
@@ -496,9 +496,5 @@
         .catch(() => alert(window.i18n.t('DeleteFailed')));
     }
 
-    function escHtml(str) {
-        if (!str) return '';
-        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
 </script>
 }

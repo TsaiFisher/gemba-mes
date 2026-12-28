@@ -183,4 +183,30 @@ public class CustomerSuppliedLocationAuditTests : TestBase
         Assert.Contains(all, f => f.PlantId == Plant  && f.ProductCode == "MAT-A");
         Assert.Contains(all, f => f.PlantId == "P002" && f.ProductCode == "MAT-F");
     }
+
+    /// <summary>
+    /// 作廢原單就是這一項的處置，作廢後不可以再列——否則照著處理完，關帳還是被擋著。
+    /// 作廢寫的是同單號、同儲位的反向異動；同一張單在別的儲位、或別張單的異動不能拿來抵。
+    /// </summary>
+    [Fact]
+    public async Task VoidedDocument_IsNotReported_ButOthersStillAre()
+    {
+        void Add(string doc, string location, decimal qty, int direction) => _context.StockMovements.Add(new StockMovement
+        {
+            DocNo = doc, DocLineNo = 1, TypeCode = "CI", PlantId = Plant, ProductCode = "MAT-A", LocationCode = location, LotNo = "",
+            StockQty = qty, Qty = qty, StockUomCode = "PCS", UomCode = "PCS", Direction = direction, MovementDate = new DateOnly(2026, 6, 15),
+        });
+        Add("CI-VOID", "L1", 100m, 1);
+        Add("CI-VOID", "L1", 100m, -1);
+        Add("CI-PART", "L1", 100m, 1);
+        Add("CI-PART", "L1", 30m, -1);
+        Add("CI-ELSE", "L1", 50m, 1);
+        Add("CI-ELSE", "L9", 50m, -1);
+        await _context.SaveChangesAsync();
+
+        var all = await _svc.AuditCustomerSuppliedLocationAsync(Plant);
+
+        Assert.Equal([("CI-ELSE", -50m), ("CI-ELSE", 50m), ("CI-PART", 70m)],
+            all.Select(f => (f.DocId!, f.DifferenceAmount)).Order());
+    }
 }

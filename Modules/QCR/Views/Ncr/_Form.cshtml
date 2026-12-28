@@ -21,6 +21,7 @@
     bool canDelete  = !isNew
         && Model.NcrStatus == NcrStatus.Open
         && ViewBag.CanDelete == true;
+    bool canTraceLot = isReadOnly && ViewBag.CanTraceLot == true && !string.IsNullOrWhiteSpace(Model.LotNo);
     var defectOptions  = ViewBag.DefectCodeOptions  as IEnumerable<dynamic>;
     var whOptions      = ViewBag.WarehouseOptions   as IEnumerable<dynamic>;
 }
@@ -171,6 +172,18 @@
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             @if (isReadOnly)
             {
+                <!-- 追溯此批號（lot-traceability-a1.md F4）：有批號、且有批號追溯的讀取權限才出現 -->
+                @if (canTraceLot)
+                {
+                    <a class="btn btn-outline-primary btn-sm me-auto"
+                       href="@Url.Action("Index", "LotTrace", new { plantId = Model.PlantId, productCode = Model.ProductCode, lotNo = Model.LotNo, direction = "Backward", searched = true })">
+                        <i class="bi bi-diagram-3 me-1"></i>@Localizer["TraceLotBackward"]
+                    </a>
+                    <a class="btn btn-outline-primary btn-sm"
+                       href="@Url.Action("Index", "LotTrace", new { plantId = Model.PlantId, productCode = Model.ProductCode, lotNo = Model.LotNo, direction = "Forward", searched = true })">
+                        <i class="bi bi-megaphone me-1"></i>@Localizer["TraceLotForward"]
+                    </a>
+                }
                 <!-- 唯讀狀態下的執行按鈕 -->
                 @if (canExecute)
                 {

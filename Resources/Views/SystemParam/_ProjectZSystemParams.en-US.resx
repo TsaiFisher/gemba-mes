@@ -95,4 +95,15 @@
   <data name="Rule_SPT" xml:space="preserve"><value>Shortest Process Time</value></data>
   <data name="Rule_FIFO" xml:space="preserve"><value>FIFO</value></data>
   <data name="Rule_LIFO" xml:space="preserve"><value>LIFO</value></data>
+  <data name="AiCapacitySettings" xml:space="preserve"><value>AI capacity hints</value></data>
+  <data name="AiCapacityHint" xml:space="preserve"><value>The AI usage screen header and the daily rollup job (one warning log line) use these three thresholds to flag "not enough slots" and "models reloading repeatedly". Hints only, nothing is blocked. One company-wide value (the inference host is shared, so there is no per-plant override). Blank = default, 0 = do not flag that item; an indicator with fewer than 20 samples that day is not flagged.</value></data>
+  <data name="AiCapacityBusyPct" xml:space="preserve"><value>Busy rejection threshold (%)</value></data>
+  <data name="AiCapacityBusyPctHint" xml:space="preserve"><value>Share of interactive requests rejected as busy, excluding "you already have one in progress". Default 5.</value></data>
+  <data name="AiCapacityWaitP90Seconds" xml:space="preserve"><value>User wait P90 threshold (seconds)</value></data>
+  <data name="AiCapacityWaitP90SecondsHint" xml:space="preserve"><value>90th percentile of queue wait plus time holding a slot. Default 60.</value></data>
+  <data name="AiCapacityLoadPct" xml:space="preserve"><value>Model load time threshold (%)</value></data>
+  <data name="AiCapacityLoadPctHint" xml:space="preserve"><value>Model load time as a share of total server time. Default 20.</value></data>
+  <data name="AiPromptDataSettings" xml:space="preserve"><value>AI prompt data protection</value></data>
+  <data name="AiPromptCellMaxChars" xml:space="preserve"><value>Max characters per cell</value></data>
+  <data name="AiPromptCellMaxCharsHint" xml:space="preserve"><value>Business data sent to AI (item names, remarks, etc.) keeps at most this many characters per cell; longer text is cut and marked "…（截斷）" (truncated). Allowed 50–5000; blank or out of range = default 500.</value></data>
 </root>

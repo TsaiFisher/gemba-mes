@@ -214,8 +214,14 @@ namespace SmartFactory.MES.Modules.PUR.Services
                 // 永久相差被加工掉的那批料。
                 // 重工工單的收回例外：加工費不進存貨、轉 5250 重工損失（OutsourceReworkCosting）。
                 var reworkLines = await OutsourceReworkCosting.ReworkLineNosAsync(_context, rec);
+                // 追溯鍵（lot-traceability-a1 §D3）：一張委外採購單可涵蓋多張工單，逐行經 OpoLineNo 接回來源工單。
+                var lineWorkOrders = new Dictionary<int, string?>();
+                foreach (var l in rec.Lines)
+                    lineWorkOrders[l.LineNo] = await Modules.INV.Services.TraceKeyLookup.WorkOrderOfOutsourceOrderAsync(
+                        _context, rec.OutsourcePurchaseOrderId, l.OpoLineNo);
                 var lines = rec.Lines.Select(l => new SimplifiedPostLine
                 {
+                    WorkOrderId   = lineWorkOrders[l.LineNo],
                     LineNo        = l.LineNo,
                     ProductCode   = l.ProductCode,
                     WhCode        = l.WhCode ?? "",
@@ -239,6 +245,7 @@ namespace SmartFactory.MES.Modules.PUR.Services
                     TypeCode     = rec.TypeCode,
                     TypeCategory = rec.TypeCategory,
                     CreatedBy    = _userContext.UserId,
+                    PartnerCode  = rec.SupplierCode,   // 追溯鍵（§D3）：加工廠
                     Lines        = lines,
                     SetDocPosted = () => rec.Status = DocStatus.Posted,
                 });

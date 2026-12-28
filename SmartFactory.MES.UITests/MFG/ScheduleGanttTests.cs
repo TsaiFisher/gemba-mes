@@ -79,7 +79,7 @@ namespace SmartFactory.MES.UITests.MFG
         /// </summary>
         private const string OverviewGuard = "update:function(t){if(t.scale&&!(t.domainRange[1]<=t.domainRange[0]))";
 
-        [Fact]
+        [UiFact]
         public async Task Gantt_VendoredLibrary_KeepsOverviewGuard()
         {
             var page = await _fx.NewLoggedInPageAsync();
@@ -146,7 +146,7 @@ namespace SmartFactory.MES.UITests.MFG
         ///     用來讓分鐘級工序不被壓成次像素寬。</description></item>
         /// </list>
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task Gantt_LibraryContract_MatchesCallSite()
         {
             var page = await _fx.NewLoggedInPageAsync();
@@ -283,10 +283,46 @@ namespace SmartFactory.MES.UITests.MFG
         }
 
         /// <summary>
+        /// 工作中心、機台名稱含標籤時只能是文字（2026-12-28）。套件的座標軸把列名當文字、
+        /// 滑鼠移上去的列名提示框卻直接當 HTML——名稱要先過 <c>ganttNames</c>（一致性規則 R49）。
+        /// </summary>
+        [UiFact]
+        public async Task Gantt_NamesWithMarkup_TooltipShowsText()
+        {
+            const string bad = "<img data-pwn src=x>";
+            var page = await _fx.NewLoggedInPageAsync();
+            var pageErrors = new List<string>();
+            page.PageError += (_, e) => pageErrors.Add(e);
+            await page.RouteAsync("**/api/mfg/schedule?**", r => r.FulfillAsync(new RouteFulfillOptions
+            {
+                ContentType = "application/json",
+                Body = JsonSerializer.Serialize(new[]
+                {
+                    new { group = bad + "WC", data = new[] { new { label = bad + "M1", data = new[]
+                    {
+                        new { timeRange = new[] { DateTime.UtcNow, DateTime.UtcNow.AddDays(2) }, val = bad, cat = "planned", batch = bad, wo = bad },
+                    } } } },
+                }),
+            }));
+
+            await page.GotoAsync(_fx.BaseUrl + SchedulePath);
+            var segment = page.Locator("#gantt-chart-area .series-segment").First;
+            await segment.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+            await segment.HoverAsync();   // 移到工序上，工作中心、機台、工序三個提示框一起出現
+
+            // 列名的 < 換成全形；工序提示框由畫面自己轉義，照原文顯示
+            await Assertions.Expect(page.Locator("body > .group-tooltip")).ToHaveTextAsync(bad.Replace('<', '＜') + "WC");
+            await Assertions.Expect(page.Locator("body > .line-tooltip")).ToHaveTextAsync(bad.Replace('<', '＜') + "M1");
+            await Assertions.Expect(page.Locator("body > .segment-tooltip b")).ToHaveTextAsync(bad);
+            Assert.Equal(0, await page.Locator("[data-pwn]").CountAsync());
+            Assert.True(pageErrors.Count == 0, string.Join("\n", pageErrors));
+        }
+
+        /// <summary>
         /// 重載（「重新載入」、45 秒輪詢、側板動作後）沿用同一個圖表實例：連按 6 次不得有任何 JS 錯誤，
         /// 也不得換掉圖表的 DOM。修正前每次重建圖表、約一半機率拋 overview 競態，6 次全部躲過的機率約 1.5%。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task Gantt_Reload_ReusesChart_NoScriptError()
         {
             await SeedFixture.ResetAsync();   // 確保有排定時段的派工（⑯ DP0024／DP0025），走「有資料」分支
@@ -318,7 +354,7 @@ namespace SmartFactory.MES.UITests.MFG
         /// <summary>
         /// 真畫面：不論有無資料都不該有未攔截的 JS 錯誤；有資料時再驗 bar／tooltip／點擊。
         /// </summary>
-        [Fact]
+        [UiFact]
         public async Task Gantt_RealPage_LoadsWithoutScriptError()
         {
             var page = await _fx.NewLoggedInPageAsync();

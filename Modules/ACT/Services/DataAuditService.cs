@@ -161,6 +161,12 @@ namespace SmartFactory.MES.Modules.ACT.Services
                 // 其他稽核全部沉默——穩定版 ADM 廠就這樣累積了 12.7 萬（2026-10-22 拆帳）。
                 // 擋關帳：帳不平就不該結帳；歷史殘差以人工傳票更正後殘差歸零即解除。
                 await AuditInventoryGlSubledgerAsync(plantId, ct),
+                // 批號追溯鍵漏填（lot-traceability-a1.md §6.3）：提示、不擋關帳（理由見 AuditSeverityRules）。
+                // 流程測試只守得到有測試的入口，這一條在第一筆正式資料出現時就把漏帶鍵的入口列出來。
+                await AuditTraceKeyMissingAsync(plantId, ct),
+                // 只填機台、沒填工作中心的工作日曆（delivery-whatif-b3.md §9 #4）：提示、不擋關帳。
+                // 排程看不到這些列，那台機台照工作中心層或全廠日曆排——沒有錯誤訊息，只有交期對不上。
+                await AuditWorkCalendarMachineScopeAsync(plantId, ct),
             })
                 foreach (var f in findings) result.Failures.Add(f);
             return result;
@@ -915,8 +921,13 @@ namespace SmartFactory.MES.Modules.ACT.Services
             // 那句話描述的是 W4-F9 的缺陷本身，不是設計：同廠調撥（備料、IQC 上架都走
             // PostSamePlantTransferAsync）現在會把來源儲位的層扣掉、在目的儲位補一層同單價的。
             // 缺陷補掉之後，那個放寬就只剩下「把同一類缺陷繼續藏起來」的作用。
+            //
+            // 客供倉不比：客供料不計價，在手有量、沒有成本層是正確的狀態。照比的話，
+            // 廠裡只要收過一筆 FIFO 品的客供料就關不了帳，而且沒有任何單據可以修（2026-12-28）。
+            var csLocations = await CustomerSuppliedLocationsAsync(ct);
             var onHand = await _db.Inventories.IgnoreQueryFilters().AsNoTracking()
                 .Where(i => fifoProducts.Contains(i.ProductCode)
+                         && !csLocations.Contains(i.LocationCode)
                          && (plantId == null || i.PlantId == plantId))
                 .GroupBy(i => new { i.PlantId, i.ProductCode, i.LocationCode, i.LotNo })
                 .Select(g => new { g.Key.PlantId, g.Key.ProductCode, g.Key.LocationCode, g.Key.LotNo,
@@ -925,6 +936,7 @@ namespace SmartFactory.MES.Modules.ACT.Services
 
             var layers = await _db.Set<Modules.INV.Models.InventoryCostLayer>().IgnoreQueryFilters().AsNoTracking()
                 .Where(l => fifoProducts.Contains(l.ProductCode)
+                         && !csLocations.Contains(l.LocationCode)
                          && (plantId == null || l.PlantId == plantId))
                 .GroupBy(l => new { l.PlantId, l.ProductCode, l.LocationCode, l.LotNo })
                 .Select(g => new { g.Key.PlantId, g.Key.ProductCode, g.Key.LocationCode, g.Key.LotNo,
@@ -965,6 +977,15 @@ namespace SmartFactory.MES.Modules.ACT.Services
 
         // ── 客供料落在非客供倉 ──────────────────────────────────────────
 
+        /// <summary>客供倉的儲位代碼。客供料不計價，計價類的稽核要排除（見 <c>WarehouseType.CustomerSupplied</c>）。</summary>
+        private Task<List<string>> CustomerSuppliedLocationsAsync(CancellationToken ct)
+            => _db.StorageLocations
+                .IgnoreQueryFilters().AsNoTracking()
+                .Join(_db.Warehouses.IgnoreQueryFilters().AsNoTracking()
+                        .Where(w => w.WarehouseType == Modules.BAS.Models.WarehouseType.CustomerSupplied),
+                    l => l.WhCode, w => w.WhCode, (l, w) => l.LocationCode)
+                .ToListAsync(ct);
+
         /// <summary>
         /// 客供異動（`CI`／`CR`）落在不屬客供倉的儲位 → 客戶的料取得了成本。
         ///
@@ -982,7 +1003,9 @@ namespace SmartFactory.MES.Modules.ACT.Services
         ///
         /// <para><b>與過帳守門的分工</b>：`InventoryPostingService` 的 ③-b 擋的是**未來**
         /// （CI／CR 不在客供倉就不准過帳）；本稽核找的是**過去**——守門上線前
-        /// 已經落在一般倉的遺留資料。處置是把那批庫存調撥到客供倉。</para>
+        /// 已經落在一般倉的遺留資料。處置是作廢那張客供單、重新收進客供倉——所以同一張單在同一儲位的進出
+        /// 互相沖銷後才判斷，已作廢的不再列。不能用調撥搬過去（<c>CustomerSuppliedTransferRule</c>），
+        /// 搬了也清不掉這一項：查的是客供異動本身落在哪。</para>
         ///
         /// <para><b>2026-09-22 已掛進 <see cref="RunAllAsync"/></b>＝沒調倉就不准關帳。
         /// 業主確認現行資料沒有客供單（有也只是測試資料），所以不存在
@@ -994,19 +1017,16 @@ namespace SmartFactory.MES.Modules.ACT.Services
         {
             await ResolveTolerancesAsync();
 
-            var csLocations = await _db.StorageLocations
-                .IgnoreQueryFilters().AsNoTracking()
-                .Join(_db.Warehouses.IgnoreQueryFilters().AsNoTracking()
-                        .Where(w => w.WarehouseType == Modules.BAS.Models.WarehouseType.CustomerSupplied),
-                    l => l.WhCode, w => w.WhCode, (l, w) => l.LocationCode)
-                .ToListAsync(ct);
+            var csLocations = await CustomerSuppliedLocationsAsync(ct);
 
             var offenders = await _db.Set<Modules.INV.Models.StockMovement>()
                 .IgnoreQueryFilters().AsNoTracking()
                 .Where(m => (m.TypeCode == "CI" || m.TypeCode == "CR")
                          && !csLocations.Contains(m.LocationCode)
                          && (plantId == null || m.PlantId == plantId))
-                .Select(m => new { m.DocNo, m.PlantId, m.ProductCode, m.LocationCode, m.StockQty, m.Direction })
+                .GroupBy(m => new { m.DocNo, m.PlantId, m.ProductCode, m.LocationCode })
+                .Select(g => new { g.Key.DocNo, g.Key.PlantId, g.Key.ProductCode, g.Key.LocationCode, NetQty = g.Sum(m => m.StockQty * m.Direction) })
+                .Where(m => m.NetQty != 0m)
                 .ToListAsync(ct);
 
             return offenders
@@ -1016,9 +1036,170 @@ namespace SmartFactory.MES.Modules.ACT.Services
                     DocId            = m.DocNo,
                     ProductCode      = m.ProductCode,
                     PlantId          = m.PlantId,
-                    DifferenceAmount = m.StockQty * m.Direction,
+                    DifferenceAmount = m.NetQty,
                 }, AuditMessages.CustomerSuppliedWrongLocation, m.DocNo, m.LocationCode))
                 .ToList();
+        }
+
+        // ── 批號追溯鍵漏填（lot-traceability-a1.md §6.3）──────────────────
+
+        public async Task<List<AuditFailureDetail>> AuditTraceKeyMissingAsync(
+            string? plantId = null, CancellationToken ct = default)
+        {
+            // 系統參數 trace_start_utc 是全公司一個值，直接讀表：背景排程沒有使用者與廠別情境，
+            // 也不必為了一個鍵要求建構式注入 ISystemParamService。
+            var raw = await _db.SystemParams.AsNoTracking()
+                .Where(p => p.Key == ProjectZSystemParamKeys.TraceStartUtc)
+                .Select(p => p.Value).FirstOrDefaultAsync(ct);
+            var traceStart = Modules.INV.Services.LotTrace.LotTraceService.ParseTraceStart(raw);
+            // 沒有起始時間就沒有「從何時起應該要有鍵」——全部歷史異動都沒有鍵（不回填），報出來只是雜訊。
+            // migration 一定會寫入，走到這裡代表有人動過系統參數表。
+            if (traceStart == DateTime.MinValue) return new();
+
+            // 先在資料庫篩掉「本來就不必有那個鍵」的列：出貨本來就沒有工單、發料本來就沒有往來對象，
+            // 只看「缺任一個鍵」的話，起始以後幾乎每一筆都是候選，每天排程撈的量會隨時間無限長大。
+            // 這裡只是超集合的預篩（採購類的工單只撈委外收回與來源是委外採購單的收貨），最終判定仍以下方純函式為準。
+            var partnerCats = Modules.INV.Services.LotTrace.TraceKeyRequirement.PartnerCategories.ToList();
+            var woCats      = Modules.INV.Services.LotTrace.TraceKeyRequirement.WorkOrderDefaultCategories.ToList();
+            const string purchase  = Modules.INV.Services.LotTrace.TraceKeyRequirement.Purchase;
+            const string opoSource = Modules.INV.Services.TraceKeyLookup.SourceOutsourcePurchaseOrder;
+            var outsourceReceiptIds = _db.OutsourceReceipts.IgnoreQueryFilters(TraceAuditFilters)
+                .Select(r => r.OutsourceReceiptId);
+            var opoGoodsReceiptIds = _db.GoodsReceipts.IgnoreQueryFilters(TraceAuditFilters)
+                .Where(g => g.SourceDocType == opoSource && g.SourceDocId != null && g.SourceDocId != "")
+                .Select(g => g.GoodsReceiptId);
+            var candidates = await _db.StockMovements.IgnoreQueryFilters(TraceAuditFilters).AsNoTracking()
+                .Where(m => m.CreatedAt >= traceStart
+                         && (plantId == null || m.PlantId == plantId)
+                         && m.TypeCategory != null
+                         && (((m.PartnerCode == null || m.PartnerCode == "") && partnerCats.Contains(m.TypeCategory))
+                             || ((m.WorkOrderId == null || m.WorkOrderId == "")
+                                 && (woCats.Contains(m.TypeCategory)
+                                     || (m.TypeCategory == purchase
+                                         && (outsourceReceiptIds.Contains(m.DocNo) || opoGoodsReceiptIds.Contains(m.DocNo)))))))
+                .Select(m => new
+                {
+                    m.PlantId, m.DocNo, m.DocLineNo, m.ProductCode, m.LotNo, m.TypeCode, m.TypeCategory,
+                    m.Direction, m.WorkOrderId, m.PartnerCode,
+                })
+                .ToListAsync(ct);
+            if (candidates.Count == 0) return new();
+
+            var docNos = candidates.Select(c => c.DocNo).Distinct().ToList();
+
+            // 起始時間以前過帳、之後才作廢的單：沖回照抄原異動的鍵（D2），原異動沒有，沖回也就沒有。
+            // 那不是漏填，是「不回填」的必然結果——以「同單同行同品號同批號、起始前有一筆反方向的」認出它。
+            var preStartLegs = (await _db.StockMovements.IgnoreQueryFilters(TraceAuditFilters).AsNoTracking()
+                    .Where(m => m.CreatedAt < traceStart && docNos.Contains(m.DocNo))
+                    .Select(m => new { m.PlantId, m.DocNo, m.DocLineNo, m.ProductCode, m.LotNo, m.Direction })
+                    .ToListAsync(ct))
+                .Select(m => (m.PlantId, m.DocNo, m.DocLineNo, m.ProductCode, m.LotNo, m.Direction))
+                .ToHashSet();
+
+            var sources = await LoadTraceSourceFactsAsync(docNos, ct);
+
+            var missing = new List<(string? PlantId, string DocNo, string TypeCode, string MessageKey)>();
+            foreach (var c in candidates)
+            {
+                if (preStartLegs.Contains((c.PlantId, c.DocNo, c.DocLineNo, c.ProductCode, c.LotNo, -c.Direction))) continue;
+                var src = sources.TryGetValue(c.DocNo, out var s) ? s : Modules.INV.Services.LotTrace.TraceSourceFacts.Unknown;
+                if (string.IsNullOrEmpty(c.WorkOrderId)
+                    && Modules.INV.Services.LotTrace.TraceKeyRequirement.RequiresWorkOrder(c.TypeCategory, src))
+                    missing.Add((c.PlantId, c.DocNo, c.TypeCode, AuditMessages.TraceKeyMissingWorkOrder));
+                if (string.IsNullOrEmpty(c.PartnerCode)
+                    && Modules.INV.Services.LotTrace.TraceKeyRequirement.RequiresPartner(c.TypeCategory))
+                    missing.Add((c.PlantId, c.DocNo, c.TypeCode, AuditMessages.TraceKeyMissingPartner));
+            }
+
+            // 一張單一種缺鍵一筆：寫入端漏了的話整張單每一行都缺，逐筆列只會把清單灌爆。
+            return missing
+                .GroupBy(x => x)
+                .OrderBy(g => g.Key.PlantId).ThenBy(g => g.Key.DocNo).ThenBy(g => g.Key.MessageKey)
+                .Select(g => Msg(new AuditFailureDetail
+                {
+                    AuditType        = TraceKeyMissingAuditType,
+                    DocId            = g.Key.DocNo,
+                    PlantId          = g.Key.PlantId,
+                    DifferenceAmount = g.Count(),
+                }, g.Key.MessageKey, g.Key.DocNo, g.Key.TypeCode, g.Count()))
+                .ToList();
+        }
+
+        /// <summary>
+        /// 漏填稽核要解除的過濾：每日排程沒有使用者與廠別（要看全部廠），也沒有資料權限的主體（要看全部單據）。
+        /// R43 不准不帶引數的 <c>IgnoreQueryFilters()</c>——那會連日後新增的過濾一起解除。
+        /// </summary>
+        private static readonly string[] TraceAuditFilters = [QueryFilterNames.Plant, QueryFilterNames.DataAuth];
+
+        /// <summary>漏填稽核的類型代碼。</summary>
+        public const string TraceKeyMissingAuditType = "TRACE_KEY_MISSING";
+
+        // ── 工作日曆只填機台（delivery-whatif-b3.md §9 #4）──────────────────
+
+        /// <summary>工作日曆只填機台的稽核類型代碼。</summary>
+        public const string WorkCalendarMachineScopeAuditType = "WORK_CALENDAR_MACHINE_NO_WC";
+
+        public async Task<List<AuditFailureDetail>> AuditWorkCalendarMachineScopeAsync(
+            string? plantId = null, CancellationToken ct = default)
+        {
+            var found = await Modules.MFG.Services.WorkCalendarGenerator.FindMachineOnlyAsync(_db, plantId, ct);
+            return found.Select(f => Msg(new AuditFailureDetail
+                {
+                    AuditType        = WorkCalendarMachineScopeAuditType,
+                    DocId            = f.MachineCode,
+                    PlantId          = f.PlantId,
+                    DifferenceAmount = f.Headers + f.Segments,
+                },
+                f.WorkCenterId != null ? AuditMessages.WorkCalendarMachineNoWcFixable : AuditMessages.WorkCalendarMachineNoWcManual,
+                f.MachineCode, f.Headers, f.Segments, f.From.ToString("yyyy-MM-dd"), f.To.ToString("yyyy-MM-dd"),
+                f.WorkCenterId ?? string.Join(", ", f.MachineWorkCenters)))
+                .ToList();
+        }
+
+        /// <summary>
+        /// 異動單號 → 來源單據事實（<see cref="Modules.INV.Services.LotTrace.TraceKeyRequirement"/> 判定豁免用）。
+        /// 「有工單線索」與寫入端 <c>TraceKeyLookup</c> 取工單的入口一一對應：有線索卻沒寫進鍵＝接不回去，要列出來。
+        /// </summary>
+        private async Task<Dictionary<string, Modules.INV.Services.LotTrace.TraceSourceFacts>> LoadTraceSourceFactsAsync(
+            List<string> docNos, CancellationToken ct)
+        {
+            const string woSource  = Modules.INV.Services.TraceKeyLookup.SourceWorkOrder;
+            const string opoSource = Modules.INV.Services.TraceKeyLookup.SourceOutsourcePurchaseOrder;
+            var result = new Dictionary<string, Modules.INV.Services.LotTrace.TraceSourceFacts>(StringComparer.Ordinal);
+            void Put(string id, Modules.INV.Services.LotTrace.TraceSourceKind kind, bool hasWo) =>
+                result[id] = new Modules.INV.Services.LotTrace.TraceSourceFacts(kind, hasWo);
+
+            foreach (var s in await _db.MaterialSlips.IgnoreQueryFilters(TraceAuditFilters).AsNoTracking()
+                         .Where(s => docNos.Contains(s.SlipId))
+                         .Select(s => new { s.SlipId, s.SourceDocType, s.SourceDocId }).ToListAsync(ct))
+                Put(s.SlipId, Modules.INV.Services.LotTrace.TraceSourceKind.MaterialSlip,
+                    (s.SourceDocType == woSource || s.SourceDocType == opoSource) && !string.IsNullOrWhiteSpace(s.SourceDocId));
+
+            foreach (var d in await _db.OutsourceMaterialDocs.IgnoreQueryFilters(TraceAuditFilters).AsNoTracking()
+                         .Where(d => docNos.Contains(d.OutsourceMaterialDocId))
+                         .Select(d => new { d.OutsourceMaterialDocId, d.DispatchId, d.WorkOrderCode, d.OutsourcePurchaseOrderId })
+                         .ToListAsync(ct))
+                Put(d.OutsourceMaterialDocId, Modules.INV.Services.LotTrace.TraceSourceKind.OutsourceMaterialDoc,
+                    !string.IsNullOrWhiteSpace(d.DispatchId) || !string.IsNullOrWhiteSpace(d.WorkOrderCode)
+                    || !string.IsNullOrWhiteSpace(d.OutsourcePurchaseOrderId));
+
+            foreach (var id in await _db.ReworkMaterialDocs.IgnoreQueryFilters(TraceAuditFilters).AsNoTracking()
+                         .Where(d => docNos.Contains(d.ReworkMaterialDocId))
+                         .Select(d => d.ReworkMaterialDocId).ToListAsync(ct))
+                Put(id, Modules.INV.Services.LotTrace.TraceSourceKind.ReworkMaterialDoc, false);
+
+            foreach (var id in await _db.OutsourceReceipts.IgnoreQueryFilters(TraceAuditFilters).AsNoTracking()
+                         .Where(r => docNos.Contains(r.OutsourceReceiptId))
+                         .Select(r => r.OutsourceReceiptId).ToListAsync(ct))
+                Put(id, Modules.INV.Services.LotTrace.TraceSourceKind.OutsourceReceipt, true);
+
+            foreach (var g in await _db.GoodsReceipts.IgnoreQueryFilters(TraceAuditFilters).AsNoTracking()
+                         .Where(g => docNos.Contains(g.GoodsReceiptId))
+                         .Select(g => new { g.GoodsReceiptId, g.SourceDocType, g.SourceDocId }).ToListAsync(ct))
+                Put(g.GoodsReceiptId, Modules.INV.Services.LotTrace.TraceSourceKind.GoodsReceipt,
+                    g.SourceDocType == opoSource && !string.IsNullOrWhiteSpace(g.SourceDocId));
+
+            return result;
         }
 
         // ── §3.14 退貨已過帳但子帳未回沖 ────────────────────────────────

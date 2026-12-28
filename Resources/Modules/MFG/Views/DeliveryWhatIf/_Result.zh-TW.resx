@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true"><xsd:complexType><xsd:choice maxOccurs="unbounded">
+      <xsd:element name="data"><xsd:complexType><xsd:sequence>
+        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+      </xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" /><xsd:attribute ref="xml:space" /></xsd:complexType></xsd:element>
+      <xsd:element name="resheader"><xsd:complexType><xsd:sequence>
+        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+      </xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" /></xsd:complexType></xsd:element>
+    </xsd:choice></xsd:complexType></xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StaleBanner" xml:space="preserve"><value>試算之後排程資料有變動（派工、工單、生產批、機台或日曆），這份結果可能已不正確。</value></data>
+  <data name="Rerun" xml:space="preserve"><value>重新試算</value></data>
+  <data name="Batch" xml:space="preserve"><value>生產批</value></data>
+  <data name="TargetDue" xml:space="preserve"><value>目標交期</value></data>
+  <data name="Rule" xml:space="preserve"><value>排序規則</value></data>
+  <data name="Rule_Priority" xml:space="preserve"><value>優先順序</value></data>
+  <data name="Rule_EDD" xml:space="preserve"><value>最早到期日</value></data>
+  <data name="Rule_SPT" xml:space="preserve"><value>最短工時</value></data>
+  <data name="Rule_FIFO" xml:space="preserve"><value>先進先出</value></data>
+  <data name="Rule_LIFO" xml:space="preserve"><value>後進先出</value></data>
+  <data name="FreezeInfo" xml:space="preserve"><value>，凍結時界 {0} 小時</value></data>
+  <data name="DataAsOf" xml:space="preserve"><value>資料截至</value></data>
+  <data name="SummaryTitle" xml:space="preserve"><value>說明</value></data>
+  <data name="CriticalPathTitle" xml:space="preserve"><value>照目前排程的關鍵路徑</value></data>
+  <data name="ColStep" xml:space="preserve"><value>工單／工序</value></data>
+  <data name="ColResource" xml:space="preserve"><value>機台</value></data>
+  <data name="ColReady" xml:space="preserve"><value>可開始</value></data>
+  <data name="ColStart" xml:space="preserve"><value>開工</value></data>
+  <data name="ColEnd" xml:space="preserve"><value>完工</value></data>
+  <data name="ColWait" xml:space="preserve"><value>排隊（小時）</value></data>
+  <data name="Outsourced" xml:space="preserve"><value>委外</value></data>
+  <data name="PlanTitle" xml:space="preserve"><value>方案 {0}：{1}</value></data>
+  <data name="Kind_UnlockOnly" xml:space="preserve"><value>只解除機台鎖定</value></data>
+  <data name="Kind_OvertimeOnly" xml:space="preserve"><value>加班</value></data>
+  <data name="Kind_PriorityOnly" xml:space="preserve"><value>提高優先序</value></data>
+  <data name="Kind_Combined" xml:space="preserve"><value>加班＋提高優先序</value></data>
+  <data name="MeetsDue" xml:space="preserve"><value>趕得上</value></data>
+  <data name="NotMeetsDue" xml:space="preserve"><value>仍趕不上</value></data>
+  <data name="MakesOthersLate" xml:space="preserve"><value>會讓別批延誤</value></data>
+  <data name="UnverifiedOutsource" xml:space="preserve"><value>委外天數為試算者輸入，可行性未經確認</value></data>
+  <data name="OvertimeUserCap" xml:space="preserve"><value>加班上限為試算者輸入</value></data>
+  <data name="ApplyTitle" xml:space="preserve"><value>套用清單</value></data>
+  <data name="ApplyHint" xml:space="preserve"><value>試算不會改任何資料。要照這個方案做，請到下列畫面逐項處理，處理完重跑排程。</value></data>
+  <data name="ApplyOvertime" xml:space="preserve"><value>工作日曆：{0}（工作中心 {1}）{2} 再加 {3} 小時。</value></data>
+  <data name="ApplyOvertimeNote" xml:space="preserve"><value>加班都是在該機台當天原有加班之上再加；沒有這台機台當天的日曆就新增一筆，機台與工作中心都要填。</value></data>
+  <data name="OpenWorkCalendar" xml:space="preserve"><value>開啟工作日曆</value></data>
+  <data name="ApplyPriority" xml:space="preserve"><value>生產批 {0}：優先序 {1} 改為 {2}。</value></data>
+  <data name="OpenProductionBatch" xml:space="preserve"><value>開啟生產批</value></data>
+  <data name="ApplyReassign" xml:space="preserve"><value>派工 {0}：在排程畫面的派工面板改派到機台 {1}（系統沒有解除鎖定的動作；改派到方案用的機台，結果相同）。</value></data>
+  <data name="OpenSchedule" xml:space="preserve"><value>開啟生產排程</value></data>
+  <data name="ApplyOutsource" xml:space="preserve"><value>工單 {0} 工序 {1}：評估能否委外、{2} 個工作天內回來；系統不會替你建任何單據。</value></data>
+  <data name="Footer" xml:space="preserve"><value>規劃 {0} 次，耗時 {1} 毫秒，試算於 {2}。</value></data>
+  <data name="NotExhaustive" xml:space="preserve"><value>未窮舉</value></data>
+  <data name="GanttPreview" xml:space="preserve"><value>甘特預覽</value></data>
+  <data name="ComparePlan" xml:space="preserve"><value>與目前排程比對</value></data>
+  <data name="ComparePlanHint" xml:space="preserve"><value>照套用清單調整並重跑排程後，比對目前排程的完工與這個方案是否一致</value></data>
+  <data name="TxtBaselineOnTime" xml:space="preserve"><value>照目前排程，預估 {0} 完工，趕得上交期 {1}（提早 {2} 小時）。</value></data>
+  <data name="TxtBaselineLate" xml:space="preserve"><value>照目前排程，預估 {0} 完工，比交期 {1} 晚 {2} 小時。</value></data>
+  <data name="TxtBaselineUnschedulable" xml:space="preserve"><value>照目前排程，有工序在 {0} 天的排程範圍內排不進，無法預估完工。</value></data>
+  <data name="TxtBottleneck" xml:space="preserve"><value>主要卡在 {0}：{1}～{2}，在機台前排隊 {3} 小時。</value></data>
+  <data name="TxtBottleneckOutsource" xml:space="preserve"><value>主要卡在委外工序 {0} / {1}：{2}～{3}。</value></data>
+  <data name="TxtNoPlanNeeded" xml:space="preserve"><value>不需要任何調整。</value></data>
+  <data name="TxtNoPlanAtAll" xml:space="preserve"><value>在允許的調整範圍內，找不到能讓它提早完工的方案。</value></data>
+  <data name="TxtNoPlanMeets" xml:space="preserve"><value>在允許的調整範圍內沒有方案趕得上；最早是 {0}，比交期晚 {1} 小時。</value></data>
+  <data name="TxtPriorityRuleNotPriority" xml:space="preserve"><value>本廠自動重排的排序規則不是「優先順序」，調整優先序不會改變排程，所以沒有試算這一項。</value></data>
+  <data name="TxtNotExhaustive" xml:space="preserve"><value>計算次數或時間用完（規劃 {0} 次），還有組合沒試，結果可能不是最好的。</value></data>
+  <data name="TxtPlanUnlock" xml:space="preserve"><value>解除這批 {0} 張派工的機台鎖定。</value></data>
+  <data name="TxtPlanOvertime" xml:space="preserve"><value>{0} 加班：{1}，共 {2} 小時。</value></data>
+  <data name="TxtPlanPriority" xml:space="preserve"><value>生產批優先序 {0} → {1}。</value></data>
+  <data name="TxtPlanOutsource" xml:space="preserve"><value>工單 {0} 工序 {1} 試算委外 {2} 個工作天。</value></data>
+  <data name="TxtPlanResultMeets" xml:space="preserve"><value>預估 {0} 完工，趕得上交期（提早 {1} 小時）。</value></data>
+  <data name="TxtPlanResultLate" xml:space="preserve"><value>預估 {0} 完工，仍比交期晚 {1} 小時。</value></data>
+  <data name="TxtPlanResultUnschedulable" xml:space="preserve"><value>仍有工序排不進排程範圍。</value></data>
+  <data name="TxtNoAffected" xml:space="preserve"><value>不影響其他生產批。</value></data>
+  <data name="TxtAffected" xml:space="preserve"><value>會使 {0} 延後 {1} 小時，仍在它的計畫完工內。</value></data>
+  <data name="TxtAffectedLate" xml:space="preserve"><value>會使 {0} 延後 {1} 小時，超過它的計畫完工 {2}。</value></data>
+  <data name="TxtAffectedUnschedulable" xml:space="preserve"><value>會使 {0} 排不進排程範圍。</value></data>
+</root>

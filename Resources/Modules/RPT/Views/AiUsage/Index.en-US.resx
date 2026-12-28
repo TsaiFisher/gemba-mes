@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>AI usage</value></data>
+  <data name="Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Period_24h" xml:space="preserve"><value>Last 24 hours</value></data>
+  <data name="Period_7d" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="Period_30d" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="Period_90d" xml:space="preserve"><value>Last 90 days</value></data>
+  <data name="Host" xml:space="preserve"><value>Inference host</value></data>
+  <data name="AllHosts" xml:space="preserve"><value>All</value></data>
+  <data name="ExportExcel" xml:space="preserve"><value>Export Excel</value></data>
+  <data name="NotEnabled" xml:space="preserve"><value>No AI feature is currently enabled (the manual Q&amp;A assistant is off), so no new usage is recorded. What follows is what was recorded while it was on (detail within the retention period, plus daily totals).</value></data>
+  <data name="Residency" xml:space="preserve"><value>Where models run now</value></data>
+  <data name="ResidencyNoService" xml:space="preserve"><value>No inference service (AI features are off)</value></data>
+  <data name="ResidencyUnavailable" xml:space="preserve"><value>Not available (the inference service did not respond)</value></data>
+  <data name="ResidencyNoneLoaded" xml:space="preserve"><value>No model is loaded right now (models unload after their keep-alive time and reload on the next question)</value></data>
+  <data name="Placement_Gpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="Placement_Cpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="Placement_Mixed" xml:space="preserve"><value>GPU + CPU mixed</value></data>
+  <data name="CapacityTitle" xml:space="preserve"><value>Capacity hints ({0})</value></data>
+  <data name="HintBusy" xml:space="preserve"><value>Not enough slots: {0} of interactive requests were rejected as busy, above the {1}% threshold (excluding "you already have one in progress").</value></data>
+  <data name="HintWait" xml:space="preserve"><value>Not enough slots: the user wait P90 was {0}, above the {1}-second threshold.</value></data>
+  <data name="HintShortageAction" xml:space="preserve"><value>What to do: add hardware, raise the number of concurrent slots, or move background work to off-peak hours.</value></data>
+  <data name="HintReload" xml:space="preserve"><value>Models reloading repeatedly: model load time was {0} of total server time, above the {1}% threshold.</value></data>
+  <data name="HintReloadAction" xml:space="preserve"><value>What to do: check the model keep-alive time, or whether memory can hold the embedding and generation models at the same time.</value></data>
+  <data name="MethodHint" xml:space="preserve"><value>Three kinds of time are counted separately and never added together: inference time = reading the prompt + generating (reported by the server); model load time is listed on its own and not charged to the person asking; queue wait is time spent waiting for a slot, and user wait = queue wait + time holding the slot. Only numbers are recorded, never questions or answers; totals and exports contain no users.</value></data>
+  <data name="WindowHint" xml:space="preserve"><value>Period: {0} to {1}</value></data>
+  <data name="DetailPartial" xml:space="preserve"><value>The early part of this period only has daily totals (detail is kept for {1} days). The overview and "By feature and stage" cover the whole period; wait times, heatmaps, model speed and concentration only cover {0} onward.</value></data>
+  <data name="KpiQuestions" xml:space="preserve"><value>Questions</value></data>
+  <data name="KpiCallsSub" xml:space="preserve"><value>{0} inference calls</value></data>
+  <data name="GpuTime" xml:space="preserve"><value>GPU time</value></data>
+  <data name="CpuTime" xml:space="preserve"><value>CPU time</value></data>
+  <data name="InferenceTime" xml:space="preserve"><value>Inference time</value></data>
+  <data name="KpiLoadSub" xml:space="preserve"><value>Model load {0}</value></data>
+  <data name="KpiBusy" xml:space="preserve"><value>Busy rejections</value></data>
+  <data name="KpiFailed" xml:space="preserve"><value>Failure rate</value></data>
+  <data name="KpiDiscardedSub" xml:space="preserve"><value>Discarded {0} · cancelled {1}</value></data>
+  <data name="KpiWait" xml:space="preserve"><value>Queue wait</value></data>
+  <data name="KpiUserWait" xml:space="preserve"><value>User wait</value></data>
+  <data name="KpiP50P90" xml:space="preserve"><value>Median / P90 (interactive requests)</value></data>
+  <data name="ByFeature" xml:space="preserve"><value>By feature and stage</value></data>
+  <data name="Feature" xml:space="preserve"><value>Feature</value></data>
+  <data name="Stage" xml:space="preserve"><value>Stage</value></data>
+  <data name="Questions" xml:space="preserve"><value>Questions</value></data>
+  <data name="Calls" xml:space="preserve"><value>Calls</value></data>
+  <data name="LoadTime" xml:space="preserve"><value>Load time</value></data>
+  <data name="PromptTokens" xml:space="preserve"><value>Prompt tokens</value></data>
+  <data name="EvalTokens" xml:space="preserve"><value>Generated tokens</value></data>
+  <data name="Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Discarded" xml:space="preserve"><value>Discarded</value></data>
+  <data name="Busy" xml:space="preserve"><value>Busy</value></data>
+  <data name="Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Unregistered" xml:space="preserve"><value>Not registered</value></data>
+  <data name="UnregisteredHint" xml:space="preserve"><value>This feature has no display name registered yet; the internal key is shown instead. Usage is still counted.</value></data>
+  <data name="FeatureFootnote" xml:space="preserve"><value>Failed includes timeouts and service outages. The number in brackets after Cancelled counts incomplete calls (cancelled after sending, so only app-side time is known). Questions count interactive requests only; one question's embedding and generation count once.</value></data>
+  <data name="Occupancy" xml:space="preserve"><value>Occupancy by hour (%)</value></data>
+  <data name="OccupancyHint" xml:space="preserve"><value>For each inference host, the time each call held a slot is merged (parallel calls are not double-counted) and divided by the length of the hour. When a cell occurs several times in the period it is averaged; with several hosts the busiest one is shown. Grey = not covered by the period.</value></data>
+  <data name="BusyByHour" xml:space="preserve"><value>Busy rejections by hour (count)</value></data>
+  <data name="BusyByHourHint" xml:space="preserve"><value>Counted by when the call started. Rejections clustered at peak hours usually mean too few slots, or background work running during working hours.</value></data>
+  <data name="Day_Mon" xml:space="preserve"><value>Mon</value></data>
+  <data name="Day_Tue" xml:space="preserve"><value>Tue</value></data>
+  <data name="Day_Wed" xml:space="preserve"><value>Wed</value></data>
+  <data name="Day_Thu" xml:space="preserve"><value>Thu</value></data>
+  <data name="Day_Fri" xml:space="preserve"><value>Fri</value></data>
+  <data name="Day_Sat" xml:space="preserve"><value>Sat</value></data>
+  <data name="Day_Sun" xml:space="preserve"><value>Sun</value></data>
+  <data name="ModelSpeed" xml:space="preserve"><value>Model speed (tokens/s, weekly median)</value></data>
+  <data name="Model" xml:space="preserve"><value>Model</value></data>
+  <data name="WeekOf" xml:space="preserve"><value>Week of</value></data>
+  <data name="PromptTps" xml:space="preserve"><value>Prompt reading</value></data>
+  <data name="EvalTps" xml:space="preserve"><value>Generation</value></data>
+  <data name="Samples" xml:space="preserve"><value>Samples</value></data>
+  <data name="ModelSpeedHint" xml:space="preserve"><value>Compare before and after changing models or hardware here. Embeddings report no per-phase timing and are not included.</value></data>
+  <data name="ModelLoads" xml:space="preserve"><value>Model loads</value></data>
+  <data name="Loads" xml:space="preserve"><value>Loads</value></data>
+  <data name="ModelLoadsHint" xml:space="preserve"><value>Only loads of 1 second or more are counted (a model already in memory still reports a few hundred milliseconds). Many loads mean the model is often pushed out of memory or its keep-alive is too short.</value></data>
+  <data name="Concentration" xml:space="preserve"><value>Concentration</value></data>
+  <data name="ConcentrationUsers" xml:space="preserve"><value>Top 10% of users</value></data>
+  <data name="ConcentrationTop" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="ConcentrationBusy" xml:space="preserve"><value>Share of busy rejections</value></data>
+  <data name="ConcentrationInference" xml:space="preserve"><value>Share of inference time</value></data>
+  <data name="ConcentrationHint" xml:space="preserve"><value>Shows shares only, never who, as the basis for deciding later whether per-person limits are needed. With few users the shares are naturally high.</value></data>
+  <data name="NoData" xml:space="preserve"><value>No data in this period</value></data>
+  <data name="DurSec" xml:space="preserve"><value>{0} s</value></data>
+  <data name="DurMin" xml:space="preserve"><value>{0} min</value></data>
+  <data name="DurHour" xml:space="preserve"><value>{0} h</value></data>
+  <data name="UserQuery" xml:space="preserve"><value>Query a specific user (system administrators only)</value></data>
+  <data name="UserQueryUser" xml:space="preserve"><value>User</value></data>
+  <data name="UserQueryPick" xml:space="preserve"><value>Select one user</value></data>
+  <data name="UserQueryRun" xml:space="preserve"><value>Query</value></data>
+  <data name="UserQueryFailed" xml:space="preserve"><value>The query failed. Please try again.</value></data>
+  <data name="UserQueryHint" xml:space="preserve"><value>System administrators only. One user per query; there is no "all users" option. Every query is written to the audit log (who queried, which user, which period) and can be found in Audit Log under the type "AI Usage · User Query".</value></data>
+</root>

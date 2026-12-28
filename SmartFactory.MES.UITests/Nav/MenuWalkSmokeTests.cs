@@ -54,7 +54,7 @@ namespace SmartFactory.MES.UITests.Nav
         /// <summary>單頁的導覽上限。報表頁會真的查資料庫，給寬一點；逾時本身算一種失敗。</summary>
         private const int PerPageTimeoutMs = 30_000;
 
-        [Fact]
+        [UiFact]
         public async Task 選單上的每一頁都打得開而且沒有未攔截的JS錯誤()
         {
             var page = await _fixture.NewPageAsync();
@@ -137,7 +137,7 @@ namespace SmartFactory.MES.UITests.Nav
             //     與 JS 執行期才生出來的 style 屬性，靜態掃描都看不到——而前者的症狀是
             //     「按了沒反應」，比樣式跑掉嚴重得多。那兩類之前只會被印出來，沒有人看。
             //   • ②以「頁面 + style-src」豁免，不綁雜湊：套件生出的 style 內容隨資料變，
-            //     綁雜湊會隨資料忽紅忽綠。代價是 /Schedule 自己的 inline style 在這裡看不到，
+            //     綁雜湊會隨資料忽紅忽綠。代價是用這個套件的頁面自己的 inline style 在這裡看不到，
             //     那一塊由 R38 守。
             //   • 非 CSP 的 console error 仍只印不斷言（資源載入失敗、第三方警告混雜，
             //     尚未量過能否穩定歸零）。
@@ -200,12 +200,15 @@ namespace SmartFactory.MES.UITests.Nav
                 .ToList();
         }
 
+        /// <summary>用甘特圖套件 timelines-chart 的頁面：它載入時會自己注入一份 style，頁面另以靜態樣式檔補上同一份樣式。</summary>
+        private static readonly string[] GanttLibraryPages = ["/Schedule", "/DeliveryWhatIf"];
+
         /// <summary>
-        /// 已知且改不到的 CSP 違規：/Schedule 的第三方圖表套件自己生出 inline style
+        /// 已知且改不到的 CSP 違規：第三方甘特圖套件自己生出 inline style
         /// （見走訪結尾的註解②）。只豁免 style-src——同一頁若出現 script-src 違規照樣擋。
         /// </summary>
         private static bool IsKnownThirdPartyCspViolation(string entry)
-            => entry.StartsWith("/Schedule →", StringComparison.OrdinalIgnoreCase)
+            => GanttLibraryPages.Any(p => entry.StartsWith($"{p} →", StringComparison.OrdinalIgnoreCase))
             && entry.Contains("inline style", StringComparison.Ordinal)
             && entry.Contains("'style-src", StringComparison.Ordinal);
 
